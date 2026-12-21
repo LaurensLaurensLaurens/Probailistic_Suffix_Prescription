@@ -1,0 +1,230 @@
+# v5: größere Gruppen bei annehmen_nach_vervollstaendigung, alle anderen Punkte wie eingefrorenes v4.
+# Unter 1 Tag: bisherige Regeln nach Kreditzweck. Ab 1 Tag: Annehmen −1,5 d, Weiterbearbeiten +2,5 d.
+# Gemeinsamer Versatz +0,5 d gegenüber −2/+2 hält die mittlere vorgegebene Zeit unter v4-RCT nahe am Ausgangsniveau.
+# Versatz anhand der v4-Trainingsfälle bestimmt, auf 0,5 d gerundet; tatsächliche DLZ separat im Simulator vergleichen.
+# Ab 1 Tag beim Annehmen: A_Complete mit 35 % doppeln statt Prüfung auslassen. Damit bleibt die vorherrschende
+# Abweichungsart dieses Punkts erhalten und wird keine breite Gruppe mit fehlenden Arbeitsschritten eingeführt.
+# Alle Regeln: erster Besuch; Dauer VOR der Wahl; Zeit auf Wartespalten. Protokoll-Manipulation wirkt bei Zielauftreten.
+# Eigenständiges Profil, wird nicht auf v4 addiert. Standard-Laufkatalog: prescriptive/data/catalog_effekte_v5.yaml.
+# Aktivieren im eigenen Prozess: ke.aktivieren(ke.laden("kuenstliche_effekte/effekte_v5.yaml"))
+kontextzeit: entscheidung
+punkte:
+  handle_leads:
+    W_Handle leads|withdraw:
+    - name: leads_klein_ohne_rueckruf
+      betrag_unter: 11000
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Concept
+        anteil: 0.3
+    - name: leads_gross_ohne_rueckruf
+      betrag_ab: 11000
+      nur_erster_besuch: true
+      tage: 2.5
+    W_Handle leads|start:
+    - name: leads_klein_rueckruf
+      betrag_unter: 11000
+      nur_erster_besuch: true
+      tage: 1.0
+    - name: leads_gross_rueckruf
+      betrag_ab: 11000
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: auslassen
+        aktivitaet: W_Validate application
+        anteil: 0.4
+  annehmen_bei_konzept:
+    A_Accepted|complete:
+    - name: konzept_klein_annehmen
+      betrag_unter: 11000
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.3
+    - name: konzept_gross_annehmen
+      betrag_ab: 11000
+      nur_erster_besuch: true
+      tage: 4.0
+    W_Complete application|start:
+    - name: konzept_klein_vervollstaendigen
+      betrag_unter: 11000
+      nur_erster_besuch: true
+      tage: 1.5
+    - name: konzept_gross_vervollstaendigen
+      betrag_ab: 11000
+      nur_erster_besuch: true
+      tage: -2.0
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.35
+  annehmen_nach_vervollstaendigung:
+    A_Accepted|complete:
+    - name: vervoll_auto_umschuldung_jung_annehmen
+      ziel_in:
+      - Car
+      - Existing loan takeover
+      dauer_unter_tage: 1
+      nur_erster_besuch: true
+      tage: 3.5
+    - name: vervoll_andere_jung_annehmen
+      ziel_nicht_in:
+      - Car
+      - Existing loan takeover
+      dauer_unter_tage: 1
+      nur_erster_besuch: true
+      tage: -1.25
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.35
+    - name: vervoll_ab_einem_tag_annehmen
+      dauer_ab_tage: 1
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.35
+    W_Complete application|resume:
+    - name: vervoll_auto_umschuldung_jung_weiter
+      ziel_in:
+      - Car
+      - Existing loan takeover
+      dauer_unter_tage: 1
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.35
+    - name: vervoll_andere_jung_weiter
+      ziel_nicht_in:
+      - Car
+      - Existing loan takeover
+      dauer_unter_tage: 1
+      nur_erster_besuch: true
+      tage: 1.25
+    - name: vervoll_ab_einem_tag_weiter
+      dauer_ab_tage: 1
+      nur_erster_besuch: true
+      tage: 2.5
+  channel:
+    O_Sent (mail and online)|complete: &id001
+    - name: versand_klein_jung_mail
+      betrag_unter: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.35
+    - name: versand_gross_jung_mail
+      betrag_ab: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: 1.25
+    - name: versand_alt_mail
+      dauer_ab_tage: 1.71
+      nur_erster_besuch: true
+      tage: 0.75
+    O_Sent (online only)|complete:
+    - name: versand_klein_jung_online
+      betrag_unter: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: 0.75
+    - name: versand_gross_jung_online
+      betrag_ab: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: -2.0
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Complete
+        anteil: 0.45
+    - name: versand_alt_online
+      dauer_ab_tage: 1.71
+      nur_erster_besuch: true
+      tage: -1.75
+      abweichung:
+        art: auslassen
+        aktivitaet: W_Validate application
+        anteil: 0.4
+  angebot_nachlegen:
+    O_Sent (mail and online)|complete: *id001
+    O_Create Offer|complete:
+    - name: angebot_klein_jung_neu
+      betrag_unter: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: 2.0
+    - name: angebot_gross_jung_neu
+      betrag_ab: 11000
+      dauer_unter_tage: 1.71
+      nur_erster_besuch: true
+      tage: 0.25
+    - name: angebot_alt_neu
+      dauer_ab_tage: 1.71
+      nur_erster_besuch: true
+      tage: -2.5
+      ablauf:
+        O_Accepted|complete: 0.6
+        A_Cancelled|complete: -0.6
+      abweichung:
+        art: auslassen
+        aktivitaet: W_Call after offers
+        anteil: 0.3
+  neues_angebot_beim_nachfassen:
+    W_Call after offers|resume:
+    - name: nachfassen_limit_jung_anrufen
+      typ_in:
+      - Limit raise
+      dauer_unter_tage: 7
+      nur_erster_besuch: true
+      tage: 2.0
+    - name: nachfassen_andere_jung_anrufen
+      typ_nicht_in:
+      - Limit raise
+      dauer_unter_tage: 7
+      nur_erster_besuch: true
+      tage: -1.5
+      abweichung:
+        art: doppeln
+        aktivitaet: A_Validating
+        anteil: 0.35
+    - name: nachfassen_alt_anrufen
+      dauer_ab_tage: 7
+      nur_erster_besuch: true
+      tage: 2.0
+    O_Create Offer|complete:
+    - name: nachfassen_limit_jung_angebot
+      typ_in:
+      - Limit raise
+      dauer_unter_tage: 7
+      nur_erster_besuch: true
+      tage: -2.0
+      abweichung:
+        art: doppeln
+        aktivitaet: O_Created
+        anteil: 0.4
+    - name: nachfassen_andere_jung_angebot
+      typ_nicht_in:
+      - Limit raise
+      dauer_unter_tage: 7
+      nur_erster_besuch: true
+      tage: 2.0
+    - name: nachfassen_alt_angebot
+      dauer_ab_tage: 7
+      nur_erster_besuch: true
+      tage: -2.0
+      abweichung:
+        art: vertauschen
+        aktivitaet: O_Created
+        anteil: 0.45

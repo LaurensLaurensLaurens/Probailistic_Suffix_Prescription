@@ -313,7 +313,19 @@ class CaseEngine:
                 allowed_logits = np.full_like(logits, -np.inf)
                 allowed_logits[:, feasible] = logits[:, feasible]
                 drawn = int(self.model.draw(allowed_logits, case.rng, self.min_probability)[0])
-            chosen = self._ask(point_control_flow[0], case, options, now)
+            # Optionaler Beobachtungskontext: dieselbe Bankverteilung, ohne
+            # zusätzliche Zufallsziehung oder Änderung der normalen Auswahl.
+            needs_bank = bool(getattr(self.policy, 'requires_bank_baseline', False))
+            if needs_bank:
+                self.bank_decision_context = {'case':case.case_id,'point':point_control_flow[0].name,
+                    'time':float(now),'logits':logits.copy(),
+                    'option_token_ids':dict(zip(point_control_flow[0].options,point_control_flow[1])),
+                    'drawn_bank_option':point_control_flow[0].options[point_control_flow[1].index(drawn)],
+                    'feasible_options':list(options),'min_probability':self.min_probability}
+            try:
+                chosen = self._ask(point_control_flow[0], case, options, now)
+            finally:
+                if needs_bank:self.__dict__.pop('bank_decision_context',None)
             if chosen is not None:
                 drawn = point_control_flow[1][point_control_flow[0].options.index(chosen)]
         token = drawn

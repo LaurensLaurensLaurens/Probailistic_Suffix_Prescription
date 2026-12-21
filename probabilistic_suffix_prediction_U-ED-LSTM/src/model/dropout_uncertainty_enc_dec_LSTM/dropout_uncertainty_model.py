@@ -538,6 +538,30 @@ class DropoutUncertaintyEncoderDecoderLSTM(nn.Module):
             return {"counts": torch.cat([values, clocks], dim=1)}
         return {"counts": counts}
 
+    def _input_dropout_mask(self, reference: Tensor) -> Optional[Tensor]:
+        """
+        Eingabe-Dropout (2026-11-25): je Zeile des Batches (reference: batch x 1) True mit Wahrscheinlichkeit input_dropout.
+        Nur in Teacher-Forcing-Schritten des Trainings (t >= 1); dort ersetzt der Decoder das echte vorige Event durch seinen
+        Masken-Vektor (decoder.add_input_dropout), das Ziel bleibt das echte Event. Ohne input_dropout (Standard): None, kein
+        Zufallszug, also unverändert.
+        """
+        rate = float(getattr(self, "input_dropout", 0.0) or 0.0)
+        if rate <= 0.0:
+            return None
+        if getattr(self.decoder, "input_mask_vector", None) is None:
+            raise ValueError("input_dropout: der Decoder hat keinen Masken-Vektor (decoder.add_input_dropout fehlt)")
+        return torch.rand(reference.shape[0], device=reference.device) < rate
+
+    def _masked_count_kwargs(self, masked: Optional[Tensor], before, after):
+        """
+        Zähler/Uhren für den Decoder-Schritt. Maskierte Zeilen bekommen den Stand vor dem maskierten Event (sonst verriete der
+        Sprung der Zähler das Event); fortgeschrieben wird trotzdem mit ihm, im nächsten Schritt ist es also mitgezählt.
+        """
+        if masked is None or after is None:
+            return self._count_kwargs(after)
+        old, new = self._count_kwargs(before)["counts"], self._count_kwargs(after)["counts"]
+        return {"counts": torch.where(masked.to(new.device).unsqueeze(1), old, new)}
+
     def forward(
         self,
         prefixes: List,
@@ -637,13 +661,16 @@ class DropoutUncertaintyEncoderDecoderLSTM(nn.Module):
                             num_tens[:, t - 1 : t] for num_tens in suffixes[1]
                         ]
                         t_suffix_event = [cat_t_suffix_event, num_t_suffix_event]
+                        masked = self._input_dropout_mask(cat_t_suffix_event[0])  # None ohne Eingabe-Dropout
+                        counts_before = counts
                         if counts is not None:
                             counts = self._advance(counts, suffixes[0][self.count_index][:, t - 1 : t],
                                                    suffixes[1][self.clock_index][:, t - 1 : t] if self._clocking() else None)
 
                         preds, (h, c), _ = self.decoder(
                             input=t_suffix_event, hx=(h, c), z=z, pred=False,
-                            **self._decoder_condition(suffixes, t), **self._count_kwargs(counts)
+                            **self._decoder_condition(suffixes, t), **self._masked_count_kwargs(masked, counts_before, counts),
+                            **({} if masked is None else {"input_mask": masked})
                         )
                         pred_means, pred_vars = preds
 

@@ -1,0 +1,194 @@
+{
+  "seed": 7,
+  "cases": 120,
+  "policy": "bank",
+  "catalog": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/data/catalog_effekte_v4.yaml",
+  "effekte": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/process-simulation-engine/kuenstliche_effekte/effekte_v4.yaml",
+  "wahlpunkte": [
+    {
+      "punkt": "annehmen_bei_konzept",
+      "besuche": 91,
+      "mit_mindestens_zwei_optionen": 63
+    },
+    {
+      "punkt": "annehmen_nach_vervollstaendigung",
+      "besuche": 138,
+      "mit_mindestens_zwei_optionen": 138
+    },
+    {
+      "punkt": "channel+angebot_nachlegen",
+      "besuche": 173,
+      "mit_mindestens_zwei_optionen": 173
+    },
+    {
+      "punkt": "handle_leads",
+      "besuche": 74,
+      "mit_mindestens_zwei_optionen": 74
+    },
+    {
+      "punkt": "neues_angebot_beim_nachfassen",
+      "besuche": 188,
+      "mit_mindestens_zwei_optionen": 188
+    }
+  ],
+  "ohne": {
+    "faelle": 120,
+    "events": 4778,
+    "dlz_tage_mittel": 22.29379432889178,
+    "abweichungen_je_fall": 0.3416666666666667,
+    "anteil_konform": 0.8333333333333334
+  },
+  "v4": {
+    "faelle": 120,
+    "events": 5311,
+    "dlz_tage_mittel": 26.29165915758208,
+    "abweichungen_je_fall": 1.2166666666666666,
+    "anteil_konform": 0.375
+  },
+  "punkte": [
+    {
+      "punkt": "annehmen_bei_konzept",
+      "option": "A_Accepted|complete",
+      "besuche": 32,
+      "mit_regel": 32,
+      "tage_vorgegeben": 7.0,
+      "tage_angewandt": 7.0,
+      "protokoll_manipulationen": 5,
+      "regeln": [
+        "konzept_gross_annehmen",
+        "konzept_klein_annehmen"
+      ]
+    },
+    {
+      "punkt": "annehmen_bei_konzept",
+      "option": "W_Complete application|start",
+      "besuche": 59,
+      "mit_regel": 59,
+      "tage_vorgegeben": -2.5,
+      "tage_angewandt": -2.0133708091687272,
+      "protokoll_manipulationen": 9,
+      "regeln": [
+        "konzept_gross_vervollstaendigen",
+        "konzept_klein_vervollstaendigen"
+      ]
+    },
+    {
+      "punkt": "annehmen_nach_vervollstaendigung",
+      "option": "A_Accepted|complete",
+      "besuche": 36,
+      "mit_regel": 15,
+      "tage_vorgegeben": 9.75,
+      "tage_angewandt": 9.75,
+      "protokoll_manipulationen": 5,
+      "regeln": [
+        "vervoll_andere_jung_annehmen",
+        "vervoll_auto_umschuldung_jung_annehmen"
+      ]
+    },
+    {
+      "punkt": "annehmen_nach_vervollstaendigung",
+      "option": "W_Complete application|resume",
+      "besuche": 102,
+      "mit_regel": 55,
+      "tage_vorgegeben": -16.5,
+      "tage_angewandt": -16.5,
+      "protokoll_manipulationen": 9,
+      "regeln": [
+        "vervoll_andere_jung_weiter",
+        "vervoll_auto_umschuldung_jung_weiter"
+      ]
+    },
+    {
+      "punkt": "channel+angebot_nachlegen",
+      "option": "O_Create Offer|complete",
+      "besuche": 16,
+      "mit_regel": 13,
+      "tage_vorgegeben": 0.0,
+      "tage_angewandt": 1.6720805749103977,
+      "protokoll_manipulationen": 0,
+      "regeln": [
+        "angebot_alt_neu",
+        "angebot_gross_jung_neu",
+        "angebot_klein_jung_neu"
+      ]
+    },
+    {
+      "punkt": "channel+angebot_nachlegen",
+      "option": "O_Sent (mail and online)|complete",
+      "besuche": 143,
+      "mit_regel": 105,
+      "tage_vorgegeben": 17.75,
+      "tage_angewandt": 18.143154558202735,
+      "protokoll_manipulationen": 7,
+      "regeln": [
+        "versand_alt_mail",
+        "versand_gross_jung_mail",
+        "versand_klein_jung_mail"
+      ]
+    },
+    {
+      "punkt": "channel+angebot_nachlegen",
+      "option": "O_Sent (online only)|complete",
+      "besuche": 14,
+      "mit_regel": 0,
+      "tage_vorgegeben": 0.0,
+      "tage_angewandt": 0.0,
+      "protokoll_manipulationen": 0,
+      "regeln": []
+    },
+    {
+      "punkt": "handle_leads",
+      "option": "W_Handle leads|start",
+      "besuche": 11,
+      "mit_regel": 11,
+      "tage_vorgegeben": -1.5,
+      "tage_angewandt": -1.5,
+      "protokoll_manipulationen": 7,
+      "regeln": [
+        "leads_gross_rueckruf",
+        "leads_klein_rueckruf"
+      ]
+    },
+    {
+      "punkt": "handle_leads",
+      "option": "W_Handle leads|withdraw",
+      "besuche": 63,
+      "mit_regel": 63,
+      "tage_vorgegeben": 21.5,
+      "tage_angewandt": 21.99939981267684,
+      "protokoll_manipulationen": 10,
+      "regeln": [
+        "leads_gross_ohne_rueckruf",
+        "leads_klein_ohne_rueckruf"
+      ]
+    },
+    {
+      "punkt": "neues_angebot_beim_nachfassen",
+      "option": "O_Create Offer|complete",
+      "besuche": 27,
+      "mit_regel": 6,
+      "tage_vorgegeben": 8.0,
+      "tage_angewandt": 8.0,
+      "protokoll_manipulationen": 0,
+      "regeln": [
+        "nachfassen_alt_angebot",
+        "nachfassen_andere_jung_angebot"
+      ]
+    },
+    {
+      "punkt": "neues_angebot_beim_nachfassen",
+      "option": "W_Call after offers|resume",
+      "besuche": 161,
+      "mit_regel": 111,
+      "tage_vorgegeben": -86.0,
+      "tage_angewandt": -26.009947983247265,
+      "protokoll_manipulationen": 23,
+      "regeln": [
+        "nachfassen_alt_anrufen",
+        "nachfassen_andere_jung_anrufen",
+        "nachfassen_limit_jung_anrufen"
+      ]
+    }
+  ],
+  "hinweis": "Technische Probe mit Bankverhalten; keine Effektschätzung je Aktion oder Pareto-Auswertung."
+}

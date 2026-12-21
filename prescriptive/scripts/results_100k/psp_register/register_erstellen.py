@@ -136,7 +136,13 @@ def t_learner_staende():
              "Quadrat der Abweichung aus zwei unabhängigen Ziehungshälften (kein Schrumpfdruck gegen fallabhängige Effekte); "
              "Stand „+ Kalibrierung Hälften“ (20.11.): Prefixe einer Gruppe im Batch in zwei disjunkte Hälften, Strafe (Mittel 1 − "
              "Gruppenmittel) · (Mittel 2 − Gruppenmittel), sonst wie „+ Kalibrierung“",
-             "zeitkopf_je_event_20261118":"T-Learner (ZZ-TF1), Zeitköpfe beider Arme um eigene Parameter je Event erweitert (Versatz je Event je Ausgabe für Mittel und log-Varianz getrennt; Variante Steigung zusätzlich Steigung je Event auf h) und nur die Zeitköpfe nachtrainiert (Rest eingefroren, Wahlpunkt-Proben des Arms, Teacher Forcing 1, LR 1e-3 / Versätze 3e-2, Aktion 30 / Referenz 12 Epochen)"}
+             "zeitkopf_je_event_20261118":"T-Learner (ZZ-TF1), Zeitköpfe beider Arme um eigene Parameter je Event erweitert (Versatz je Event je Ausgabe für Mittel und log-Varianz getrennt; Variante Steigung zusätzlich Steigung je Event auf h) und nur die Zeitköpfe nachtrainiert (Rest eingefroren, Wahlpunkt-Proben des Arms, Teacher Forcing 1, LR 1e-3 / Versätze 3e-2, Aktion 30 / Referenz 12 Epochen)",
+             "option_learner_20261122": "olsv: ein PSP je (Wahlpunkt, Option), 8 Netze warm vom ZZ-TF1, je nur auf den Wahlpunkt-Proben dieser "
+             "Option nachtrainiert, mit Suffix-Verlust, ohne Kalibrierung (policies/ev_policy/option_learner_policy.py, 22.11.); jede Option "
+             "zieht aus ihrem Netz, gleiche Startsaat, keyed_noise",
+             "psp_cf_20261123": "olsvcf: olsv-Netze; bei nicht unterscheidbaren Optionen (|Diff| < 1,96 · SE) entscheidet der Causal Forest "
+             "(psp_cf_policy.py, models/cate_model_cf_durchlaufzeit_real_alle.pkl, 23.11.); Effekt und Rauschen = olsv, Richtung nach der "
+             "endgültigen Wahl (olsvcf_richtung.py, 01.12.; bei 100 statt online 300 Ziehungen entscheidet der Forest öfter)"}
     for name, text in texts.items():
         folder = R/name
         try:
@@ -685,7 +691,7 @@ def main():
     md += ["## Trainingsläufe (aus data/PSP_*.log; Einzelwerte je Epoche in verlustkurven.csv)", "",
            tabelle(runs.reset_index(), ["log", "lauf", "epochen", "val_std_letzte", "val_std_min", "val_att_letzte"], {}), ""]
     (OUT/"register.md").write_text("\n".join(md))
-    try:  # Bild EXTRAZWISCHENERGEBNISSE/2017/suffix_vorhersage_bpic17.png mit allen Läufen aktuell halten
+    try:  # Bild EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/*.png mit allen Läufen aktuell halten
         import suffix_tabelle_bild
         import online_tabelle_bild
         import aipw_richtung_bild

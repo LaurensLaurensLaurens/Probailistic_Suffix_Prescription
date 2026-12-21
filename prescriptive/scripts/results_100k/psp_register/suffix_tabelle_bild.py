@@ -1,4 +1,4 @@
-"""Bild EXTRAZWISCHENERGEBNISSE/2017/suffix_vorhersage_bpic17.png (Stand 2026-11-17): alle PSP-Läufe mit Suffix- und Zeitmessung in
+"""Bild EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/suffix_vorhersage_bpic17.png (Stand 2026-11-17): alle PSP-Läufe mit Suffix- und Zeitmessung in
 einer Tabelle (das frühere suffix_vorhersage_bpic17_testfaelle.png ist darin aufgegangen), im Stil von scripts/zwischenergebnisse.py (render). Zwei Messaufbauten, getrennt:
   A  1.000 Testprefixe aus den äußeren Testfällen, 100 Ziehungen je Prefix (psp_suffixguete.py; Werte aus register.csv bzw. der
      Gesamtübersicht vom 14.11. für die Semi-Markov-Referenz), dazu Zeitmaße und – wo gemessen – ungültige Übergänge
@@ -17,7 +17,7 @@ import pandas as pd
 OUT = Path(__file__).resolve().parent
 R = OUT.parent
 P = R.parents[1]
-ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/suffix_vorhersage_bpic17.png"
+ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/suffix_vorhersage_bpic17.png"
 sys.path.insert(0, str(P/"scripts"))
 from zwischenergebnisse import number, render  # noqa: E402
 
@@ -86,6 +86,7 @@ NAMES.update({"suffix_dls": "DLS", "suffix_laenge_mae": "Suffixlänge-MAE", "suf
 STORNO = R/"zaehler_uhren_tf1_20261117/storno_abstand.csv"  # storno_abstand.py: Stornierung ab letztem O_Sent in gezogenen Suffixen
 T_LEARNER = R/"t_learner_20261117"
 ZEITKOPF = R/"zeitkopf_je_event_20261118"  # T-Learner-Arme mit Zeitkopf je Event (nur Zeitköpfe nachtrainiert)
+WAHLPUNKTE = R/"suffix_realismus_20261123/olsv_suffixguete.csv"  # Aufbau C: olsv / olsvcf an Wahlpunkten im Simulator
 
 
 def storno_werte():
@@ -172,8 +173,20 @@ def main():
         if label.startswith("Stufe 2"):
             rows.append(zeile(label.replace("Stufe 2 ", "").replace("log-normale Abstände", "Log-Abstände"), older.loc[label]))
             data.append({"Aufbau": "B", "Modell": label.replace("Stufe 2 ", ""), **older.loc[label].drop("Modell").to_dict()})
-    sections = list(highlight)  # Abschnittszeilen A und B: über die ganze Breite
-    highlight += [1, highlight[1] + 1]  # die beiden Markov-Referenzen
+    try:  # C (01.12.): olsv / olsvcf an Wahlpunkten im Simulator (suffix_realismus_20261123/olsv_suffixguete.py)
+        wahl = pd.read_csv(WAHLPUNKTE, index_col=0)
+    except FileNotFoundError:
+        wahl = None
+    if wahl is not None:
+        abschnitt("C: 400 Wahlpunkt-Zustände im Simulator (Aufbau F), 30 Ziehungen")
+        for label, name in (("Semi-Markov", "Semi-Markov-Kette (Referenz)"), ("olsv", "olsv / olsvcf (8 Option-Netze)")):
+            r = wahl.loc[label].copy()
+            if pd.notna(r.get("ungueltig_zwischen_je100")):
+                r["ungueltig_innerhalb_je100"] = 0.0  # hier nur nie beobachtete Token-Übergänge gezählt
+            rows.append(zeile(name, r))
+            data.append({"Aufbau": "C", "Modell": name, **r.to_dict()})
+    sections = list(highlight)  # Abschnittszeilen A, B (und C): über die ganze Breite
+    highlight += [h + 1 for h in highlight]  # die Markov-Referenzen (erste Zeile je Abschnitt)
     pd.DataFrame(data).to_csv(ZIEL.with_suffix(".csv"), index=False)
     note = ("A: 1.000 zufällige Prefixe aus den 6.301 äußeren Testfällen (gleiche Prefixe für alle Modelle), 100 Ziehungen je Prefix. "
             "B: 200 Prefixe aus dem ganzen Log, 50 Ziehungen (Läufe bis 09.11., gemessen 08.11.); A und B nicht direkt vergleichbar. "
@@ -189,6 +202,11 @@ def main():
             "Spalten Storno (d) = Median, Storno 29–32 = Anteil im Fenster 29–32 Tage (echter Log: 30,7 d, 73 % – feste 30-Tage-Frist; storno_abstand.py). WP/WP150: nur "
             "Wahlpunkt-Proben im Training (Suffixgüte auf zufälligen Prefixen daher schwach). T-Learner: zwei Modelle (Aktion / Referenz), "
             "warm vom ZZ-TF1, nachtrainiert nur auf ihrer Gruppe; Suffixgüte je Modell, ungültige Übergänge an den Verläufen beider zusammen. "
+            "C: 400 erste Besuche der 4 Wahlpunkte in Bank-Läufen des Simulators (Aufbau F, Seeds 0–11), je Zustand 30 Ziehungen mit der "
+            "Option der Bank (keyed_noise wie online); echt = Fortsetzung im Simulator; Schritt 1 = erstes Event nach dem Options-Event, "
+            "Restzeit ab der Entscheidung (echt im Mittel 21,7 Tage); ungültig = nie beobachtete Token-Übergänge; olsvcf zieht dieselben "
+            "Suffixe wie olsv (der Forest ändert nur die Wahl); olsv-Netze kennen nur Wahlpunkt-Proben, daher nicht in A gemessen; "
+            "Semi-Markov-Kette hier aus allen Fällen des echten Logs; C nicht mit A/B vergleichbar (olsv_suffixguete.py). "
             f"Quelle: prescriptive/scripts/results_100k/psp_register (register.csv). Stand {datetime.date.today():%d.%m.%Y}.")
     render("Suffix- und Zeitvorhersage BPIC17: alle Läufe", header, rows, str(ZIEL), note, highlight=highlight, span=sections)
 

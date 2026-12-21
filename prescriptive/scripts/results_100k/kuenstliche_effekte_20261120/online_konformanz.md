@@ -3,112 +3,533 @@
 Abweichungen je Fall gegen BPIC17_ToBe_angepasst; konform = Anteil Fälle ohne Abweichung.
 
 ```
-                  seeds  abweichungen  konform  dlz_tage  stunden
-arm                                                              
-bank                 12         0.666    0.654    20.450    0.008
-cf_konformanz        12         0.595    0.716    20.506    0.011
-cf_rueckwaerts       12         0.536    0.764    19.613    0.011
-konformanz           12         0.642    0.695    21.444    0.717
-konformanz_ol        12         0.610    0.709    21.357    0.628
-konformanz_ol300     12         0.605    0.728    20.697    1.759
-konformanz_ol_ro     12         0.623    0.697    20.703    2.009
-konformanz_x4        12         0.602    0.710    21.210    0.718
-orakel               12         0.577    0.731    20.492    0.009
-regel                12         0.586    0.720    20.838    0.009
+                   seeds  abweichungen  konform  dlz_tage  stunden
+arm                                                               
+bank                  12         0.666    0.654    20.450    0.008
+cf_konformanz         12         0.595    0.716    20.506    0.011
+cf_rueckwaerts        12         0.536    0.764    19.613    0.011
+dlz_ol300             12         1.580    0.360    21.882    1.733
+dlz_sw0               12         1.493    0.381    21.846    1.725
+dlz_sw0sv             12         1.089    0.508    20.886    2.297
+dlz_tlsvk             12         0.614    0.713    20.817    1.005
+dlz_v3zdms            12         0.907    0.580    20.834    2.060
+dlz_v3zsg             12         0.971    0.562    20.696    2.465
+dlz_v3zsgk            12         1.393    0.418    20.697    3.100
+dlz_v3zsi             12         1.210    0.493    21.807    2.143
+dlz_v3zsw0            12         0.912    0.572    21.397    2.081
+dlz_v3ztl             12         0.945    0.570    21.052    2.577
+konformanz            12         0.642    0.695    21.444    0.717
+konformanz_hb         12         0.548    0.743    20.658    2.336
+konformanz_ol         12         0.610    0.709    21.357    0.628
+konformanz_ol300      12         0.605    0.728    20.697    1.759
+konformanz_ol_ro      12         0.623    0.697    20.703    2.009
+konformanz_rw         12         0.520    0.747    20.794    2.192
+konformanz_sim        12         0.610    0.736    20.686    1.781
+konformanz_sw0        12         0.522    0.759    20.637    2.015
+konformanz_sw0sv      12         0.517    0.768    20.203    1.952
+konformanz_v3zdms     12         0.608    0.733    20.905    2.229
+konformanz_v3zsg      12         0.578    0.736    20.792    2.616
+konformanz_v3zsgk     12         0.590    0.741    20.533    2.438
+konformanz_v3zsi      12         0.576    0.733    20.971    2.318
+konformanz_v3zsw0     12         0.598    0.734    20.729    2.345
+konformanz_v3ztl      12         0.542    0.751    20.737    2.397
+konformanz_x4         12         0.602    0.710    21.210    0.718
+orakel                12         0.577    0.731    20.492    0.009
+orakel_dlz            12         0.583    0.719    19.272    0.010
+regel                 12         0.586    0.720    20.838    0.009
 ```
 
 Gepaart je Seed (erste minus zweite; bei abweichungen positiv = zweite besser):
 
 ```
-                          vergleich        größe  seeds  mittel    se
-                  bank − konformanz abweichungen     12   0.024 0.039
-                  bank − konformanz      konform     12  -0.041 0.013
-                  bank − konformanz     dlz_tage     12  -0.994 0.324
-                 regel − konformanz abweichungen     12  -0.057 0.027
-                 regel − konformanz      konform     12   0.024 0.006
-                 regel − konformanz     dlz_tage     12  -0.606 0.325
-                orakel − konformanz abweichungen     12  -0.065 0.039
-                orakel − konformanz      konform     12   0.035 0.013
-                orakel − konformanz     dlz_tage     12  -0.952 0.352
-                      bank − orakel abweichungen     12   0.089 0.027
-                      bank − orakel      konform     12  -0.077 0.008
-                      bank − orakel     dlz_tage     12  -0.042 0.389
-                       bank − regel abweichungen     12   0.080 0.028
-                       bank − regel      konform     12  -0.065 0.013
-                       bank − regel     dlz_tage     12  -0.388 0.323
-               bank − konformanz_x4 abweichungen     12   0.064 0.022
-               bank − konformanz_x4      konform     12  -0.056 0.012
-               bank − konformanz_x4     dlz_tage     12  -0.760 0.325
-              regel − konformanz_x4 abweichungen     12  -0.016 0.020
-              regel − konformanz_x4      konform     12   0.009 0.009
-              regel − konformanz_x4     dlz_tage     12  -0.372 0.293
-             orakel − konformanz_x4 abweichungen     12  -0.025 0.023
-             orakel − konformanz_x4      konform     12   0.020 0.008
-             orakel − konformanz_x4     dlz_tage     12  -0.719 0.275
-         konformanz − konformanz_x4 abweichungen     12   0.040 0.025
-         konformanz − konformanz_x4      konform     12  -0.015 0.011
-         konformanz − konformanz_x4     dlz_tage     12   0.233 0.385
-               bank − konformanz_ol abweichungen     12   0.056 0.040
-               bank − konformanz_ol      konform     12  -0.055 0.012
-               bank − konformanz_ol     dlz_tage     12  -0.907 0.415
-              regel − konformanz_ol abweichungen     12  -0.025 0.030
-              regel − konformanz_ol      konform     12   0.011 0.013
-              regel − konformanz_ol     dlz_tage     12  -0.519 0.423
-             orakel − konformanz_ol abweichungen     12  -0.033 0.041
-             orakel − konformanz_ol      konform     12   0.022 0.013
-             orakel − konformanz_ol     dlz_tage     12  -0.865 0.370
-      konformanz_x4 − konformanz_ol abweichungen     12  -0.008 0.036
-      konformanz_x4 − konformanz_ol      konform     12   0.002 0.010
-      konformanz_x4 − konformanz_ol     dlz_tage     12  -0.146 0.366
-            bank − konformanz_ol300 abweichungen     12   0.061 0.035
-            bank − konformanz_ol300      konform     12  -0.074 0.014
-            bank − konformanz_ol300     dlz_tage     12  -0.247 0.435
-           regel − konformanz_ol300 abweichungen     12  -0.019 0.029
-           regel − konformanz_ol300      konform     12  -0.008 0.011
-           regel − konformanz_ol300     dlz_tage     12   0.141 0.367
-          orakel − konformanz_ol300 abweichungen     12  -0.028 0.033
-          orakel − konformanz_ol300      konform     12   0.003 0.013
-          orakel − konformanz_ol300     dlz_tage     12  -0.205 0.282
-   konformanz_ol − konformanz_ol300 abweichungen     12   0.005 0.027
-   konformanz_ol − konformanz_ol300      konform     12  -0.019 0.009
-   konformanz_ol − konformanz_ol300     dlz_tage     12   0.660 0.427
-            bank − konformanz_ol_ro abweichungen     12   0.043 0.039
-            bank − konformanz_ol_ro      konform     12  -0.043 0.014
-            bank − konformanz_ol_ro     dlz_tage     12  -0.253 0.359
-           regel − konformanz_ol_ro abweichungen     12  -0.038 0.029
-           regel − konformanz_ol_ro      konform     12   0.022 0.012
-           regel − konformanz_ol_ro     dlz_tage     12   0.135 0.341
-          orakel − konformanz_ol_ro abweichungen     12  -0.046 0.033
-          orakel − konformanz_ol_ro      konform     12   0.033 0.010
-          orakel − konformanz_ol_ro     dlz_tage     12  -0.211 0.387
-konformanz_ol300 − konformanz_ol_ro abweichungen     12  -0.018 0.029
-konformanz_ol300 − konformanz_ol_ro      konform     12   0.030 0.010
-konformanz_ol300 − konformanz_ol_ro     dlz_tage     12  -0.006 0.482
-               bank − cf_konformanz abweichungen     12   0.071 0.034
-               bank − cf_konformanz      konform     12  -0.062 0.014
-               bank − cf_konformanz     dlz_tage     12  -0.056 0.399
-              regel − cf_konformanz abweichungen     12  -0.010 0.027
-              regel − cf_konformanz      konform     12   0.004 0.006
-              regel − cf_konformanz     dlz_tage     12   0.332 0.234
-             orakel − cf_konformanz abweichungen     12  -0.018 0.034
-             orakel − cf_konformanz      konform     12   0.015 0.012
-             orakel − cf_konformanz     dlz_tage     12  -0.014 0.365
-   konformanz_ol300 − cf_konformanz abweichungen     12   0.010 0.020
-   konformanz_ol300 − cf_konformanz      konform     12   0.012 0.010
-   konformanz_ol300 − cf_konformanz     dlz_tage     12   0.191 0.396
-              bank − cf_rueckwaerts abweichungen     12   0.130 0.029
-              bank − cf_rueckwaerts      konform     12  -0.110 0.013
-              bank − cf_rueckwaerts     dlz_tage     12   0.837 0.425
-             regel − cf_rueckwaerts abweichungen     12   0.050 0.026
-             regel − cf_rueckwaerts      konform     12  -0.044 0.009
-             regel − cf_rueckwaerts     dlz_tage     12   1.225 0.337
-            orakel − cf_rueckwaerts abweichungen     12   0.041 0.035
-            orakel − cf_rueckwaerts      konform     12  -0.033 0.011
-            orakel − cf_rueckwaerts     dlz_tage     12   0.879 0.282
-  konformanz_ol300 − cf_rueckwaerts abweichungen     12   0.069 0.036
-  konformanz_ol300 − cf_rueckwaerts      konform     12  -0.036 0.013
-  konformanz_ol300 − cf_rueckwaerts     dlz_tage     12   1.084 0.289
-     cf_konformanz − cf_rueckwaerts abweichungen     12   0.060 0.035
-     cf_konformanz − cf_rueckwaerts      konform     12  -0.048 0.011
-     cf_konformanz − cf_rueckwaerts     dlz_tage     12   0.893 0.298
+                            vergleich        größe  seeds  mittel    se
+                    bank − konformanz abweichungen     12   0.024 0.039
+                    bank − konformanz      konform     12  -0.041 0.013
+                    bank − konformanz     dlz_tage     12  -0.994 0.324
+                   regel − konformanz abweichungen     12  -0.057 0.027
+                   regel − konformanz      konform     12   0.024 0.006
+                   regel − konformanz     dlz_tage     12  -0.606 0.325
+                  orakel − konformanz abweichungen     12  -0.065 0.039
+                  orakel − konformanz      konform     12   0.035 0.013
+                  orakel − konformanz     dlz_tage     12  -0.952 0.352
+                        bank − orakel abweichungen     12   0.089 0.027
+                        bank − orakel      konform     12  -0.077 0.008
+                        bank − orakel     dlz_tage     12  -0.042 0.389
+                         bank − regel abweichungen     12   0.080 0.028
+                         bank − regel      konform     12  -0.065 0.013
+                         bank − regel     dlz_tage     12  -0.388 0.323
+                 bank − konformanz_x4 abweichungen     12   0.064 0.022
+                 bank − konformanz_x4      konform     12  -0.056 0.012
+                 bank − konformanz_x4     dlz_tage     12  -0.760 0.325
+                regel − konformanz_x4 abweichungen     12  -0.016 0.020
+                regel − konformanz_x4      konform     12   0.009 0.009
+                regel − konformanz_x4     dlz_tage     12  -0.372 0.293
+               orakel − konformanz_x4 abweichungen     12  -0.025 0.023
+               orakel − konformanz_x4      konform     12   0.020 0.008
+               orakel − konformanz_x4     dlz_tage     12  -0.719 0.275
+           konformanz − konformanz_x4 abweichungen     12   0.040 0.025
+           konformanz − konformanz_x4      konform     12  -0.015 0.011
+           konformanz − konformanz_x4     dlz_tage     12   0.233 0.385
+                 bank − konformanz_ol abweichungen     12   0.056 0.040
+                 bank − konformanz_ol      konform     12  -0.055 0.012
+                 bank − konformanz_ol     dlz_tage     12  -0.907 0.415
+                regel − konformanz_ol abweichungen     12  -0.025 0.030
+                regel − konformanz_ol      konform     12   0.011 0.013
+                regel − konformanz_ol     dlz_tage     12  -0.519 0.423
+               orakel − konformanz_ol abweichungen     12  -0.033 0.041
+               orakel − konformanz_ol      konform     12   0.022 0.013
+               orakel − konformanz_ol     dlz_tage     12  -0.865 0.370
+        konformanz_x4 − konformanz_ol abweichungen     12  -0.008 0.036
+        konformanz_x4 − konformanz_ol      konform     12   0.002 0.010
+        konformanz_x4 − konformanz_ol     dlz_tage     12  -0.146 0.366
+              bank − konformanz_ol300 abweichungen     12   0.061 0.035
+              bank − konformanz_ol300      konform     12  -0.074 0.014
+              bank − konformanz_ol300     dlz_tage     12  -0.247 0.435
+             regel − konformanz_ol300 abweichungen     12  -0.019 0.029
+             regel − konformanz_ol300      konform     12  -0.008 0.011
+             regel − konformanz_ol300     dlz_tage     12   0.141 0.367
+            orakel − konformanz_ol300 abweichungen     12  -0.028 0.033
+            orakel − konformanz_ol300      konform     12   0.003 0.013
+            orakel − konformanz_ol300     dlz_tage     12  -0.205 0.282
+     konformanz_ol − konformanz_ol300 abweichungen     12   0.005 0.027
+     konformanz_ol − konformanz_ol300      konform     12  -0.019 0.009
+     konformanz_ol − konformanz_ol300     dlz_tage     12   0.660 0.427
+                bank − konformanz_sim abweichungen     12   0.057 0.038
+                bank − konformanz_sim      konform     12  -0.082 0.011
+                bank − konformanz_sim     dlz_tage     12  -0.236 0.338
+               regel − konformanz_sim abweichungen     12  -0.024 0.024
+               regel − konformanz_sim      konform     12  -0.016 0.009
+               regel − konformanz_sim     dlz_tage     12   0.152 0.385
+              orakel − konformanz_sim abweichungen     12  -0.032 0.035
+              orakel − konformanz_sim      konform     12  -0.005 0.010
+              orakel − konformanz_sim     dlz_tage     12  -0.194 0.313
+       konformanz_ol − konformanz_sim abweichungen     12   0.001 0.031
+       konformanz_ol − konformanz_sim      konform     12  -0.027 0.010
+       konformanz_ol − konformanz_sim     dlz_tage     12   0.670 0.427
+    konformanz_ol300 − konformanz_sim abweichungen     12  -0.005 0.027
+    konformanz_ol300 − konformanz_sim      konform     12  -0.008 0.010
+    konformanz_ol300 − konformanz_sim     dlz_tage     12   0.010 0.352
+              bank − konformanz_ol_ro abweichungen     12   0.043 0.039
+              bank − konformanz_ol_ro      konform     12  -0.043 0.014
+              bank − konformanz_ol_ro     dlz_tage     12  -0.253 0.359
+             regel − konformanz_ol_ro abweichungen     12  -0.038 0.029
+             regel − konformanz_ol_ro      konform     12   0.022 0.012
+             regel − konformanz_ol_ro     dlz_tage     12   0.135 0.341
+            orakel − konformanz_ol_ro abweichungen     12  -0.046 0.033
+            orakel − konformanz_ol_ro      konform     12   0.033 0.010
+            orakel − konformanz_ol_ro     dlz_tage     12  -0.211 0.387
+  konformanz_ol300 − konformanz_ol_ro abweichungen     12  -0.018 0.029
+  konformanz_ol300 − konformanz_ol_ro      konform     12   0.030 0.010
+  konformanz_ol300 − konformanz_ol_ro     dlz_tage     12  -0.006 0.482
+                 bank − cf_konformanz abweichungen     12   0.071 0.034
+                 bank − cf_konformanz      konform     12  -0.062 0.014
+                 bank − cf_konformanz     dlz_tage     12  -0.056 0.399
+                regel − cf_konformanz abweichungen     12  -0.010 0.027
+                regel − cf_konformanz      konform     12   0.004 0.006
+                regel − cf_konformanz     dlz_tage     12   0.332 0.234
+               orakel − cf_konformanz abweichungen     12  -0.018 0.034
+               orakel − cf_konformanz      konform     12   0.015 0.012
+               orakel − cf_konformanz     dlz_tage     12  -0.014 0.365
+     konformanz_ol300 − cf_konformanz abweichungen     12   0.010 0.020
+     konformanz_ol300 − cf_konformanz      konform     12   0.012 0.010
+     konformanz_ol300 − cf_konformanz     dlz_tage     12   0.191 0.396
+                bank − cf_rueckwaerts abweichungen     12   0.130 0.029
+                bank − cf_rueckwaerts      konform     12  -0.110 0.013
+                bank − cf_rueckwaerts     dlz_tage     12   0.837 0.425
+               regel − cf_rueckwaerts abweichungen     12   0.050 0.026
+               regel − cf_rueckwaerts      konform     12  -0.044 0.009
+               regel − cf_rueckwaerts     dlz_tage     12   1.225 0.337
+              orakel − cf_rueckwaerts abweichungen     12   0.041 0.035
+              orakel − cf_rueckwaerts      konform     12  -0.033 0.011
+              orakel − cf_rueckwaerts     dlz_tage     12   0.879 0.282
+    konformanz_ol300 − cf_rueckwaerts abweichungen     12   0.069 0.036
+    konformanz_ol300 − cf_rueckwaerts      konform     12  -0.036 0.013
+    konformanz_ol300 − cf_rueckwaerts     dlz_tage     12   1.084 0.289
+       cf_konformanz − cf_rueckwaerts abweichungen     12   0.060 0.035
+       cf_konformanz − cf_rueckwaerts      konform     12  -0.048 0.011
+       cf_konformanz − cf_rueckwaerts     dlz_tage     12   0.893 0.298
+      cf_rueckwaerts − konformanz_sim abweichungen     12  -0.074 0.040
+      cf_rueckwaerts − konformanz_sim      konform     12   0.028 0.011
+      cf_rueckwaerts − konformanz_sim     dlz_tage     12  -1.074 0.445
+                bank − konformanz_sw0 abweichungen     12   0.144 0.024
+                bank − konformanz_sw0      konform     12  -0.105 0.010
+                bank − konformanz_sw0     dlz_tage     12  -0.187 0.260
+               regel − konformanz_sw0 abweichungen     12   0.064 0.032
+               regel − konformanz_sw0      konform     12  -0.039 0.008
+               regel − konformanz_sw0     dlz_tage     12   0.201 0.319
+              orakel − konformanz_sw0 abweichungen     12   0.055 0.025
+              orakel − konformanz_sw0      konform     12  -0.028 0.006
+              orakel − konformanz_sw0     dlz_tage     12  -0.145 0.319
+    konformanz_ol300 − konformanz_sw0 abweichungen     12   0.083 0.036
+    konformanz_ol300 − konformanz_sw0      konform     12  -0.031 0.011
+    konformanz_ol300 − konformanz_sw0     dlz_tage     12   0.060 0.404
+      cf_rueckwaerts − konformanz_sw0 abweichungen     12   0.014 0.021
+      cf_rueckwaerts − konformanz_sw0      konform     12   0.005 0.008
+      cf_rueckwaerts − konformanz_sw0     dlz_tage     12  -1.024 0.389
+      konformanz_sim − konformanz_sw0 abweichungen     12   0.088 0.037
+      konformanz_sim − konformanz_sw0      konform     12  -0.023 0.009
+      konformanz_sim − konformanz_sw0     dlz_tage     12   0.049 0.238
+                 bank − konformanz_hb abweichungen     12   0.118 0.032
+                 bank − konformanz_hb      konform     12  -0.089 0.011
+                 bank − konformanz_hb     dlz_tage     12  -0.209 0.404
+                regel − konformanz_hb abweichungen     12   0.038 0.030
+                regel − konformanz_hb      konform     12  -0.024 0.012
+                regel − konformanz_hb     dlz_tage     12   0.179 0.363
+               orakel − konformanz_hb abweichungen     12   0.029 0.034
+               orakel − konformanz_hb      konform     12  -0.013 0.009
+               orakel − konformanz_hb     dlz_tage     12  -0.167 0.215
+     konformanz_ol300 − konformanz_hb abweichungen     12   0.057 0.028
+     konformanz_ol300 − konformanz_hb      konform     12  -0.015 0.012
+     konformanz_ol300 − konformanz_hb     dlz_tage     12   0.038 0.335
+       cf_rueckwaerts − konformanz_hb abweichungen     12  -0.012 0.021
+       cf_rueckwaerts − konformanz_hb      konform     12   0.020 0.009
+       cf_rueckwaerts − konformanz_hb     dlz_tage     12  -1.046 0.245
+       konformanz_sw0 − konformanz_hb abweichungen     12  -0.026 0.030
+       konformanz_sw0 − konformanz_hb      konform     12   0.015 0.007
+       konformanz_sw0 − konformanz_hb     dlz_tage     12  -0.022 0.360
+                 bank − konformanz_rw abweichungen     12   0.147 0.040
+                 bank − konformanz_rw      konform     12  -0.093 0.013
+                 bank − konformanz_rw     dlz_tage     12  -0.344 0.412
+                regel − konformanz_rw abweichungen     12   0.066 0.041
+                regel − konformanz_rw      konform     12  -0.028 0.010
+                regel − konformanz_rw     dlz_tage     12   0.044 0.327
+               orakel − konformanz_rw abweichungen     12   0.058 0.037
+               orakel − konformanz_rw      konform     12  -0.016 0.013
+               orakel − konformanz_rw     dlz_tage     12  -0.302 0.295
+       cf_rueckwaerts − konformanz_rw abweichungen     12   0.016 0.038
+       cf_rueckwaerts − konformanz_rw      konform     12   0.017 0.010
+       cf_rueckwaerts − konformanz_rw     dlz_tage     12  -1.181 0.301
+       konformanz_sw0 − konformanz_rw abweichungen     12   0.002 0.037
+       konformanz_sw0 − konformanz_rw      konform     12   0.012 0.011
+       konformanz_sw0 − konformanz_rw     dlz_tage     12  -0.157 0.346
+        konformanz_hb − konformanz_rw abweichungen     12   0.028 0.035
+        konformanz_hb − konformanz_rw      konform     12  -0.004 0.013
+        konformanz_hb − konformanz_rw     dlz_tage     12  -0.136 0.395
+                    bank − orakel_dlz abweichungen     12   0.083 0.031
+                    bank − orakel_dlz      konform     12  -0.065 0.013
+                    bank − orakel_dlz     dlz_tage     12   1.177 0.317
+                   regel − orakel_dlz abweichungen     12   0.003 0.031
+                   regel − orakel_dlz      konform     12   0.001 0.016
+                   regel − orakel_dlz     dlz_tage     12   1.565 0.289
+                  orakel − orakel_dlz abweichungen     12  -0.006 0.034
+                  orakel − orakel_dlz      konform     12   0.012 0.014
+                  orakel − orakel_dlz     dlz_tage     12   1.219 0.381
+                       bank − dlz_sw0 abweichungen     12  -0.827 0.039
+                       bank − dlz_sw0      konform     12   0.273 0.017
+                       bank − dlz_sw0     dlz_tage     12  -1.396 0.434
+                      regel − dlz_sw0 abweichungen     12  -0.907 0.045
+                      regel − dlz_sw0      konform     12   0.338 0.014
+                      regel − dlz_sw0     dlz_tage     12  -1.008 0.510
+                 orakel_dlz − dlz_sw0 abweichungen     12  -0.910 0.045
+                 orakel_dlz − dlz_sw0      konform     12   0.337 0.020
+                 orakel_dlz − dlz_sw0     dlz_tage     12  -2.574 0.507
+             konformanz_sw0 − dlz_sw0 abweichungen     12  -0.971 0.048
+             konformanz_sw0 − dlz_sw0      konform     12   0.378 0.013
+             konformanz_sw0 − dlz_sw0     dlz_tage     12  -1.210 0.333
+                  dlz_ol300 − dlz_sw0 abweichungen     12   0.087 0.034
+                  dlz_ol300 − dlz_sw0      konform     12  -0.021 0.007
+                  dlz_ol300 − dlz_sw0     dlz_tage     12   0.036 0.324
+                  dlz_tlsvk − dlz_sw0 abweichungen     12  -0.879 0.044
+                  dlz_tlsvk − dlz_sw0      konform     12   0.332 0.012
+                  dlz_tlsvk − dlz_sw0     dlz_tage     12  -1.029 0.445
+                     bank − dlz_ol300 abweichungen     12  -0.914 0.060
+                     bank − dlz_ol300      konform     12   0.294 0.014
+                     bank − dlz_ol300     dlz_tage     12  -1.433 0.358
+                    regel − dlz_ol300 abweichungen     12  -0.995 0.057
+                    regel − dlz_ol300      konform     12   0.360 0.011
+                    regel − dlz_ol300     dlz_tage     12  -1.045 0.332
+               orakel_dlz − dlz_ol300 abweichungen     12  -0.997 0.061
+               orakel_dlz − dlz_ol300      konform     12   0.359 0.019
+               orakel_dlz − dlz_ol300     dlz_tage     12  -2.610 0.409
+         konformanz_ol300 − dlz_ol300 abweichungen     12  -0.975 0.060
+         konformanz_ol300 − dlz_ol300      konform     12   0.368 0.011
+         konformanz_ol300 − dlz_ol300     dlz_tage     12  -1.186 0.275
+                     bank − dlz_tlsvk abweichungen     12   0.052 0.022
+                     bank − dlz_tlsvk      konform     12  -0.059 0.012
+                     bank − dlz_tlsvk     dlz_tage     12  -0.367 0.450
+                    regel − dlz_tlsvk abweichungen     12  -0.028 0.026
+                    regel − dlz_tlsvk      konform     12   0.006 0.008
+                    regel − dlz_tlsvk     dlz_tage     12   0.021 0.336
+               orakel_dlz − dlz_tlsvk abweichungen     12  -0.031 0.038
+               orakel_dlz − dlz_tlsvk      konform     12   0.005 0.016
+               orakel_dlz − dlz_tlsvk     dlz_tage     12  -1.545 0.312
+                     bank − dlz_sw0sv abweichungen     12  -0.423 0.043
+                     bank − dlz_sw0sv      konform     12   0.146 0.013
+                     bank − dlz_sw0sv     dlz_tage     12  -0.436 0.587
+                    regel − dlz_sw0sv abweichungen     12  -0.503 0.047
+                    regel − dlz_sw0sv      konform     12   0.211 0.010
+                    regel − dlz_sw0sv     dlz_tage     12  -0.048 0.520
+               orakel_dlz − dlz_sw0sv abweichungen     12  -0.506 0.042
+               orakel_dlz − dlz_sw0sv      konform     12   0.210 0.014
+               orakel_dlz − dlz_sw0sv     dlz_tage     12  -1.614 0.601
+                  dlz_sw0 − dlz_sw0sv abweichungen     12   0.404 0.045
+                  dlz_sw0 − dlz_sw0sv      konform     12  -0.127 0.011
+                  dlz_sw0 − dlz_sw0sv     dlz_tage     12   0.960 0.412
+                dlz_tlsvk − dlz_sw0sv abweichungen     12  -0.475 0.045
+                dlz_tlsvk − dlz_sw0sv      konform     12   0.205 0.011
+                dlz_tlsvk − dlz_sw0sv     dlz_tage     12  -0.069 0.524
+         konformanz_sw0sv − dlz_sw0sv abweichungen     12  -0.572 0.039
+         konformanz_sw0sv − dlz_sw0sv      konform     12   0.259 0.009
+         konformanz_sw0sv − dlz_sw0sv     dlz_tage     12  -0.683 0.513
+              bank − konformanz_sw0sv abweichungen     12   0.150 0.036
+              bank − konformanz_sw0sv      konform     12  -0.113 0.013
+              bank − konformanz_sw0sv     dlz_tage     12   0.247 0.449
+             regel − konformanz_sw0sv abweichungen     12   0.069 0.028
+             regel − konformanz_sw0sv      konform     12  -0.048 0.009
+             regel − konformanz_sw0sv     dlz_tage     12   0.635 0.355
+            orakel − konformanz_sw0sv abweichungen     12   0.060 0.031
+            orakel − konformanz_sw0sv      konform     12  -0.037 0.010
+            orakel − konformanz_sw0sv     dlz_tage     12   0.289 0.336
+    konformanz_sw0 − konformanz_sw0sv abweichungen     12   0.005 0.032
+    konformanz_sw0 − konformanz_sw0sv      konform     12  -0.009 0.009
+    konformanz_sw0 − konformanz_sw0sv     dlz_tage     12   0.434 0.352
+    cf_rueckwaerts − konformanz_sw0sv abweichungen     12   0.019 0.031
+    cf_rueckwaerts − konformanz_sw0sv      konform     12  -0.004 0.009
+    cf_rueckwaerts − konformanz_sw0sv     dlz_tage     12  -0.590 0.353
+             bank − konformanz_v3zdms abweichungen     12   0.059 0.035
+             bank − konformanz_v3zdms      konform     12  -0.079 0.013
+             bank − konformanz_v3zdms     dlz_tage     12  -0.455 0.301
+            regel − konformanz_v3zdms abweichungen     12  -0.022 0.025
+            regel − konformanz_v3zdms      konform     12  -0.013 0.008
+            regel − konformanz_v3zdms     dlz_tage     12  -0.067 0.385
+           orakel − konformanz_v3zdms abweichungen     12  -0.030 0.026
+           orakel − konformanz_v3zdms      konform     12  -0.002 0.010
+           orakel − konformanz_v3zdms     dlz_tage     12  -0.413 0.330
+ konformanz_sw0sv − konformanz_v3zdms abweichungen     12  -0.091 0.032
+ konformanz_sw0sv − konformanz_v3zdms      konform     12   0.035 0.009
+ konformanz_sw0sv − konformanz_v3zdms     dlz_tage     12  -0.702 0.368
+   konformanz_sw0 − konformanz_v3zdms abweichungen     12  -0.085 0.029
+   konformanz_sw0 − konformanz_v3zdms      konform     12   0.026 0.008
+   konformanz_sw0 − konformanz_v3zdms     dlz_tage     12  -0.268 0.302
+   cf_rueckwaerts − konformanz_v3zdms abweichungen     12  -0.072 0.028
+   cf_rueckwaerts − konformanz_v3zdms      konform     12   0.031 0.007
+   cf_rueckwaerts − konformanz_v3zdms     dlz_tage     12  -1.293 0.307
+   konformanz_sim − konformanz_v3zdms abweichungen     12   0.002 0.031
+   konformanz_sim − konformanz_v3zdms      konform     12   0.003 0.009
+   konformanz_sim − konformanz_v3zdms     dlz_tage     12  -0.219 0.367
+                    bank − dlz_v3zdms abweichungen     12  -0.241 0.037
+                    bank − dlz_v3zdms      konform     12   0.074 0.013
+                    bank − dlz_v3zdms     dlz_tage     12  -0.384 0.400
+                   regel − dlz_v3zdms abweichungen     12  -0.321 0.035
+                   regel − dlz_v3zdms      konform     12   0.140 0.008
+                   regel − dlz_v3zdms     dlz_tage     12   0.004 0.439
+              orakel_dlz − dlz_v3zdms abweichungen     12  -0.324 0.044
+              orakel_dlz − dlz_v3zdms      konform     12   0.139 0.016
+              orakel_dlz − dlz_v3zdms     dlz_tage     12  -1.561 0.506
+               dlz_sw0sv − dlz_v3zdms abweichungen     12   0.182 0.056
+               dlz_sw0sv − dlz_v3zdms      konform     12  -0.072 0.011
+               dlz_sw0sv − dlz_v3zdms     dlz_tage     12   0.052 0.472
+               dlz_tlsvk − dlz_v3zdms abweichungen     12  -0.293 0.035
+               dlz_tlsvk − dlz_v3zdms      konform     12   0.133 0.012
+               dlz_tlsvk − dlz_v3zdms     dlz_tage     12  -0.017 0.434
+       konformanz_v3zdms − dlz_v3zdms abweichungen     12  -0.300 0.042
+       konformanz_v3zdms − dlz_v3zdms      konform     12   0.153 0.012
+       konformanz_v3zdms − dlz_v3zdms     dlz_tage     12   0.071 0.490
+             bank − konformanz_v3zsw0 abweichungen     12   0.068 0.033
+             bank − konformanz_v3zsw0      konform     12  -0.080 0.012
+             bank − konformanz_v3zsw0     dlz_tage     12  -0.279 0.442
+            regel − konformanz_v3zsw0 abweichungen     12  -0.012 0.035
+            regel − konformanz_v3zsw0      konform     12  -0.014 0.012
+            regel − konformanz_v3zsw0     dlz_tage     12   0.109 0.449
+           orakel − konformanz_v3zsw0 abweichungen     12  -0.021 0.031
+           orakel − konformanz_v3zsw0      konform     12  -0.003 0.010
+           orakel − konformanz_v3zsw0     dlz_tage     12  -0.237 0.267
+konformanz_v3zdms − konformanz_v3zsw0 abweichungen     12   0.010 0.037
+konformanz_v3zdms − konformanz_v3zsw0      konform     12  -0.001 0.010
+konformanz_v3zdms − konformanz_v3zsw0     dlz_tage     12   0.176 0.335
+   konformanz_sw0 − konformanz_v3zsw0 abweichungen     12  -0.076 0.040
+   konformanz_sw0 − konformanz_v3zsw0      konform     12   0.025 0.011
+   konformanz_sw0 − konformanz_v3zsw0     dlz_tage     12  -0.092 0.324
+ konformanz_sw0sv − konformanz_v3zsw0 abweichungen     12  -0.081 0.032
+ konformanz_sw0sv − konformanz_v3zsw0      konform     12   0.034 0.009
+ konformanz_sw0sv − konformanz_v3zsw0     dlz_tage     12  -0.526 0.317
+   cf_rueckwaerts − konformanz_v3zsw0 abweichungen     12  -0.062 0.040
+   cf_rueckwaerts − konformanz_v3zsw0      konform     12   0.030 0.013
+   cf_rueckwaerts − konformanz_v3zsw0     dlz_tage     12  -1.116 0.399
+                    bank − dlz_v3zsw0 abweichungen     12  -0.246 0.033
+                    bank − dlz_v3zsw0      konform     12   0.082 0.011
+                    bank − dlz_v3zsw0     dlz_tage     12  -0.948 0.308
+                   regel − dlz_v3zsw0 abweichungen     12  -0.327 0.034
+                   regel − dlz_v3zsw0      konform     12   0.147 0.013
+                   regel − dlz_v3zsw0     dlz_tage     12  -0.560 0.252
+              orakel_dlz − dlz_v3zsw0 abweichungen     12  -0.330 0.035
+              orakel_dlz − dlz_v3zsw0      konform     12   0.146 0.014
+              orakel_dlz − dlz_v3zsw0     dlz_tage     12  -2.125 0.336
+              dlz_v3zdms − dlz_v3zsw0 abweichungen     12  -0.005 0.039
+              dlz_v3zdms − dlz_v3zsw0      konform     12   0.008 0.010
+              dlz_v3zdms − dlz_v3zsw0     dlz_tage     12  -0.564 0.373
+               dlz_sw0sv − dlz_v3zsw0 abweichungen     12   0.176 0.041
+               dlz_sw0sv − dlz_v3zsw0      konform     12  -0.064 0.012
+               dlz_sw0sv − dlz_v3zsw0     dlz_tage     12  -0.511 0.559
+       konformanz_v3zsw0 − dlz_v3zsw0 abweichungen     12  -0.315 0.030
+       konformanz_v3zsw0 − dlz_v3zsw0      konform     12   0.161 0.012
+       konformanz_v3zsw0 − dlz_v3zsw0     dlz_tage     12  -0.669 0.435
+              bank − konformanz_v3zsi abweichungen     12   0.090 0.030
+              bank − konformanz_v3zsi      konform     12  -0.079 0.013
+              bank − konformanz_v3zsi     dlz_tage     12  -0.521 0.422
+             regel − konformanz_v3zsi abweichungen     12   0.010 0.028
+             regel − konformanz_v3zsi      konform     12  -0.013 0.013
+             regel − konformanz_v3zsi     dlz_tage     12  -0.133 0.429
+            orakel − konformanz_v3zsi abweichungen     12   0.001 0.023
+            orakel − konformanz_v3zsi      konform     12  -0.002 0.009
+            orakel − konformanz_v3zsi     dlz_tage     12  -0.479 0.260
+ konformanz_v3zsw0 − konformanz_v3zsi abweichungen     12   0.022 0.028
+ konformanz_v3zsw0 − konformanz_v3zsi      konform     12   0.001 0.008
+ konformanz_v3zsw0 − konformanz_v3zsi     dlz_tage     12  -0.242 0.307
+ konformanz_v3zdms − konformanz_v3zsi abweichungen     12   0.032 0.023
+ konformanz_v3zdms − konformanz_v3zsi      konform     12  -0.000 0.010
+ konformanz_v3zdms − konformanz_v3zsi     dlz_tage     12  -0.066 0.311
+  konformanz_sw0sv − konformanz_v3zsi abweichungen     12  -0.059 0.028
+  konformanz_sw0sv − konformanz_v3zsi      konform     12   0.035 0.009
+  konformanz_sw0sv − konformanz_v3zsi     dlz_tage     12  -0.768 0.358
+    cf_rueckwaerts − konformanz_v3zsi abweichungen     12  -0.040 0.034
+    cf_rueckwaerts − konformanz_v3zsi      konform     12   0.031 0.010
+    cf_rueckwaerts − konformanz_v3zsi     dlz_tage     12  -1.358 0.289
+                     bank − dlz_v3zsi abweichungen     12  -0.544 0.048
+                     bank − dlz_v3zsi      konform     12   0.161 0.015
+                     bank − dlz_v3zsi     dlz_tage     12  -1.357 0.306
+                    regel − dlz_v3zsi abweichungen     12  -0.625 0.040
+                    regel − dlz_v3zsi      konform     12   0.227 0.013
+                    regel − dlz_v3zsi     dlz_tage     12  -0.969 0.319
+               orakel_dlz − dlz_v3zsi abweichungen     12  -0.628 0.044
+               orakel_dlz − dlz_v3zsi      konform     12   0.226 0.016
+               orakel_dlz − dlz_v3zsi     dlz_tage     12  -2.534 0.306
+               dlz_v3zsw0 − dlz_v3zsi abweichungen     12  -0.298 0.055
+               dlz_v3zsw0 − dlz_v3zsi      konform     12   0.080 0.017
+               dlz_v3zsw0 − dlz_v3zsi     dlz_tage     12  -0.409 0.242
+               dlz_v3zdms − dlz_v3zsi abweichungen     12  -0.303 0.059
+               dlz_v3zdms − dlz_v3zsi      konform     12   0.087 0.017
+               dlz_v3zdms − dlz_v3zsi     dlz_tage     12  -0.973 0.350
+                dlz_sw0sv − dlz_v3zsi abweichungen     12  -0.122 0.056
+                dlz_sw0sv − dlz_v3zsi      konform     12   0.015 0.013
+                dlz_sw0sv − dlz_v3zsi     dlz_tage     12  -0.921 0.470
+         konformanz_v3zsi − dlz_v3zsi abweichungen     12  -0.635 0.046
+         konformanz_v3zsi − dlz_v3zsi      konform     12   0.240 0.014
+         konformanz_v3zsi − dlz_v3zsi     dlz_tage     12  -0.836 0.309
+              bank − konformanz_v3ztl abweichungen     12   0.125 0.032
+              bank − konformanz_v3ztl      konform     12  -0.097 0.012
+              bank − konformanz_v3ztl     dlz_tage     12  -0.288 0.433
+             regel − konformanz_v3ztl abweichungen     12   0.044 0.025
+             regel − konformanz_v3ztl      konform     12  -0.031 0.009
+             regel − konformanz_v3ztl     dlz_tage     12   0.100 0.411
+            orakel − konformanz_v3ztl abweichungen     12   0.035 0.028
+            orakel − konformanz_v3ztl      konform     12  -0.020 0.009
+            orakel − konformanz_v3ztl     dlz_tage     12  -0.246 0.261
+ konformanz_v3zdms − konformanz_v3ztl abweichungen     12   0.066 0.024
+ konformanz_v3zdms − konformanz_v3ztl      konform     12  -0.018 0.007
+ konformanz_v3zdms − konformanz_v3ztl     dlz_tage     12   0.168 0.430
+  konformanz_sw0sv − konformanz_v3ztl abweichungen     12  -0.025 0.027
+  konformanz_sw0sv − konformanz_v3ztl      konform     12   0.017 0.009
+  konformanz_sw0sv − konformanz_v3ztl     dlz_tage     12  -0.535 0.353
+    cf_rueckwaerts − konformanz_v3ztl abweichungen     12  -0.006 0.035
+    cf_rueckwaerts − konformanz_v3ztl      konform     12   0.013 0.009
+    cf_rueckwaerts − konformanz_v3ztl     dlz_tage     12  -1.125 0.408
+                     bank − dlz_v3ztl abweichungen     12  -0.279 0.038
+                     bank − dlz_v3ztl      konform     12   0.084 0.013
+                     bank − dlz_v3ztl     dlz_tage     12  -0.602 0.438
+                    regel − dlz_v3ztl abweichungen     12  -0.359 0.052
+                    regel − dlz_v3ztl      konform     12   0.150 0.016
+                    regel − dlz_v3ztl     dlz_tage     12  -0.214 0.363
+               orakel_dlz − dlz_v3ztl abweichungen     12  -0.362 0.041
+               orakel_dlz − dlz_v3ztl      konform     12   0.149 0.020
+               orakel_dlz − dlz_v3ztl     dlz_tage     12  -1.779 0.479
+               dlz_v3zdms − dlz_v3ztl abweichungen     12  -0.038 0.062
+               dlz_v3zdms − dlz_v3ztl      konform     12   0.010 0.016
+               dlz_v3zdms − dlz_v3ztl     dlz_tage     12  -0.218 0.325
+                dlz_sw0sv − dlz_v3ztl abweichungen     12   0.144 0.034
+                dlz_sw0sv − dlz_v3ztl      konform     12  -0.062 0.014
+                dlz_sw0sv − dlz_v3ztl     dlz_tage     12  -0.166 0.471
+         konformanz_v3ztl − dlz_v3ztl abweichungen     12  -0.403 0.049
+         konformanz_v3ztl − dlz_v3ztl      konform     12   0.181 0.015
+         konformanz_v3ztl − dlz_v3ztl     dlz_tage     12  -0.314 0.375
+              bank − konformanz_v3zsg abweichungen     12   0.088 0.027
+              bank − konformanz_v3zsg      konform     12  -0.082 0.010
+              bank − konformanz_v3zsg     dlz_tage     12  -0.342 0.529
+             regel − konformanz_v3zsg abweichungen     12   0.008 0.025
+             regel − konformanz_v3zsg      konform     12  -0.016 0.011
+             regel − konformanz_v3zsg     dlz_tage     12   0.046 0.426
+            orakel − konformanz_v3zsg abweichungen     12  -0.001 0.024
+            orakel − konformanz_v3zsg      konform     12  -0.005 0.008
+            orakel − konformanz_v3zsg     dlz_tage     12  -0.300 0.343
+  konformanz_v3zsi − konformanz_v3zsg abweichungen     12  -0.002 0.023
+  konformanz_v3zsi − konformanz_v3zsg      konform     12  -0.003 0.008
+  konformanz_v3zsi − konformanz_v3zsg     dlz_tage     12   0.179 0.430
+ konformanz_v3zdms − konformanz_v3zsg abweichungen     12   0.030 0.027
+ konformanz_v3zdms − konformanz_v3zsg      konform     12  -0.003 0.011
+ konformanz_v3zdms − konformanz_v3zsg     dlz_tage     12   0.113 0.530
+  konformanz_v3ztl − konformanz_v3zsg abweichungen     12  -0.036 0.030
+  konformanz_v3ztl − konformanz_v3zsg      konform     12   0.015 0.008
+  konformanz_v3ztl − konformanz_v3zsg     dlz_tage     12  -0.055 0.367
+  konformanz_sw0sv − konformanz_v3zsg abweichungen     12  -0.061 0.030
+  konformanz_sw0sv − konformanz_v3zsg      konform     12   0.032 0.011
+  konformanz_sw0sv − konformanz_v3zsg     dlz_tage     12  -0.589 0.424
+    cf_rueckwaerts − konformanz_v3zsg abweichungen     12  -0.042 0.036
+    cf_rueckwaerts − konformanz_v3zsg      konform     12   0.028 0.011
+    cf_rueckwaerts − konformanz_v3zsg     dlz_tage     12  -1.179 0.447
+                     bank − dlz_v3zsg abweichungen     12  -0.305 0.032
+                     bank − dlz_v3zsg      konform     12   0.093 0.014
+                     bank − dlz_v3zsg     dlz_tage     12  -0.246 0.432
+                    regel − dlz_v3zsg abweichungen     12  -0.385 0.029
+                    regel − dlz_v3zsg      konform     12   0.158 0.010
+                    regel − dlz_v3zsg     dlz_tage     12   0.142 0.405
+               orakel_dlz − dlz_v3zsg abweichungen     12  -0.388 0.032
+               orakel_dlz − dlz_v3zsg      konform     12   0.157 0.016
+               orakel_dlz − dlz_v3zsg     dlz_tage     12  -1.423 0.488
+                dlz_v3zsi − dlz_v3zsg abweichungen     12   0.239 0.052
+                dlz_v3zsi − dlz_v3zsg      konform     12  -0.069 0.015
+                dlz_v3zsi − dlz_v3zsg     dlz_tage     12   1.111 0.335
+               dlz_v3zdms − dlz_v3zsg abweichungen     12  -0.064 0.029
+               dlz_v3zdms − dlz_v3zsg      konform     12   0.018 0.009
+               dlz_v3zdms − dlz_v3zsg     dlz_tage     12   0.138 0.226
+                dlz_v3ztl − dlz_v3zsg abweichungen     12  -0.026 0.049
+                dlz_v3ztl − dlz_v3zsg      konform     12   0.008 0.016
+                dlz_v3ztl − dlz_v3zsg     dlz_tage     12   0.356 0.347
+                dlz_sw0sv − dlz_v3zsg abweichungen     12   0.118 0.039
+                dlz_sw0sv − dlz_v3zsg      konform     12  -0.053 0.009
+                dlz_sw0sv − dlz_v3zsg     dlz_tage     12   0.190 0.386
+         konformanz_v3zsg − dlz_v3zsg abweichungen     12  -0.393 0.026
+         konformanz_v3zsg − dlz_v3zsg      konform     12   0.174 0.010
+         konformanz_v3zsg − dlz_v3zsg     dlz_tage     12   0.096 0.372
+             bank − konformanz_v3zsgk abweichungen     12   0.076 0.026
+             bank − konformanz_v3zsgk      konform     12  -0.087 0.011
+             bank − konformanz_v3zsgk     dlz_tage     12  -0.084 0.517
+            regel − konformanz_v3zsgk abweichungen     12  -0.005 0.026
+            regel − konformanz_v3zsgk      konform     12  -0.021 0.010
+            regel − konformanz_v3zsgk     dlz_tage     12   0.304 0.434
+           orakel − konformanz_v3zsgk abweichungen     12  -0.013 0.026
+           orakel − konformanz_v3zsgk      konform     12  -0.010 0.006
+           orakel − konformanz_v3zsgk     dlz_tage     12  -0.042 0.278
+ konformanz_v3zsg − konformanz_v3zsgk abweichungen     12  -0.013 0.031
+ konformanz_v3zsg − konformanz_v3zsgk      konform     12  -0.005 0.011
+ konformanz_v3zsg − konformanz_v3zsgk     dlz_tage     12   0.259 0.393
+ konformanz_v3ztl − konformanz_v3zsgk abweichungen     12  -0.049 0.025
+ konformanz_v3ztl − konformanz_v3zsgk      konform     12   0.010 0.010
+ konformanz_v3ztl − konformanz_v3zsgk     dlz_tage     12   0.204 0.233
+ konformanz_sw0sv − konformanz_v3zsgk abweichungen     12  -0.074 0.025
+ konformanz_sw0sv − konformanz_v3zsgk      konform     12   0.027 0.008
+ konformanz_sw0sv − konformanz_v3zsgk     dlz_tage     12  -0.331 0.295
+   cf_rueckwaerts − konformanz_v3zsgk abweichungen     12  -0.055 0.020
+   cf_rueckwaerts − konformanz_v3zsgk      konform     12   0.023 0.009
+   cf_rueckwaerts − konformanz_v3zsgk     dlz_tage     12  -0.921 0.446
+                    bank − dlz_v3zsgk abweichungen     12  -0.727 0.027
+                    bank − dlz_v3zsgk      konform     12   0.236 0.010
+                    bank − dlz_v3zsgk     dlz_tage     12  -0.247 0.412
+                   regel − dlz_v3zsgk abweichungen     12  -0.808 0.038
+                   regel − dlz_v3zsgk      konform     12   0.302 0.012
+                   regel − dlz_v3zsgk     dlz_tage     12   0.141 0.365
+              orakel_dlz − dlz_v3zsgk abweichungen     12  -0.810 0.033
+              orakel_dlz − dlz_v3zsgk      konform     12   0.301 0.018
+              orakel_dlz − dlz_v3zsgk     dlz_tage     12  -1.425 0.452
+               dlz_v3zsg − dlz_v3zsgk abweichungen     12  -0.422 0.039
+               dlz_v3zsg − dlz_v3zsgk      konform     12   0.144 0.013
+               dlz_v3zsg − dlz_v3zsgk     dlz_tage     12  -0.001 0.239
+              dlz_v3zdms − dlz_v3zsgk abweichungen     12  -0.486 0.044
+              dlz_v3zdms − dlz_v3zsgk      konform     12   0.162 0.013
+              dlz_v3zdms − dlz_v3zsgk     dlz_tage     12   0.137 0.347
+               dlz_sw0sv − dlz_v3zsgk abweichungen     12  -0.305 0.042
+               dlz_sw0sv − dlz_v3zsgk      konform     12   0.090 0.010
+               dlz_sw0sv − dlz_v3zsgk     dlz_tage     12   0.189 0.344
+       konformanz_v3zsgk − dlz_v3zsgk abweichungen     12  -0.803 0.042
+       konformanz_v3zsgk − dlz_v3zsgk      konform     12   0.323 0.010
+       konformanz_v3zsgk − dlz_v3zsgk     dlz_tage     12  -0.164 0.248
 ```

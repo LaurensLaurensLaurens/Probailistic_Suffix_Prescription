@@ -24,6 +24,11 @@ Gleiches Gerüst wie cf_im_korrigierten_simulator.py / c_first_only_im_korrigier
   olsv_fest300   ein PSP je Wahlpunkt und Option (8 Netze, warm vom ZZ-TF1) mit Suffix-Verlust, ohne Kalibrierung, keyed_noise (22.11.)
   plsv_fest300   S-Learner je Wahlpunkt (4 Netze, beide Optionen, warm vom ZZ-TF1) mit Suffix-Verlust, ohne Kalibrierung (22.11.)
   olsvcf_fest300 wie olsv_fest300, aber bei nicht unterscheidbaren Optionen (|Δ| < 1,96 · SE) entscheidet der Causal Forest (psp_cf_policy.py; 23.11.)
+  olsw0_fest300  wie olsv_fest300, je Netz zusätzlich Statik-Abbildung im Decoder, nur sie trainiert und nur über den Event-Verlust (sw0-Rezept, 24.11.)
+  olhb_fest300   wie olsv_fest300, Hebel b: Statik-Abbildung + Decoder-LSTM + Event-Köpfe nur über den Event-Verlust, Zeitköpfe nur über den Zeitverlust (25.11.)
+  zd50_fest300   ein Netz (Option im Encoder) mit zwei Decodern (Event / Zeit), Eingabe-Dropout 0,5 im Event-Decoder (Pilot zd50), keyed_noise (26.11.)
+  zdsvtd_fest300 zd50 + Zeit-Decoder nachtrainiert mit Suffix-Verlust und Eingabe-Dropout 0,5 (Encoder, Event-Decoder eingefroren), keyed_noise (27.11.)
+  tlsvk6_fest300 wie tlsvk_fest300, ganze Kette (T-Learner → Suffix-Verlust → Kalibrierung) aber warm vom ZZ-TF1 Ep. 6 statt Ep. 15 (02.12.)
 Ergebnis je Arm und Seed: f_zwoelf_seeds/<arm>_seed<s>/ (case_costs.csv, choices.csv, events.pkl, result.json), je Aufruf runs_<zeit>.csv.
 Quellen-Hashes werden am Anfang und Ende festgehalten (Abweichungen nur gemeldet, kein Abbruch).
 Aufruf im Ordner process-simulation-engine:
@@ -60,11 +65,16 @@ MODELS = {"c": ROOT/"prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_n
           "tlsvh": ROOT/"prescriptive/models/psp_model_durchlaufzeit_t_learner_svh_crn.pkl",  # + Kalibrierung Hälften, keyed_noise
           "olsv": ROOT/"prescriptive/models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl",  # Netz je (Punkt, Option), Suffix-Verlust
           "plsv": ROOT/"prescriptive/models/psp_model_durchlaufzeit_punkt_learner_sv_crn.pkl",  # S-Learner je Wahlpunkt, Suffix-Verlust
-          "olsvcf": ROOT/"prescriptive/models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl"}  # olsv + Causal Forest bei Unsicherheit (23.11.)
+          "olsvcf": ROOT/"prescriptive/models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl",  # olsv + Causal Forest bei Unsicherheit (23.11.)
+          "olsw0": ROOT/"prescriptive/models/psp_model_durchlaufzeit_option_learner_svsw0_schlank_crn.pkl",  # olsv + sw0-Rezept (24.11.)
+          "olhb": ROOT/"prescriptive/models/psp_model_durchlaufzeit_option_learner_svhb_schlank_crn.pkl"}  # olsv + Hebel b (25.11.)
+MODELS["zd50"] = ROOT/"prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_zd50_crn.pkl"  # zwei Decoder, keyed_noise (26.11.)
+MODELS["zdsvtd"] = ROOT/"prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_zdsvtd_crn.pkl"  # + Suffix-Verlust, Zeit-Dropout (27.11.)
+MODELS["tlsvk6"] = ROOT/"prescriptive/models/psp_model_durchlaufzeit_t_learner_ep6_svk_crn.pkl"  # tlsvk-Kette warm vom ZZ-TF1 Ep. 6 (02.12.)
 FOREST = ROOT/"prescriptive/models/cate_model_cf_durchlaufzeit_real_alle.pkl"  # Causal Forest (12.11., echter Log) für die Arme <modell>cf
 OUT = Path(__file__).resolve().parent/"f_zwoelf_seeds"
 FIRST_ONLY = ("angebot_nachlegen",)
-COST = {"tl_fest500": 110, "tlbnll_fest300": 40, "tlks_fest300": 40, "tlko_fest300": 40, "tlkb_fest300": 40, "tlcrn_fest300": 45, "tlsv_fest300": 45, "tlsvk_fest300": 45, "tlsvp_fest300": 45, "tlsvh_fest300": 45, "olsv_fest300": 45, "plsv_fest300": 45, "olsvcf_fest300": 47, "tlrct_fest300": 40, "zzrct_fest100": 15, "tl_fest300": 40, "c_fest300": 35, "zztf1_fest100": 15, "c_fest100": 12, "regel": 3, "bank": 3}  # Minuten je Job (Reihenfolge: teuerste zuerst)
+COST = {"tl_fest500": 110, "tlbnll_fest300": 40, "tlks_fest300": 40, "tlko_fest300": 40, "tlkb_fest300": 40, "tlcrn_fest300": 45, "tlsv_fest300": 45, "tlsvk_fest300": 45, "tlsvk6_fest300": 45, "tlsvp_fest300": 45, "tlsvh_fest300": 45, "olsv_fest300": 45, "plsv_fest300": 45, "olsvcf_fest300": 47, "olsw0_fest300": 45, "olhb_fest300": 45, "zd50_fest300": 70, "zdsvtd_fest300": 70, "tlrct_fest300": 40, "zzrct_fest100": 15, "tl_fest300": 40, "c_fest300": 35, "zztf1_fest100": 15, "c_fest100": 12, "regel": 3, "bank": 3}  # Minuten je Job (Reihenfolge: teuerste zuerst)
 for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "TF_NUM_INTRAOP_THREADS", "TF_NUM_INTEROP_THREADS"):
     os.environ[key] = "1"
 os.environ["CUDA_VISIBLE_DEVICES"] = ""

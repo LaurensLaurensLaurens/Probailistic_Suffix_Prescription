@@ -1,0 +1,12 @@
+- 2026-12-09 09:59: Vorbereitung fertig (q_D = 4 an allen Punkten aus v5-RCT60k; Bank-P90 wäre 3); Kalibrierung τ gestartet (tmux cv4v5_kalib, 250 Entscheidungen, 14 Prozesse)
+- 2026-12-09 10:18: Kette gestartet, wartet auf die Kalibrierung (tmux cv4v5_kalib)
+- 2026-12-09 11:32: Kalibrierung fertig: τ_T 0.2211, τ_D 0.6101; Validierung akzeptiert T 100%, D 100%
+- 2026-12-09 11:32: Hauptlauf gestartet: q_D fest 3, 12 Seeds × 200, 2 parallel × 14 Ziehprozesse (/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/cv4v5_q3_12seeds_20261209)
+- 2026-12-09 13:46: Hauptlauf fertig: Zeitvorteil +2.12 d (SE zwischen Seeds 0.39) Konform -16.2 pp (SE 0.9); Abweichungen +0.375 (SE 0.045) Bank 22.30 d / 46.0 % konform / D 1.002; Policy 20.18 d / 29.8 % konform / D 1.377 
+- 2026-12-09 13:46: Kette beendet
+- 2026-12-09 15:09: Kette Kontrast-NB gestartet (δ 0,1 dann 0,2; tmux cv4v5_kontrast)
+- 2026-12-09 15:09: Lauf Kontrast δ 0.1 gestartet: 12 Seeds × 200, 2 parallel × 14 Ziehprozesse (/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/cv4v5_kontrast010_12seeds_20261209)
+- 2026-12-09 17:02: Lauf Kontrast δ 0.1 fertig: Zeitvorteil +1.85 d (SE zwischen Seeds 0.64) Konform +0.3 pp (SE 1.5); Abweichungen +0.008 (SE 0.048) Bank 22.30 d / 46.0 % konform / D 1.002; Policy 20.45 d / 46.3 % konform / D 1.010 
+- 2026-12-09 17:02: Lauf Kontrast δ 0.2 gestartet: 12 Seeds × 200, 2 parallel × 14 Ziehprozesse (/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/cv4v5_kontrast020_12seeds_20261209)
+- 2026-12-09 18:52: Lauf Kontrast δ 0.2 fertig: Zeitvorteil +0.92 d (SE zwischen Seeds 0.55) Konform -3.5 pp (SE 0.9); Abweichungen +0.158 (SE 0.031) Bank 22.30 d / 46.0 % konform / D 1.002; Policy 21.37 d / 42.5 % konform / D 1.160 
+- 2026-12-09 18:52: Kette Kontrast-NB beendet

@@ -1,4 +1,4 @@
-"""Bild EXTRAZWISCHENERGEBNISSE/2017/online_auswertung_bpic17.png (Stand 2026-11-17): alle Online-Läufe im Simulator, je Aufbau ein
+"""Bild EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/online_auswertung_bpic17.png (Stand 2026-11-17): alle Online-Läufe im Simulator, je Aufbau ein
 Abschnitt (zeitlich geordnet), aus online.csv (online_sammeln.py). Gewinn = Durchlaufzeit Bank − Policy im selben Aufbau, gepaart je Seed.
 Aufruf: <venv>/python online_tabelle_bild.py   (nach register_erstellen.py)
 """
@@ -12,7 +12,7 @@ import pandas as pd
 OUT = Path(__file__).resolve().parent
 R = OUT.parent
 P = R.parents[1]
-ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/online_auswertung_bpic17.png"
+ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/online_auswertung_bpic17.png"
 sys.path.insert(0, str(P/"scripts"))
 from zwischenergebnisse import number, render  # noqa: E402
 

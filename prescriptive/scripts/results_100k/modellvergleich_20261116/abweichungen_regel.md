@@ -21,6 +21,10 @@ Regel: konzept → A_Accepted, nach V. → A_Accepted, nachlegen → O_Sent (kei
 | olsv_fest300 | 0% | 3% | 0% | 0% |
 | plsv_fest300 | 1% | 0% | 46% | 12% |
 | olsvcf_fest300 | 0% | 0% | 0% | 0% |
+| olsw0_fest300 | 2% | 5% | 14% | 0% |
+| olhb_fest300 | 35% | 25% | 7% | 2% |
+| zd50_fest300 | 2% | 0% | 28% | 4% |
+| zdsvtd_fest300 | 1% | 0% | 14% | 2% |
 
 ## Nachteil gegen Regel: beobachtet vs. erwartet bei zufälliger Auswahl der abweichenden Fälle
 
@@ -41,6 +45,10 @@ Regel: konzept → A_Accepted, nach V. → A_Accepted, nachlegen → O_Sent (kei
 | olsv_fest300 | 12 | 0.17 | 0.18 | 0.02 | 0.12 | 0.27 |
 | plsv_fest300 | 12 | 1.14 | 0.26 | 0.79 | -0.15 | 0.39 |
 | olsvcf_fest300 | 12 | -0.01 | 0.13 | 0.0 | -0.01 | 0.19 |
+| olsw0_fest300 | 12 | 0.55 | 0.25 | 0.28 | 0.01 | 0.32 |
+| olhb_fest300 | 12 | 0.37 | 0.28 | 0.93 | -0.3 | 0.36 |
+| zd50_fest300 | 12 | 0.62 | 0.48 | 0.49 | 0.34 | 0.35 |
+| zdsvtd_fest300 | 12 | 0.32 | 0.24 | 0.23 | -0.12 | 0.32 |
 
 ## Je Fallgruppe (nach Punkt der Abweichung)
 
@@ -126,3 +134,25 @@ Regel: konzept → A_Accepted, nach V. → A_Accepted, nachlegen → O_Sent (kei
 | plsv_fest300 | handle_leads | 91 | 0.04 | 4.13 | 1.87 | 1.74 | 16.38 | 1.32 | 0.16 |
 | plsv_fest300 | mehrere | 90 | 0.04 | 4.13 | 2.22 | 2.2 | 20.44 | – | 0.16 |
 | olsvcf_fest300 | keine | 2400 | 1.0 | -0.01 | 0.19 | 0.13 | 18.62 | – | -0.01 |
+| olsw0_fest300 | keine | 2029 | 0.85 | 0.01 | 0.32 | 0.24 | 18.45 | – | 0.01 |
+| olsw0_fest300 | angebot_nachlegen | 315 | 0.13 | 3.42 | 1.15 | 0.84 | 19.72 | 1.55 | 0.45 |
+| olsw0_fest300 | annehmen_bei_konzept | 18 | 0.01 | 10.04 | 4.95 | 3.47 | 15.96 | 2.79 | 0.08 |
+| olsw0_fest300 | annehmen_nach_vervollstaendigung | 15 | 0.01 | -2.4 | 3.59 | 4.23 | 17.63 | 2.4 | -0.02 |
+| olsw0_fest300 | handle_leads | 4 | 0.0 | 0.82 | 5.27 | 5.27 | 13.95 | 1.32 | 0.0 |
+| olsw0_fest300 | mehrere | 19 | 0.01 | 4.04 | 5.59 | 5.33 | 22.57 | – | 0.03 |
+| olhb_fest300 | keine | 1619 | 0.67 | -0.3 | 0.36 | 0.38 | 18.38 | – | -0.2 |
+| olhb_fest300 | angebot_nachlegen | 121 | 0.05 | -2.84 | 1.67 | 1.51 | 20.53 | 1.55 | -0.14 |
+| olhb_fest300 | annehmen_bei_konzept | 461 | 0.19 | 2.44 | 0.99 | 0.93 | 19.59 | 2.79 | 0.47 |
+| olhb_fest300 | annehmen_nach_vervollstaendigung | 125 | 0.05 | 0.34 | 1.75 | 2.19 | 17.04 | 2.4 | 0.02 |
+| olhb_fest300 | handle_leads | 28 | 0.01 | 2.99 | 4.83 | 3.17 | 20.13 | 1.32 | 0.03 |
+| olhb_fest300 | mehrere | 46 | 0.02 | 10.32 | 2.8 | 2.44 | 15.91 | – | 0.2 |
+| zd50_fest300 | keine | 1682 | 0.7 | 0.34 | 0.35 | 0.27 | 18.09 | – | 0.24 |
+| zd50_fest300 | angebot_nachlegen | 626 | 0.26 | 0.81 | 0.82 | 1.24 | 20.27 | 1.55 | 0.21 |
+| zd50_fest300 | annehmen_bei_konzept | 16 | 0.01 | -1.12 | 3.27 | 1.16 | 18.72 | 2.79 | -0.01 |
+| zd50_fest300 | handle_leads | 52 | 0.02 | 7.01 | 2.51 | 2.51 | 16.08 | 1.32 | 0.15 |
+| zd50_fest300 | mehrere | 24 | 0.01 | 2.8 | 3.48 | 4.24 | 18.07 | – | 0.03 |
+| zdsvtd_fest300 | keine | 2057 | 0.86 | -0.12 | 0.32 | 0.25 | 18.78 | – | -0.1 |
+| zdsvtd_fest300 | angebot_nachlegen | 311 | 0.13 | 2.82 | 0.97 | 0.71 | 17.78 | 1.55 | 0.37 |
+| zdsvtd_fest300 | annehmen_bei_konzept | 7 | 0.0 | 3.54 | 11.19 | 14.01 | 17.93 | 2.79 | 0.01 |
+| zdsvtd_fest300 | handle_leads | 20 | 0.01 | 3.6 | 3.9 | 3.66 | 16.41 | 1.32 | 0.03 |
+| zdsvtd_fest300 | mehrere | 5 | 0.0 | 6.64 | 5.23 | 2.76 | 14.98 | – | 0.01 |

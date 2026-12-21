@@ -1,4 +1,4 @@
-# Ergebnisregister BPIC17-PSP (erzeugt 2026-11-23 11:57)
+# Ergebnisregister BPIC17-PSP (erzeugt 2026-12-01 11:05)
 
 Erzeugt von `register_erstellen.py` aus den Ergebnisordnern; Deutungen in `befunde.md`; maschinenlesbar in `register.csv`, Verluste je Epoche in `verlustkurven.csv`. Erste Zeile jeder Tabelle = Wahrheit/Referenz, sofern vorhanden.
 
@@ -66,6 +66,8 @@ Erzeugt von `register_erstellen.py` aus den Ergebnisordnern; Deutungen in `befun
 | T-Learner Kopf je Event (Steigung) | (zeitkopf_je_event_20261118) t_kopf_steigung | T-Learner (ZZ-TF1), Zeitköpfe beider Arme um eigene Parameter je Event erweitert (Versatz je Event je Ausgabe für Mittel und log-Varianz getrennt; Variante Steigung zusätzlich Steigung je Event auf h) und nur die Zeitköpfe nachtrainiert (Rest eingefroren, Wahlpunkt-Proben des Arms, Teacher Forcing 1, LR 1e-3 / Versätze 3e-2, Aktion 30 / Referenz 12 Epochen) |
 | T-Learner Kopf je Event (Versatz) | (zeitkopf_je_event_20261118) t_kopf_versatz | T-Learner (ZZ-TF1), Zeitköpfe beider Arme um eigene Parameter je Event erweitert (Versatz je Event je Ausgabe für Mittel und log-Varianz getrennt; Variante Steigung zusätzlich Steigung je Event auf h) und nur die Zeitköpfe nachtrainiert (Rest eingefroren, Wahlpunkt-Proben des Arms, Teacher Forcing 1, LR 1e-3 / Versätze 3e-2, Aktion 30 / Referenz 12 Epochen) |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | (zeitkopf_je_event_20261118) t_kopf_steigung_bnll1 | T-Learner (ZZ-TF1), Zeitköpfe beider Arme um eigene Parameter je Event erweitert (Versatz je Event je Ausgabe für Mittel und log-Varianz getrennt; Variante Steigung zusätzlich Steigung je Event auf h) und nur die Zeitköpfe nachtrainiert (Rest eingefroren, Wahlpunkt-Proben des Arms, Teacher Forcing 1, LR 1e-3 / Versätze 3e-2, Aktion 30 / Referenz 12 Epochen) |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | (option_learner_20261122) ol_sv_crn | olsv: ein PSP je (Wahlpunkt, Option), 8 Netze warm vom ZZ-TF1, je nur auf den Wahlpunkt-Proben dieser Option nachtrainiert, mit Suffix-Verlust, ohne Kalibrierung (policies/ev_policy/option_learner_policy.py, 22.11.); jede Option zieht aus ihrem Netz, gleiche Startsaat, keyed_noise |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | (psp_cf_20261123) olsvcf | olsvcf: olsv-Netze; bei nicht unterscheidbaren Optionen (/Diff/ < 1,96 · SE) entscheidet der Causal Forest (psp_cf_policy.py, models/cate_model_cf_durchlaufzeit_real_alle.pkl, 23.11.); Effekt und Rauschen = olsv, Richtung nach der endgültigen Wahl (olsvcf_richtung.py, 01.12.; bei 100 statt online 300 Ziehungen entscheidet der Forest öfter) |
 
 ## Trainingseinstellungen (aus den gespeicherten Modellen ausgelesen)
 
@@ -127,6 +129,8 @@ Teacher-Forcing-Plan des Trainers je Epoche: max(tf_untergrenze, 1 − Epoche/(0
 | T-Learner Kopf je Event (Steigung) | 12 | 12 | 12 | 1e-03 | 256 | 1e-04 | 60 | 3 | 1.00 | gaps | 20482 | 4726 | 128 | 4 | 0.10 | 42 | case:LoanGoal+case:ApplicationType+case:RequestedAmount | 14.20 | 14.20 |
 | T-Learner Kopf je Event (Versatz) | 12 | 12 | 12 | 1e-03 | 256 | 1e-04 | 60 | 3 | 1.00 | gaps | 20482 | 4726 | 128 | 4 | 0.10 | 42 | case:LoanGoal+case:ApplicationType+case:RequestedAmount | 15.18 | 15.18 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 12 | 12 | 12 | 1e-03 | 256 | 1e-04 | 60 | 3 | 1.00 | gaps | 20482 | 4726 | 128 | 4 | 0.10 | 42 | case:LoanGoal+case:ApplicationType+case:RequestedAmount | 14.80 | 15.09 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | 10 | 10 | 10 | 3e-05 | 256 | 1e-04 | 60 | 3 | 1.00 | gaps | 20482 | 4726 | 128 | 4 | 0.10 | 42 | case:LoanGoal+case:ApplicationType+case:RequestedAmount | 11.10 | 11.20 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | 10 | 10 | 10 | 3e-05 | 256 | 1e-04 | 60 | 3 | 1.00 | gaps | 20482 | 4726 | 128 | 4 | 0.10 | 42 | case:LoanGoal+case:ApplicationType+case:RequestedAmount | 11.10 | 11.20 |
 
 | label | weitere_params | modelldatei | modell_datum |
 |---|---|---|---|
@@ -184,6 +188,8 @@ Teacher-Forcing-Plan des Trainers je Epoche: max(tf_untergrenze, 1 − Epoche/(0
 | T-Learner Kopf je Event (Steigung) | counters=True; head_only=True; init_from=/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_t_referenz.pkl; offset_learning_rate=0.03; only_options=['O_Sent (mail and online)/complete', 'W_Complete application/resume', 'W_Complete application/start', 'W_Handle leads/withdraw']; only_points=True; only_points_validation=True; option_as=encoder; time_event_head=slope; time_on_event=True | prescriptive/models/psp_model_durchlaufzeit_t_learner_kopf_steigung.pkl | 2026-11-18 23:22 |
 | T-Learner Kopf je Event (Versatz) | counters=True; head_only=True; init_from=/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_t_referenz.pkl; offset_learning_rate=0.03; only_options=['O_Sent (mail and online)/complete', 'W_Complete application/resume', 'W_Complete application/start', 'W_Handle leads/withdraw']; only_points=True; only_points_validation=True; option_as=encoder; time_event_head=offset; time_on_event=True | prescriptive/models/psp_model_durchlaufzeit_t_learner_kopf_versatz.pkl | 2026-11-19 00:19 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | beta_nll=1.0; counters=True; head_only=True; init_from=/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_t_referenz.pkl; offset_learning_rate=0.03; only_options=['O_Sent (mail and online)/complete', 'W_Complete application/resume', 'W_Complete application/start', 'W_Handle leads/withdraw']; only_points=True; only_points_validation=True; option_as=encoder; time_event_head=slope; time_on_event=True | prescriptive/models/psp_model_durchlaufzeit_t_learner_kopf_steigung_bnll1.pkl | 2026-11-19 02:30 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | counters=True; init_from=/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/models/psp_model_durchlaufzeit_ol_konzept_annehmen.pkl; keyed_noise=True; load_chunks=4; only_options=['A_Accepted/complete']; only_point_names=['annehmen_bei_konzept']; only_points=True; only_points_validation=True; option_as=encoder; sequence_loss=True; time_on_event=True | prescriptive/models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl | 2026-11-22 16:19 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | counters=True; init_from=/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/models/psp_model_durchlaufzeit_ol_konzept_annehmen.pkl; keyed_noise=True; load_chunks=4; only_options=['A_Accepted/complete']; only_point_names=['annehmen_bei_konzept']; only_points=True; only_points_validation=True; option_as=encoder; sequence_loss=True; time_on_event=True | prescriptive/models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl | 2026-11-22 16:19 |
 
 ### Netzaufbau und Daten (aus dem gespeicherten Netz)
 
@@ -245,6 +251,8 @@ Merkmale mit Vokabulargröße in Klammern (concept:name = Aktivität|Lifecycle-T
 | T-Learner Kopf je Event (Steigung) | concept:name(68), lifecycle:transition(9), org:resource(151), case_elapsed_time, event_elapsed_time, day_in_week, seconds_in_day | concept:name + case_elapsed_time, event_elapsed_time | case:LoanGoal(14), case:ApplicationType(3), case:RequestedAmount | concept:name(68), case_elapsed_time(1), event_elapsed_time(1) | 53 | 19 | 1146485 |
 | T-Learner Kopf je Event (Versatz) | concept:name(68), lifecycle:transition(9), org:resource(151), case_elapsed_time, event_elapsed_time, day_in_week, seconds_in_day | concept:name + case_elapsed_time, event_elapsed_time | case:LoanGoal(14), case:ApplicationType(3), case:RequestedAmount | concept:name(68), case_elapsed_time(1), event_elapsed_time(1) | 53 | 19 | 1111669 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | concept:name(68), lifecycle:transition(9), org:resource(151), case_elapsed_time, event_elapsed_time, day_in_week, seconds_in_day | concept:name + case_elapsed_time, event_elapsed_time | case:LoanGoal(14), case:ApplicationType(3), case:RequestedAmount | concept:name(68), case_elapsed_time(1), event_elapsed_time(1) | 53 | 19 | 1146485 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | concept:name(68), lifecycle:transition(9), org:resource(151), case_elapsed_time, event_elapsed_time, day_in_week, seconds_in_day | concept:name + case_elapsed_time, event_elapsed_time | case:LoanGoal(14), case:ApplicationType(3), case:RequestedAmount | concept:name(68), case_elapsed_time(1), event_elapsed_time(1) | 53 | 19 | 1111397 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | concept:name(68), lifecycle:transition(9), org:resource(151), case_elapsed_time, event_elapsed_time, day_in_week, seconds_in_day | concept:name + case_elapsed_time, event_elapsed_time | case:LoanGoal(14), case:ApplicationType(3), case:RequestedAmount | concept:name(68), case_elapsed_time(1), event_elapsed_time(1) | 53 | 19 | 1111397 |
 
 | label | fensterbreite | proben | proben_validierung | proben_wahlpunkt | test_faelle | wahlpunkte | ziehungen_standard |
 |---|---|---|---|---|---|---|---|
@@ -302,6 +310,8 @@ Merkmale mit Vokabulargröße in Klammern (concept:name = Aktivität|Lifecycle-T
 | T-Learner Kopf je Event (Steigung) | 207 | 58371 | 13643 | 58371 | 6301 | angebot_nachlegen, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, handle_leads | 50 |
 | T-Learner Kopf je Event (Versatz) | 207 | 58371 | 13643 | 58371 | 6301 | angebot_nachlegen, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, handle_leads | 50 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 207 | 58371 | 13643 | 58371 | 6301 | angebot_nachlegen, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, handle_leads | 50 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | 207 | 6010 | 1370 | 6010 | 6301 | angebot_nachlegen, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, handle_leads | 50 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | 207 | 6010 | 1370 | 6010 | 6301 | angebot_nachlegen, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, handle_leads | 50 |
 
 ### Exakter Trainingsaufruf (Parameter laut Trainingslog, Startskripte in prescriptive/data)
 
@@ -330,11 +340,11 @@ Merkmale mit Vokabulargröße in Klammern (concept:name = Aktivität|Lifecycle-T
 | ZZ ep11 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (13:12:20) | bpic17_psp_real_zaehler_zeit.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit.log |
 | ZZ ep13 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (13:12:20) | bpic17_psp_real_zaehler_zeit.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit.log |
 | ZZ final | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (13:12:20) | bpic17_psp_real_zaehler_zeit.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit.log |
-| ZZ-TF1 ep3 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
-| ZZ-TF1 ep6 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
-| ZZ-TF1 ep9 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
-| ZZ-TF1 ep12 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
-| ZZ-TF1 final | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
+| ZZ-TF1 ep3 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_pruefstand.sh, bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
+| ZZ-TF1 ep6 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_pruefstand.sh, bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
+| ZZ-TF1 ep9 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_pruefstand.sh, bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
+| ZZ-TF1 ep12 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_pruefstand.sh, bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
+| ZZ-TF1 final | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (01:07:49) | bpic17_pruefstand.sh, bpic17_psp_real_zaehler_zeit_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_zeit_tf1.log |
 | ZZU-TF1 ep3 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'clocks': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (10:19:38) | bpic17_psp_real_zaehler_uhren_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_uhren_tf1.log |
 | ZZU-TF1 ep6 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'clocks': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (10:19:38) | bpic17_psp_real_zaehler_uhren_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_uhren_tf1.log |
 | ZZU-TF1 ep9 | {'train_cases': 0, 'epochs': 15, 'learning_rate': 0.0001, 'point_weight': 3, 'suffix_size': 60, 'time_from': 'gaps', 'teacher_forcing': 1.0, 'counters': True, 'time_on_event': True, 'clocks': True, 'statics': (['case:LoanGoal', 'case:ApplicationType'], ['case:RequestedAmount'])} (10:19:38) | bpic17_psp_real_zaehler_uhren_tf1.sh | prescriptive/data/PSP_real_alle_s60_normal_zaehler_uhren_tf1.log |
@@ -361,6 +371,8 @@ Merkmale mit Vokabulargröße in Klammern (concept:name = Aktivität|Lifecycle-T
 | T-Learner Kopf je Event (Steigung) | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – |
 
 ### Für alle mit PSPModel.fit trainierten Modelle gleich (Code-Stand, prescriptive/estimators/psp_model.py `fit`)
 
@@ -428,6 +440,8 @@ Merkmale mit Vokabulargröße in Klammern (concept:name = Aktivität|Lifecycle-T
 | T-Learner Kopf je Event (Steigung) | 84 % | 92 % | 48 % | 80 % | 1.59 | 0.12 | 24.09 | 12.16 | 22.82 |
 | T-Learner Kopf je Event (Versatz) | 77 % | 90 % | 48 % | 75 % | 1.80 | 0.12 | 20.43 | 13.56 | 22.82 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 82 % | 88 % | 44 % | 72 % | 1.73 | 0.12 | 25.61 | 13.32 | 22.82 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | 94 % | 98 % | 94 % | 98 % | 1.17 | 0.68 | 22.90 | 14.76 | 22.82 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | 100 % | 100 % | 100 % | 100 % | 1.17 | 0.68 | 22.90 | 14.76 | 22.82 |
 
 ## Effektgrößen offline (gleiche 200 Testentscheidungen je Punkt, 100 Ziehungen)
 
@@ -489,6 +503,8 @@ optionsdiff = mittlerer Optionsunterschied des Modells (Aktion minus Referenz, T
 | T-Learner Kopf je Event (Steigung) | 1.72 | 0.32 | 1.81 | 2.89 | 0.99 | 2.99 | 0.03 | -0.02 | 1.11 | -1.52 | 0.69 | 1.71 |
 | T-Learner Kopf je Event (Versatz) | 1.51 | 0.28 | 1.82 | 2.53 | 0.86 | 2.48 | 0.07 | -0.05 | 1.10 | -1.23 | 0.56 | 1.53 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 1.77 | 0.33 | 1.88 | 2.39 | 0.81 | 2.48 | -0.03 | 0.02 | 1.11 | -1.03 | 0.47 | 1.62 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | 2.18 | 0.41 | 2.34 | 2.75 | 0.94 | 2.69 | -2.08 | 1.43 | 2.05 | -2.19 | 0.99 | 2.11 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | 2.18 | 0.41 | 2.34 | 2.75 | 0.94 | 2.69 | -2.08 | 1.43 | 2.05 | -2.19 | 0.99 | 2.11 |
 
 AIPW-Details (echter Log): Effekt mit 95-%-KI, Policy-Gewinn einer Einzelfall-Policy (DR-Learner) gegenüber der besten festen Regel (negativ = Einzelfallentscheidung lohnt nicht), BLP-p (Heterogenität), E-Wert, Überlappung.
 
@@ -556,6 +572,8 @@ anteil_z_gt2 = Anteil Entscheidungen mit |z| > 2 (sicher); vorzeichen_z_gt2 = da
 | T-Learner Kopf je Event (Steigung) | 20 % | 95 % | 84 % | 327 | 42 % | 100 % | 92 % | 120 | 8 % | 40 % | 52 % | 795 | 16 % | 97 % | 20 % | 401 |
 | T-Learner Kopf je Event (Versatz) | 13 % | 92 % | 77 % | 389 | 30 % | 100 % | 90 % | 218 | 4 % | 12 % | 52 % | 1023 | 11 % | 91 % | 25 % | 549 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 18 % | 97 % | 82 % | 350 | 28 % | 100 % | 88 % | 220 | 6 % | 46 % | 56 % | 950 | 9 % | 89 % | 28 % | 522 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | 48 % | 100 % | 94 % | 109 | 65 % | 100 % | 98 % | 73 | 41 % | 100 % | 6 % | 126 | 44 % | 100 % | 2 % | 116 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | 48 % | 100 % | 100 % | 109 | 65 % | 100 % | 100 % | 73 | 41 % | 100 % | 0 % | 126 | 44 % | 100 % | 0 % | 116 |
 
 ## Gegen die Simulator-Wahrheit (Vorteil Regel-Option, Tage / Anteil richtig)
 
@@ -615,6 +633,8 @@ anteil_z_gt2 = Anteil Entscheidungen mit |z| > 2 (sicher); vorzeichen_z_gt2 = da
 | T-Learner Kopf je Event (Steigung) | 2.47 | 95 % | 2.88 | 93 % | 0.37 | 58 % | 0.82 | 70 % | 1.27 | 78 % | 1.58 |
 | T-Learner Kopf je Event (Versatz) | 1.82 | 78 % | 2.89 | 93 % | -0.14 | 53 % | 1.04 | 60 % | 0.90 | 77 % | 1.75 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | 2.22 | 95 % | 3.09 | 90 % | 0.57 | 65 % | 0.47 | 63 % | 1.07 | 72 % | 1.76 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – | – | – | – | – | – |
 
 ## Gedächtnis (Angebote, Leads)
 
@@ -674,6 +694,8 @@ anteil_z_gt2 = Anteil Entscheidungen mit |z| > 2 (sicher); vorzeichen_z_gt2 = da
 | T-Learner Kopf je Event (Steigung) | -0.38 | 0.92 | -0.26 | 1 % | 0.17 | 0.33 |
 | T-Learner Kopf je Event (Versatz) | -0.44 | 0.95 | -0.44 | 1 % | 0.04 | 0.52 |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | -0.30 | 0.91 | -0.28 | 1 % | 0.53 | 0.54 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – |
 
 ## Suffixgüte (1.000 Testprefixe, 100 Ziehungen)
 
@@ -735,6 +757,8 @@ suffix_sK = Anteil Prefixe, bei denen das häufigste gezogene Token an Position 
 | T-Learner Kopf je Event (Steigung) | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – | – | – |
 
 | label | suffix_erster_abstand_mae_h | restzeit_mae | restzeit_bias | restzeit_crps | abdeckung80 | restzeit_gezogen | restzeit_echt | suffix_quelle |
 |---|---|---|---|---|---|---|---|---|
@@ -792,6 +816,8 @@ suffix_sK = Anteil Prefixe, bei denen das häufigste gezogene Token an Position 
 | T-Learner Kopf je Event (Steigung) | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – | – | – |
 
 ## Gültigkeit der gezogenen Abläufe (uebergaenge_pruefen.py; Verläufe ab dem 1. Besuch Nachlegen)
 
@@ -806,6 +832,25 @@ suffix_sK = Anteil Prefixe, bei denen das häufigste gezogene Token an Position 
 | Simulator (Bank danach) | 7647 | 33.46 | 0 % | 0 % | 4 % | 0.00 | 0.02 |
 | (c) Masken | 12000 | 33.02 | 6 % | 3 % | 34 % | 0.20 | 0.09 |
 | (c) Masken+Gumbel | 12000 | 32.82 | 7 % | 3 % | 33 % | 0.21 | 0.09 |
+| ED0 ep1 | 12000 | 31.16 | 13 % | 8 % | 4 % | 0.52 | 0.36 |
+| ED25 ep1 | 12000 | 28.73 | 16 % | 12 % | 3 % | 0.71 | 0.54 |
+| ED25 ep2 | 12000 | 29.26 | 12 % | 8 % | 3 % | 0.51 | 0.36 |
+| ED25 ep3 | 12000 | 29.71 | 11 % | 8 % | 3 % | 0.44 | 0.36 |
+| ED25 final | 12000 | 29.46 | 9 % | 8 % | 3 % | 0.38 | 0.34 |
+| ED50 ep1 | 12000 | 27.94 | 16 % | 14 % | 3 % | 0.74 | 0.66 |
+| ED50 ep2 | 12000 | 27.50 | 12 % | 11 % | 3 % | 0.57 | 0.49 |
+| ED50 ep3 | 12000 | 27.95 | 12 % | 11 % | 3 % | 0.55 | 0.48 |
+| ED50 final | 12000 | 27.59 | 11 % | 10 % | 3 % | 0.50 | 0.47 |
+| ZD50 ep1 | 12000 | 28.23 | 8 % | 7 % | 2 % | 0.35 | 0.27 |
+| ZD50 ep2 | 12000 | 28.90 | 8 % | 7 % | 3 % | 0.34 | 0.28 |
+| ZD50 ep3 | 12000 | 30.31 | 8 % | 8 % | 3 % | 0.32 | 0.29 |
+| ZD50 final | 12000 | 30.58 | 9 % | 7 % | 3 % | 0.34 | 0.30 |
+| ZDMS ep1 | 12000 | 30.88 | 11 % | 8 % | 3 % | 0.41 | 0.32 |
+| ZDMS final | 12000 | 30.47 | 10 % | 7 % | 3 % | 0.39 | 0.30 |
+| ZDSV ep1 | 12000 | 30.50 | 9 % | 7 % | 3 % | 0.34 | 0.29 |
+| ZDSV final | 12000 | 30.36 | 10 % | 7 % | 3 % | 0.36 | 0.29 |
+| ZDSVTD ep1 | 12000 | 30.76 | 11 % | 8 % | 3 % | 0.41 | 0.31 |
+| ZDSVTD final | 12000 | 30.60 | 11 % | 8 % | 3 % | 0.41 | 0.32 |
 | OE-TF1 Ep. 1 | 12000 | 29.10 | 97 % | 89 % | 51 % | 24.97 | 13.93 |
 | OE-TF1 Ep. 26 | 12000 | 28.75 | 12 % | 12 % | 5 % | 0.62 | 0.59 |
 | T-Learner Kopf je Event (Steigung) | 12000 | 29.78 | 6 % | 5 % | 3 % | 0.31 | 0.25 |
@@ -907,6 +952,8 @@ diag_mae_faktisch / diag_korrelation_faktisch: gezogene Durchlaufzeit der tatsä
 | T-Learner Kopf je Event (Steigung) | – | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – |
 
 ## Zerlegung des Optionsvorteils in Pfad und Zeit (psp_zerlegung, echte Testentscheidungen)
 
@@ -968,6 +1015,8 @@ zerl_vorteil = Vorteil der Aktion (Tage), davon zerl_pfad (andere Abfolge) und z
 | T-Learner Kopf je Event (Steigung) | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – | – | – | – | – | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – | – | – | – | – | – | – | – |
 | Pilot 2_t_tf0 | 0.52 | 0.06 | 0.46 | 0.05 | -0.01 | 0.06 | -0.13 | -0.02 | -0.11 | -0.01 | 0.02 | -0.03 | 40 % |
 | Pilot 2_t_tf05 | 0.81 | 0.04 | 0.77 | 0.20 | 0.01 | 0.20 | -0.07 | 0.10 | -0.16 | -0.05 | -0.02 | -0.03 | 39 % |
 | Pilot 3_t_tf05_kx | 0.44 | -0.04 | 0.48 | 0.18 | 0.00 | 0.17 | -0.10 | -0.00 | -0.09 | -0.06 | -0.03 | -0.03 | 38 % |
@@ -1045,6 +1094,8 @@ zerl_vorteil = Vorteil der Aktion (Tage), davon zerl_pfad (andere Abfolge) und z
 | T-Learner Kopf je Event (Steigung) | – | – | – |
 | T-Learner Kopf je Event (Versatz) | – | – | – |
 | T-Learner Kopf je Event (Steigung, β-NLL 1) | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – |
 
 ## Piloten (3.000 Fälle, 6 Epochen): Optionssignal
 
@@ -1117,6 +1168,8 @@ Beste erlaubte Variante je Modell und Aufbau (Gewinn in Tagen; Aufbauten: A = A:
 | T-Learner Suffix-Verlust + gepaarte Kalibrierung (Zufallszahlen je Event) | – | – | – | – | – | – | – | -0.48 |
 | T-Learner Suffix-Verlust + Kalibrierung Hälften (Zufallszahlen je Event) | – | – | – | – | – | – | – | 2.15 |
 | T-Learner Kopf je Event (Steigung) | – | – | – | – | – | – | – | 1.41 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | – | – | – | – | – | – | – | 2.46 |
+| Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit | – | – | – | – | – | – | – | 2.64 |
 
 ### A: älterer Simulator, 10 Seeds × 1.000 Fälle
 
@@ -1257,9 +1310,13 @@ Beste erlaubte Variante je Modell und Aufbau (Gewinn in Tagen; Aufbauten: A = A:
 | Regel (AIPW) | feste AIPW-Regel | Durchlaufzeit | – | 12 | 200 | 18.62 | 21.25 | 2.63 | 0.37 | – | 1.26 | – | – |
 | T-Learner Suffix-Verlust + Kalibrierung (Zufallszahlen je Event) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 18.65 | 21.25 | 2.61 | 0.46 | – | 1.30 | – | – |
 | Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 18.79 | 21.25 | 2.46 | 0.33 | – | 1.27 | – | – |
+| Zwei Decoder, Zeit-Decoder mit Suffix-Verlust und Eingabe-Dropout 0,5 (zdsvtd) | keyed_noise, first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 18.94 | 21.25 | 2.31 | 0.43 | – | 1.43 | – | – |
 | T-Learner (ZZ-TF1) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 18.97 | 21.25 | 2.28 | 0.44 | – | 1.68 | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust + Hebel b (Gradienten je Verlust getrennt) | keyed_noise, first_only, 300 Ziehungen fest; Statik-Abbildung, Decoder-LSTM, Event-Köpfe nur über den Event-Verlust, Zeitköpfe nur über den Zeitverlust | Durchlaufzeit | 300 | 12 | 200 | 18.99 | 21.25 | 2.26 | 0.38 | – | 1.36 | – | – |
 | T-Learner Suffix-Verlust (Zufallszahlen je Event) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 19.02 | 21.25 | 2.23 | 0.50 | – | 1.41 | – | – |
 | T-Learner Suffix-Verlust + Kalibrierung Hälften (Zufallszahlen je Event) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 19.10 | 21.25 | 2.15 | 0.42 | – | 1.51 | – | – |
+| Netz je Wahlpunkt und Option + Suffix-Verlust + Statik im Decoder (sw0) | keyed_noise, first_only, 300 Ziehungen fest; Statik-Abbildung nur über den Event-Verlust | Durchlaufzeit | 300 | 12 | 200 | 19.17 | 21.25 | 2.08 | 0.46 | – | 1.45 | – | – |
+| Zwei Decoder (Event / Zeit), Eingabe-Dropout 0,5 im Event-Decoder, ein Netz (zd50) | keyed_noise, first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 19.24 | 21.25 | 2.01 | 0.59 | – | 1.60 | – | – |
 | T-Learner (RCT) | auf Simulator-RCT-Daten trainiert, first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 19.27 | 21.25 | 1.98 | 0.42 | – | 1.51 | – | – |
 | (c) | first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 19.28 | 21.25 | 1.97 | 0.51 | – | 1.39 | – | – |
 | (c) | first_only, fest 100 | Durchlaufzeit | 100 | 12 | 200 | 19.68 | 21.25 | 1.57 | 0.43 | – | 1.55 | – | – |
@@ -1270,6 +1327,7 @@ Beste erlaubte Variante je Modell und Aufbau (Gewinn in Tagen; Aufbauten: A = A:
 | ZZ-TF1 (RCT) | auf Simulator-RCT-Daten trainiert, first_only, fest 100 | Durchlaufzeit | 100 | 12 | 200 | 20.26 | 21.25 | 0.99 | 0.50 | – | 1.68 | – | – |
 | ZZ-TF1 | first_only, fest 100 | Durchlaufzeit | 100 | 12 | 200 | 21.33 | 21.25 | -0.07 | 0.48 | – | 1.92 | – | – |
 | T-Learner Suffix-Verlust + gepaarte Kalibrierung (Zufallszahlen je Event) | Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest | Durchlaufzeit | 300 | 12 | 200 | 21.73 | 21.25 | -0.48 | 0.47 | – | 2.31 | – | – |
+| Konformitätsnetze sw0 + Suffix-Verlust (v3-Log ×4), im BPIC17-Simulator nach Durchlaufzeit | keyed_noise, first_only, 300 Ziehungen fest; trainiert im Simulator mit Effekten v3 | Durchlaufzeit | 300 | 12 | 200 | 22.29 | 21.25 | -1.04 | 0.49 | – | 1.99 | – | – |
 
 ## Simulator: Treue gegenüber dem echten Log (Langformat in simulator.csv)
 
@@ -1480,6 +1538,14 @@ RCT im Simulator (14.11.): Vorteil der Regel-Option und Zerlegung in Endzustand 
 | k3_zaehler_zeit_tf1_t_referenz | 1 | 5 | 15.01 | 14.69 | 553.18 |
 | k3x4_zaehler_zeit_tf1_t_aktion | 1 | 10 | 12.12 | 12.04 | 466.23 |
 | k3x4_zaehler_zeit_tf1_t_referenz | 1 | 5 | 14.84 | 14.75 | 484.26 |
+| k3x4hb_konzept_annehmen | 1 | 3 | 11.59 | 11.48 | 290.55 |
+| k3x4hb_konzept_bearbeiten | 1 | 3 | 17.35 | 16.51 | 274.54 |
+| k3x4hb_leads_rueckruf | 1 | 3 | 13.39 | 13.15 | 282.19 |
+| k3x4hb_leads_zurueck | 1 | 3 | 14.93 | 14.93 | 206.44 |
+| k3x4hb_nachlegen_senden | 1 | 3 | 13.66 | 13.66 | 240.77 |
+| k3x4hb_nachlegen_weiteres | 1 | 3 | 12.21 | 11.94 | 630.26 |
+| k3x4hb_nachv_annehmen | 1 | 3 | 12.10 | 12.10 | 372.71 |
+| k3x4hb_nachv_weiter | 1 | 3 | 16.98 | 16.24 | 262.31 |
 | k3x4ol_konzept_annehmen | 1 | 10 | 11.57 | 11.49 | 432.77 |
 | k3x4ol_konzept_bearbeiten | 1 | 5 | 16.76 | 16.52 | 512.94 |
 | k3x4ol_leads_rueckruf | 1 | 10 | 13.72 | 13.26 | 419.00 |
@@ -1488,6 +1554,35 @@ RCT im Simulator (14.11.): Vorteil der Regel-Option und Zerlegung in Endzustand 
 | k3x4ol_nachlegen_weiteres | 1 | 10 | 11.80 | 11.66 | 574.98 |
 | k3x4ol_nachv_annehmen | 1 | 10 | 12.08 | 12.00 | 501.89 |
 | k3x4ol_nachv_weiter | 1 | 5 | 15.93 | 15.93 | 499.78 |
+| k3x4rw_konzept_annehmen | 1 | 3 | 11.29 | 10.87 | 427.90 |
+| k3x4rw_konzept_bearbeiten | 1 | 3 | 14.21 | 13.32 | 675.72 |
+| k3x4rw_leads_rueckruf | 1 | 3 | 12.13 | 12.13 | 539.50 |
+| k3x4rw_leads_zurueck | 1 | 3 | 11.16 | 11.16 | 461.24 |
+| k3x4rw_nachv_annehmen | 1 | 3 | 12.97 | 12.97 | 761.28 |
+| k3x4rw_nachv_weiter | 1 | 3 | 14.45 | 14.39 | 551.11 |
+| k3x4sd_konzept_annehmen | 1 | 5 | 11.65 | 11.55 | 455.09 |
+| k3x4sd_konzept_bearbeiten | 1 | 5 | 17.00 | 16.57 | 531.42 |
+| k3x4sdw10_konzept_bearbeiten | 1 | 5 | 17.48 | 16.78 | 543.50 |
+| k3x4sn_konzept_bearbeiten | 1 | 2 | 16.54 | 16.50 | 474.72 |
+| k3x4sno_konzept_bearbeiten | 1 | 2 | 16.51 | 16.31 | 454.70 |
+| k3x4sw0_konzept_annehmen | 1 | 2 | 12.04 | 11.84 | 516.11 |
+| k3x4sw0_konzept_bearbeiten | 1 | 2 | 16.86 | 16.86 | 484.22 |
+| k3x4sw0_leads_rueckruf | 1 | 2 | 14.38 | 14.38 | 369.98 |
+| k3x4sw0_leads_zurueck | 1 | 2 | 15.50 | 15.50 | 395.45 |
+| k3x4sw0_nachlegen_senden | 1 | 2 | 13.75 | 13.75 | 686.29 |
+| k3x4sw0_nachlegen_weiteres | 1 | 2 | 12.11 | 11.93 | 609.42 |
+| k3x4sw0_nachv_annehmen | 1 | 2 | 12.23 | 12.19 | 511.38 |
+| k3x4sw0_nachv_weiter | 1 | 2 | 16.34 | 16.25 | 539.86 |
+| k3x4sw0e6_konzept_annehmen | 1 | 4 | 12.00 | 11.61 | 516.53 |
+| k3x4sw0sv_konzept_annehmen | 1 | 3 | 11.43 | 11.41 | 416.47 |
+| k3x4sw0sv_konzept_bearbeiten | 1 | 2 | 16.64 | 16.64 | 459.77 |
+| k3x4sw0sv_leads_rueckruf | 1 | 3 | 14.13 | 14.13 | 451.84 |
+| k3x4sw0sv_leads_zurueck | 1 | 2 | 15.71 | 15.71 | 500.97 |
+| k3x4sw0sv_nachlegen_senden | 1 | 2 | 12.91 | 12.91 | 526.91 |
+| k3x4sw0sv_nachlegen_weiteres | 1 | 3 | 11.84 | 11.81 | 540.48 |
+| k3x4sw0sv_nachv_annehmen | 1 | 3 | 12.05 | 11.98 | 503.09 |
+| k3x4sw0sv_nachv_weiter | 1 | 2 | 16.47 | 16.47 | 613.30 |
+| k3x4sw10_konzept_bearbeiten | 1 | 2 | 16.67 | 16.67 | 487.42 |
 | lr1e4 | 1 | 25 | 2.72 | 2.70 | 5.07 |
 | oe_tf1_100 | 1 | 26 | 13.83 | 10.26 | 392.36 |
 | ol_konzept_annehmen | 1 | 40 | 11.23 | 11.08 | 398.21 |
@@ -1507,6 +1602,22 @@ RCT im Simulator (14.11.): Vorteil der Regel-Option und Zerlegung in Endzustand 
 | ol_nachv_annehmen_sv | 1 | 10 | 11.24 | 11.21 | 477.47 |
 | ol_nachv_weiter | 1 | 20 | 16.46 | 16.26 | 526.35 |
 | ol_nachv_weiter_sv | 1 | 5 | 16.44 | 16.36 | 544.99 |
+| olhb_konzept_annehmen | 1 | 3 | 11.95 | 11.95 | 475.21 |
+| olhb_konzept_bearbeiten | 1 | 3 | 17.64 | 17.48 | 567.94 |
+| olhb_leads_rueckruf | 1 | 3 | 16.42 | 15.47 | 593.71 |
+| olhb_leads_zurueck | 1 | 3 | 16.05 | 16.05 | 577.43 |
+| olhb_nachlegen_senden | 1 | 3 | 12.74 | 12.48 | 550.29 |
+| olhb_nachlegen_weiteres | 1 | 3 | 13.19 | 13.19 | 594.32 |
+| olhb_nachv_annehmen | 1 | 3 | 12.00 | 11.56 | 584.25 |
+| olhb_nachv_weiter | 1 | 3 | 17.03 | 16.70 | 611.92 |
+| olsw0_konzept_annehmen | 1 | 2 | 12.81 | 12.81 | 564.02 |
+| olsw0_konzept_bearbeiten | 1 | 2 | 17.66 | 17.66 | 600.22 |
+| olsw0_leads_rueckruf | 1 | 2 | 15.55 | 15.55 | 559.67 |
+| olsw0_leads_zurueck | 1 | 2 | 16.45 | 16.45 | 588.62 |
+| olsw0_nachlegen_senden | 1 | 2 | 13.04 | 12.43 | 579.60 |
+| olsw0_nachlegen_weiteres | 1 | 2 | 14.31 | 13.77 | 701.91 |
+| olsw0_nachv_annehmen | 1 | 2 | 11.66 | 11.63 | 552.33 |
+| olsw0_nachv_weiter | 1 | 2 | 16.88 | 16.73 | 599.17 |
 | pilot_klassen_tf0 | 1 | 6 | 12.86 | 12.18 | 38.33 |
 | pilot_klassen_tf1 | 1 | 6 | 13.60 | 12.18 | 405.28 |
 | pilot_normal_tf1 | 1 | 6 | 10.70 | 10.44 | 379.71 |
@@ -1541,6 +1652,9 @@ RCT im Simulator (14.11.): Vorteil der Regel-Option und Zerlegung in Endzustand 
 | real_alle_s60_normal_zaehler_uhren_tf1_bnll05 | 1 | 3 | 14.10 | 13.62 | 30.76 |
 | real_alle_s60_normal_zaehler_zeit | 1 | 15 | 9.14 | 8.99 | 296.02 |
 | real_alle_s60_normal_zaehler_zeit_tf1 | 1 | 15 | 12.87 | 9.48 | 401.55 |
+| real_alle_s60_normal_zaehler_zeit_tf1_ed0 | 1 | 1 | 13.12 | 13.12 | 404.26 |
+| real_alle_s60_normal_zaehler_zeit_tf1_ed25 | 1 | 4 | 12.74 | 12.19 | 398.30 |
+| real_alle_s60_normal_zaehler_zeit_tf1_ed50 | 1 | 4 | 12.58 | 11.85 | 386.16 |
 | real_alle_s60_normal_zaehler_zeit_tf1_restzeit | 1 | 5 | 13.26 | 13.00 | 400.02 |
 | real_alle_s60_normal_zaehler_zeit_tf1_t_aktion | 1 | 40 | 12.25 | 12.14 | 499.52 |
 | real_alle_s60_normal_zaehler_zeit_tf1_t_aktion_kopf_steigung | 1 | 30 | 11.24 | 11.18 | 360.48 |
@@ -1560,8 +1674,30 @@ RCT im Simulator (14.11.): Vorteil der Regel-Option und Zerlegung in Endzustand 
 | real_alle_s60_normal_zaehler_zeit_tf1_t_referenz_svp | 1 | 5 | 15.40 | 15.13 | 494.86 |
 | real_alle_s60_normal_zaehler_zeit_tf1_wp | 1 | 18 | 10.91 | 8.67 | 372.65 |
 | real_alle_s60_normal_zaehler_zeit_tf1_wp150 | 1 | 93 | 11.31 | 9.02 | 432.59 |
+| real_alle_s60_normal_zaehler_zeit_tf1_zd50 | 1 | 4 | 13.12 | 12.62 | 387.62 |
+| real_alle_s60_normal_zaehler_zeit_tf1_zdms | 1 | 2 | 13.02 | 13.02 | 343.82 |
+| real_alle_s60_normal_zaehler_zeit_tf1_zdsv | 1 | 2 | 13.28 | 13.14 | 400.01 |
+| real_alle_s60_normal_zaehler_zeit_tf1_zdsvtd | 1 | 2 | 13.52 | 13.52 | 334.83 |
 | real_alle_s60_token_oe | 1 | 15 | 9.60 | 9.27 | 24.19 |
 | real_np_s40_ohne_zukunft | 1 | 20 | 7.86 | 7.84 | 21.81 |
 | real_w3_10k | 1 | 100 | 2.80 | 2.79 | 3.30 |
 | real_w3_10k_np | 1 | 100 | 2.82 | 2.81 | 4.26 |
+| simv3_s60_zaehler_zeit_tf1 | 1 | 10 | 12.27 | 9.81 | 389.06 |
+| simv3_zaehler_zeit_tf1_v3zd | 1 | 4 | 12.36 | 11.82 | 431.33 |
+| simv3_zaehler_zeit_tf1_v3zdms | 1 | 2 | 11.83 | 11.83 | 348.88 |
+| simv3_zaehler_zeit_tf1_v3zsi | 1 | 2 | 14.15 | 14.15 | 521.57 |
+| simv3_zaehler_zeit_tf1_v3zsi2 | 1 | 10 | 14.01 | 14.01 | 519.03 |
+| simv3_zaehler_zeit_tf1_v3zsw0 | 1 | 2 | 14.18 | 14.18 | 522.04 |
+| simv3_zaehler_zeit_tf1_v3ztl_aktion | 1 | 3 | 11.66 | 11.66 | 430.09 |
+| simv3_zaehler_zeit_tf1_v3ztl_referenz | 1 | 2 | 14.41 | 14.41 | 527.65 |
+| simv3_zaehler_zeit_tf1_v3zts | 1 | 2 | 13.76 | 13.76 | 457.78 |
+| simv3ol_konzept_annehmen | 1 | 10 | 10.84 | 10.83 | 438.73 |
+| simv3ol_konzept_bearbeiten | 1 | 5 | 16.76 | 16.20 | 702.03 |
+| simv3ol_leads_rueckruf | 1 | 10 | 14.24 | 13.79 | 633.24 |
+| simv3ol_leads_zurueck | 1 | 5 | 15.74 | 14.95 | 671.81 |
+| simv3ol_nachlegen_senden | 1 | 5 | 12.30 | 12.30 | 527.54 |
+| simv3ol_nachlegen_weiteres | 1 | 10 | 11.10 | 11.03 | 537.82 |
+| simv3ol_nachv_annehmen | 1 | 10 | 11.42 | 11.29 | 518.77 |
+| simv3ol_nachv_weiter | 1 | 5 | 15.73 | 15.71 | 655.71 |
+| simv3x2_s60_zaehler_zeit_tf1 | 1 | 3 | 13.11 | 12.73 | 373.18 |
 | w3_10k | 1 | 100 | 2.73 | 2.72 | 7.10 |

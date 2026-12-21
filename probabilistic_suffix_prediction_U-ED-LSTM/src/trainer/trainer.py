@@ -16,6 +16,14 @@ from torch.utils.data import DataLoader
 from tqdm.notebook import tqdm
 from typing import Optional
 
+
+def teacher_forcing_with_hold(epoch, step, hold_epochs=1, minimum=0.0, maximum=1.0):
+    """Quote für eine 1-basierte Gesamtepoche: zunächst halten, danach je Epoche um step senken."""
+    if epoch < 1 or hold_epochs < 1 or step < 0 or not 0 <= minimum <= maximum <= 1:
+        raise ValueError("Ungültiger Teacher-Forcing-Plan")
+    return max(minimum, maximum - max(0, epoch - hold_epochs) * step)
+
+
 class Trainer:
     def __init__(self,
                  device,
@@ -173,8 +181,16 @@ class Trainer:
             num_batches_per_epoch = 0.0
             
             # Reduce Teacher forcing ratio dynamically (scheduled sampling)
-            self.teacher_forcing_ratio = max(self.min_teacher_forcing_value, self.max_teacher_forcing_value - epoch / (self.epochs * 0.5))
-            
+            # 2026-12-02 (prescriptive): optional fixed step per epoch (tf_step) counted over the total epoch incl. earlier parts
+            # (epoch_offset, set when resuming); without tf_step unchanged.
+            epoch_offset = int(getattr(self, "epoch_offset", 0))
+            if getattr(self, "tf_step", None) is not None:
+                self.teacher_forcing_ratio = teacher_forcing_with_hold(
+                    epoch_offset + epoch + 1, float(self.tf_step), int(getattr(self, "tf_hold_epochs", 1)),
+                    self.min_teacher_forcing_value, self.max_teacher_forcing_value)
+            else:
+                self.teacher_forcing_ratio = max(self.min_teacher_forcing_value, self.max_teacher_forcing_value - epoch / (self.epochs * 0.5))
+
             # Bacth Loop
             for i, train_data in enumerate(train_dataloader): 
                 # Data
@@ -266,7 +282,9 @@ class Trainer:
             
             # Prints per Epoch:
             tqdm.write(f"Epoch [{epoch+1}/{self.epochs}], Learning Rate: {current_lr}, Teacher forcing ratio: {self.teacher_forcing_ratio}")
-            
+            if epoch_offset or getattr(self, "tf_step", None) is not None:
+                tqdm.write(f"Gesamtepoche: {epoch_offset + epoch + 1}")
+
             tqdm.write(f"Training: Avg Attenuated Training Loss: {epoch_loss_train:.4f}")
             
             train_attenuated_losses.append(epoch_loss_train)
@@ -347,6 +365,21 @@ class Trainer:
             
             # Adjust learning rate
             self.scheduler.step(epoch_loss_val_std)
+
+            # 2026-12-02 (prescriptive): full training state for resuming (resume_save_path, set by psp_model); without it unchanged
+            resume_path = getattr(self, "resume_save_path", None)
+            if resume_path:
+                import numpy as np
+                state = {"epoch": epoch_offset + epoch + 1, "model": self.model.state_dict(), "optimizer": self.optimizer.state_dict(),
+                         "scheduler": self.scheduler.state_dict(), "teacher_forcing": self.teacher_forcing_ratio,
+                         "tf_step": getattr(self, "tf_step", None), "tf_hold_epochs": int(getattr(self, "tf_hold_epochs", 1)),
+                         "rng_torch": torch.get_rng_state(), "rng_numpy": np.random.get_state(),
+                         "rng_cuda": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}
+                if self.use_gradnorm:
+                    state.update(gn_weights=self.gn_weights.detach().cpu(), gn_optimizer=self.gn_optimizer.state_dict(),
+                                 l0=None if self.l0 is None else self.l0.detach().cpu())
+                torch.save(state, resume_path + ".tmp")
+                os.replace(resume_path + ".tmp", resume_path)
 
             if (i+1) % self.save_model_n_th_epoch == 0:
                  tqdm.write("saving model")

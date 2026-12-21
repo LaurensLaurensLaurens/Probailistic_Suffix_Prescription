@@ -15,7 +15,7 @@ OLD = {"bank": lambda s: ROOT/f"prescriptive/policies/ev_policy_event_costs/resu
        "regel": lambda s: OUT/f"cf_im_korrigierten_simulator/regel_seed{s}",
        "c_fest100": lambda s: OUT/f"c_first_only_im_korrigierten_simulator/fest100_seed{s}",
        "c_fest300": lambda s: OUT/f"c_first_only_300_im_korrigierten_simulator/fest300_seed{s}"}
-ARMS = ["bank", "regel", "c_fest100", "c_fest300", "zztf1_fest100", "tl_fest300", "tl_fest500", "zzrct_fest100", "tlrct_fest300", "tlbnll_fest300", "tlks_fest300", "tlko_fest300", "tlkb_fest300", "tlcrn_fest300", "tlsv_fest300", "tlsvk_fest300", "tlsvp_fest300", "tlsvh_fest300", "olsv_fest300", "plsv_fest300", "olsvcf_fest300"]
+ARMS = ["bank", "regel", "c_fest100", "c_fest300", "zztf1_fest100", "tl_fest300", "tl_fest500", "zzrct_fest100", "tlrct_fest300", "tlbnll_fest300", "tlks_fest300", "tlko_fest300", "tlkb_fest300", "tlcrn_fest300", "tlsv_fest300", "tlsvk_fest300", "tlsvk6_fest300", "tlsvp_fest300", "tlsvh_fest300", "olsv_fest300", "plsv_fest300", "olsvcf_fest300", "olsw0_fest300", "olhb_fest300", "zd50_fest300", "zdsvtd_fest300", "olsw0sv_fest300"]
 REGEL = {"annehmen_bei_konzept": "A_Accepted", "annehmen_nach_vervollstaendigung": "A_Accepted",
          "angebot_nachlegen": "O_Sent (mail and online)", "handle_leads": "W_Handle leads|withdraw"}
 
@@ -82,12 +82,19 @@ def main():
                  ("regel", "tlkb_fest300"), ("c_fest300", "tlkb_fest300"), ("tl_fest300", "tlkb_fest300"), ("tlks_fest300", "tlkb_fest300"),
                  ("regel", "tlcrn_fest300"), ("c_fest300", "tlcrn_fest300"), ("tl_fest300", "tlcrn_fest300"),
                  ("regel", "tlsv_fest300"), ("tlcrn_fest300", "tlsv_fest300"), ("c_fest300", "tlsv_fest300"),
-                 ("regel", "tlsvk_fest300"), ("tlsv_fest300", "tlsvk_fest300"), ("tlcrn_fest300", "tlsvk_fest300"),
+                 ("regel", "tlsvk_fest300"), ("tlsv_fest300", "tlsvk_fest300"), ("tlcrn_fest300", "tlsvk_fest300"), ("regel", "tlsvk6_fest300"), ("tlsvk_fest300", "tlsvk6_fest300"),
                  ("regel", "tlsvp_fest300"), ("tlsvk_fest300", "tlsvp_fest300"), ("tlsv_fest300", "tlsvp_fest300"),
                  ("regel", "tlsvh_fest300"), ("tlsvk_fest300", "tlsvh_fest300"), ("tlsv_fest300", "tlsvh_fest300"),
                  ("regel", "olsv_fest300"), ("tlsvk_fest300", "olsv_fest300"), ("tlsv_fest300", "olsv_fest300"),
                  ("regel", "plsv_fest300"), ("tlsvk_fest300", "plsv_fest300"), ("olsv_fest300", "plsv_fest300"),
-                 ("regel", "olsvcf_fest300"), ("olsv_fest300", "olsvcf_fest300"), ("tlsvk_fest300", "olsvcf_fest300")):
+                 ("regel", "olsvcf_fest300"), ("olsv_fest300", "olsvcf_fest300"), ("tlsvk_fest300", "olsvcf_fest300"),
+                 ("regel", "olsw0_fest300"), ("olsv_fest300", "olsw0_fest300"), ("tlsvk_fest300", "olsw0_fest300"), ("olsvcf_fest300", "olsw0_fest300"),
+                 ("regel", "olhb_fest300"), ("olsv_fest300", "olhb_fest300"), ("tlsvk_fest300", "olhb_fest300"), ("olsvcf_fest300", "olhb_fest300"),
+                 ("olsw0_fest300", "olhb_fest300"),
+                 ("regel", "zd50_fest300"), ("zztf1_fest100", "zd50_fest300"), ("tl_fest300", "zd50_fest300"), ("olsv_fest300", "zd50_fest300"),
+                 ("tlsvk_fest300", "zd50_fest300"),
+                 ("regel", "zdsvtd_fest300"), ("zd50_fest300", "zdsvtd_fest300"), ("olsv_fest300", "zdsvtd_fest300"), ("tlsvk_fest300", "zdsvtd_fest300"),
+                 ("regel", "olsw0sv_fest300"), ("olsv_fest300", "olsw0sv_fest300"), ("tlsvk_fest300", "olsw0sv_fest300"), ("olsw0_fest300", "olsw0sv_fest300")):
         if a in wide and b in wide:
             n, d, se = paired(wide, b, a)  # Durchlaufzeit b − a: positiv = a schneller
             pairs.append({"vergleich": f"{a} schneller als {b}", "seeds": n, "tage": d, "se": se, "z": d / se if se else np.nan})

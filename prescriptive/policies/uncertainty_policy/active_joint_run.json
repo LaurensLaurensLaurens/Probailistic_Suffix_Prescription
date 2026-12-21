@@ -1,0 +1,36 @@
+{
+  "run": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_joint_5x200_ep26_20261207",
+  "status_file": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_joint_5x200_ep26_20261207/status.json",
+  "live_page": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_joint_5x200_ep26_20261207/auswertung.html",
+  "model": "Laurens-1",
+  "epoch": 26,
+  "source_teacher_forcing": 0.2,
+  "launch": "managed_exec",
+  "exec_session_id": 22354,
+  "new_calibration": true,
+  "new_validation": true,
+  "seeds": [
+    2026120521,
+    2026120621,
+    2026120622,
+    2026120623,
+    2026120624
+  ],
+  "online_cases_per_seed": 200,
+  "K": 10,
+  "J": 30,
+  "decision_config": {
+    "delta_days": 0.5,
+    "upper_quantile": 0.9,
+    "conformance_quantile": 0.8,
+    "min_p_conform": null,
+    "max_p_conform_drop": 0.0,
+    "contrast_mc_se_multiplier": 1.0,
+    "objective": "joint",
+    "min_conformance_gain": 0.02,
+    "time_tie_days": 0.05
+  },
+  "status": "aborted",
+  "aborted_at": "2026-12-07T18:18:58+01:00",
+  "reason": "Auf Nutzerwunsch beendet; beide aktiven Online-Arme waren in der GLPK-Conformance-Optimierung blockiert."
+}

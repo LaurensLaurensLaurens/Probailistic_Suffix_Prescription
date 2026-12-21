@@ -1,0 +1,174 @@
+"""Bank-Kalibrierungsfälle sammeln oder die kalibrierte Laurens-1-Policy ausführen.
+
+Beide Modi lassen die Modellgewichte unverändert. 'collect' greift nie ein.
+Fall-IDs erhalten beim Speichern einen Datensatz-Namensraum; Simulator und
+Zufallsziehungen verwenden während des Laufs ihre ursprünglichen Kennungen.
+"""
+import argparse
+from contextlib import nullcontext
+from datetime import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import time
+from zoneinfo import ZoneInfo
+
+
+ROOT=Path(__file__).resolve().parents[3]
+PARALLEL=ROOT/'prescriptive/scripts/results_100k/laurens_1_parallel_20261205'
+
+
+def write(path,value):
+    temporary=path.with_name(path.name+'.tmp')
+    temporary.write_text(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False))
+    os.replace(temporary,path)
+
+
+class ProgressPolicy:
+    """Nur Status schreiben; Entscheidung und Simulator-Zufallsstrom delegieren."""
+    def __init__(self,policy,out):
+        self.policy,self.out=policy,out
+        self.started=time.perf_counter()
+
+    def __getattr__(self,name):return getattr(self.policy,name)
+
+    def choose(self,point,case,options,timestamp,engine):
+        before=self.policy.counters['evaluated_decisions']
+        started=time.perf_counter()
+        choice=self.policy.choose(point,case,options,timestamp,engine)
+        if self.policy.counters['evaluated_decisions']!=before:
+            value={'updated':datetime.now(ZoneInfo('Europe/Vienna')).isoformat(),
+                'counters':dict(self.policy.counters),'last_case':str(case.case_id),'last_point':point.name,
+                'distinct_cases_seen':len({case_id for case_id,_ in self.policy.visits}),
+                'elapsed_seconds':time.perf_counter()-self.started,
+                'last_decision_seconds':time.perf_counter()-started}
+            write(self.out/'progress.json',value)
+            with (self.out/'progress.jsonl').open('a') as f:f.write(json.dumps(value)+'\n')
+            if self.policy.counters['evaluated_decisions']%10==0:
+                print('PROGRESS',json.dumps(value),flush=True)
+        return choice
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--mode',choices=('collect','online','bank'),required=True)
+    p.add_argument('--n-cases',type=int,required=True)
+    p.add_argument('--seed',type=int,required=True)
+    p.add_argument('--namespace',required=True,help='Eindeutiger Datensatzname, einschließlich Simulatorseed')
+    p.add_argument('--warmup',type=int,default=0)
+    p.add_argument('--cooldown',type=int,default=0)
+    p.add_argument('--checkpoint',type=Path,default=PARALLEL/'checkpoint_inference')
+    p.add_argument('--catalog',type=Path,default=PARALLEL/'catalog.yaml')
+    p.add_argument('--effects',type=Path,default=PARALLEL/'effekte_v5.yaml')
+    p.add_argument('--process-model',type=Path,default=ROOT/'process_models/BPIC17_ToBe_angepasst.bpmn')
+    p.add_argument('--K',type=int,default=10);p.add_argument('--J',type=int,default=30)
+    p.add_argument('--workers',type=int,default=15);p.add_argument('--draw-splits',type=int,default=5)
+    p.add_argument('--horizon',type=int,default=512)
+    p.add_argument('--reference',type=Path)
+    p.add_argument('--delta-days',type=float,default=0.)
+    p.add_argument('--min-p-conform',type=float)
+    p.add_argument('--max-p-conform-drop',type=float)
+    p.add_argument('--contrast-mc-se-multiplier',type=float,default=0.)
+    p.add_argument('--out',type=Path,required=True)
+    args=p.parse_args()
+    if args.n_cases<1:p.error('Positive Fallzahl erwartet')
+    if min(args.warmup,args.cooldown)<0:p.error('Einlauf und Auslauf müssen nichtnegativ sein')
+    if args.mode=='online' and args.reference is None:p.error('--reference ist im Online-Modus erforderlich')
+    if args.out.exists():p.error('Ausgabe existiert bereits')
+    args.out.mkdir(parents=True)
+    os.environ.update(PSP_CATALOG=str(args.catalog.resolve()),CUDA_VISIBLE_DEVICES='',
+        OMP_NUM_THREADS='1',MKL_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',TF_CPP_MIN_LOG_LEVEL='3',
+        TF_NUM_INTRAOP_THREADS='1',TF_NUM_INTEROP_THREADS='1',
+        MPLCONFIGDIR=str(args.out/'matplotlib'))
+    from prescriptive.helpers.datasets import add_paths,load_dataset
+    add_paths()
+    from preprocessing import preprocess
+    from simulation.dataset_simulator import Simulator,is_trained,model_folder
+    import kuenstliche_effekte as ke
+    from . import Laurens1Sampler,CalibrationCollector,CalibrationReference,DecisionConfig,UncertaintyPolicy
+    if not is_trained(model_folder('bpic17')):
+        raise ValueError('Vortrainiertes Simulatormodell fehlt; dieser Policy-Lauf startet kein Training')
+    started=time.perf_counter()
+    manifest={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()}
+    manifest.update(started=datetime.now(ZoneInfo('Europe/Vienna')).isoformat(),status='running',
+        training=False,baseline='normal bank distribution at current intervention point',
+        continuation='learned RCT suffix distribution; future policy decisions are not simulated by the predictor')
+    write(args.out/'run.json',manifest)
+    context=(Laurens1Sampler(args.checkpoint,args.process_model,catalog=args.catalog,
+            K=args.K,J=args.J,workers=args.workers,draw_splits=args.draw_splits,
+            horizon=args.horizon,seed=args.seed) if args.mode!='bank' else nullcontext(None))
+    with context as sampler:
+        if sampler is not None:
+            sampler.design['simulation_effects_sha256']=hashlib.sha256(args.effects.read_bytes()).hexdigest()
+            sampler.design['population_window']={'warmup':args.warmup,'cooldown':args.cooldown}
+        if args.mode=='collect':
+            policy=CalibrationCollector(sampler)
+        elif args.mode=='online':
+            reference=CalibrationReference.load(args.reference)
+            used=reference.provenance['calibration_cases']+reference.provenance.get('policy_validation_cases',[])
+            if any(case.startswith(args.namespace+'/') for case in used):
+                raise ValueError('Online-Evaluation braucht einen neuen Fall-Namensraum und unabhängige Simulatorseeds')
+            if reference.provenance.get('simulation_seed')==args.seed:
+                raise ValueError('Simulatorseed wurde bereits für Kalibrierung/Validierung verwendet')
+            policy=UncertaintyPolicy(sampler,reference,config=DecisionConfig(delta_days=args.delta_days,
+                min_p_conform=args.min_p_conform,max_p_conform_drop=args.max_p_conform_drop,
+                contrast_mc_se_multiplier=args.contrast_mc_se_multiplier))
+        else:policy=None
+        raw,_,_=load_dataset('bpic17')
+        simulator=Simulator('bpic17',preprocess('bpic17',raw,verbose=False))
+        del raw
+        if len(simulator.points)!=5 or any(point.kind!='control_flow' for point in simulator.points):
+            raise ValueError('Laurens-1 erwartet die fünf Prozesspunkte ohne Mitarbeiterinterventionen')
+        ke.aktivieren(ke.laden(args.effects))
+        def observe(timestamp,engine):
+            write(args.out/'simulation_progress.json',{
+                'updated':datetime.now(ZoneInfo('Europe/Vienna')).isoformat(),
+                'elapsed_seconds':time.perf_counter()-started,'events':len(engine.events),
+                'active_cases':len(engine.cases),'simulated_time':float(timestamp)})
+        print('START',json.dumps(manifest,ensure_ascii=False),flush=True)
+        events,choices=simulator.run(args.warmup+args.n_cases+args.cooldown,
+            policy=ProgressPolicy(policy,args.out) if policy is not None else None,
+            window=(args.warmup,args.warmup+args.n_cases),seed=args.seed,
+            observer=observe,observe_hours=24*7)
+        numbers=events['case:concept:name'].astype(str).str.rsplit('_',n=1).str[-1].astype(int)
+        events=events[numbers.ge(args.warmup)&numbers.lt(args.warmup+args.n_cases)].copy()
+        if events['case:concept:name'].nunique()!=args.n_cases:raise ValueError('Bewertete Fallzahl stimmt nicht')
+        from .evaluation import case_metrics
+        truncated=set(map(str,ke.LETZTE_ENGINE.truncated_cases))
+        cases=case_metrics(events,truncated,args.process_model)
+        # Nur gespeicherte Identitäten ändern, nicht den Simulator-Zufallsstrom.
+        rename=lambda case:args.namespace+'/'+str(case)
+        events['case:concept:name']=events['case:concept:name'].map(rename)
+        events.to_pickle(args.out/'events.pkl')
+        cases['case']=cases['case'].map(rename)
+        cases.to_csv(args.out/'cases.csv',index=False)
+        if 'case' in choices:choices['case']=choices['case'].map(rename)
+        choices.to_pickle(args.out/'choices.pkl')
+        (args.out/'cases.json').write_text(json.dumps(sorted(events['case:concept:name'].unique().tolist())))
+        if args.mode=='collect':
+            policy._engine=ke.LETZTE_ENGINE
+            policy.save(args.out/'collected.json')
+            source=json.loads((args.out/'collected.json').read_text())
+            for row in source['records']+source['failures']:row['case']=rename(row['case'])
+            source['truncated_cases']=[rename(case) for case in source['truncated_cases']]
+            source['simulation_namespace'],source['simulation_seed']=args.namespace,args.seed
+            (args.out/'collected.json').write_text(json.dumps(source,ensure_ascii=False,indent=2,allow_nan=False))
+        elif policy is not None:
+            for row in policy.audit:row['case']=rename(row['case'])
+            policy.save_audit(args.out/'audit')
+        from .evaluation import summarize_cases
+        result={**summarize_cases(cases),'mode':args.mode,'seed':args.seed,
+            'all_truncated_cases':len(truncated),'elapsed_seconds':time.perf_counter()-started,
+            'counters':dict(policy.counters) if policy is not None else {}}
+        write(args.out/'result.json',result)
+        manifest.update(status='complete',elapsed_seconds=time.perf_counter()-started,
+            design=sampler.design if sampler is not None else None,
+            counters=dict(policy.counters) if policy is not None else {},
+            interpretation='Code execution is not evidence that uncertainty estimates or policy benefits are calibrated.')
+        write(args.out/'run.json',manifest)
+        print('COMPLETE',json.dumps(result,ensure_ascii=False),flush=True)
+    print(args.out)
+
+
+if __name__=='__main__':main()

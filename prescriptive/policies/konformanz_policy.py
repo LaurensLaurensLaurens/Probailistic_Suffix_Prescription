@@ -26,6 +26,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 MODELL = os.path.join(ROOT, "process_models", "BPIC17_ToBe_angepasst.bpmn")
 SAMPLES = 100
 ABWEICHUNG = 10000  # pm4py: Kosten eines Log- oder Modellzugs
+ZEITLIMIT_ALIGNMENT = 120.  # Sekunden je Spur (Notbremse seit 2026-12-09, Nutzerfreigabe)
+
+
+class AlignmentZeitlimit(RuntimeError):
+    """Das Alignment einer Spur hat ZEITLIMIT_ALIGNMENT überschritten (im Policy-Lauf: Ziehfehler, die Bank entscheidet)."""
 
 
 def sichtbar(aktivitaet: str, lifecycle: str) -> bool:
@@ -64,14 +69,29 @@ def _netz(pfad):
     return pm4py.convert_to_petri_net(pm4py.read_bpmn(pfad))
 
 
+_ZEITLIMIT_UEBERSCHRITTEN = set()
+
+
 @lru_cache(maxsize=200000)
 def abweichungen(spur: tuple, pfad: str = MODELL) -> int:
-    """Zahl der Log- und Modellzüge des optimalen Alignments der Spur (Aktivitäten) gegen das Modell."""
+    """Zahl der Log- und Modellzüge des optimalen Alignments der Spur (Aktivitäten) gegen das Modell.
+
+    Seit 2026-12-09 exakter Dijkstra ohne Heuristik (pm4py dijkstra_no_heuristics, kein LP) statt state-equation A* mit GLPK: Der
+    Online-Lauf cv4_c90_12seeds_20261208 hing in einem zyklenden GLPK-Simplex. An 1.732 geprüften Spuren dieselben Kosten,
+    5–7× schneller (scripts/results_100k/cv4_revision04_20261208/loeser_pruefung.md); dijkstra_less_memory ist nicht immer
+    optimal und wird nicht verwendet. Notbremse: über ZEITLIMIT_ALIGNMENT Sekunden → AlignmentZeitlimit (auch bei Wiederholung
+    derselben Spur sofort)."""
     from pm4py.algo.conformance.alignments.petri_net import algorithm as alignments
     from pm4py.objects.log.obj import Event, Trace
+    if (spur, pfad) in _ZEITLIMIT_UEBERSCHRITTEN:
+        raise AlignmentZeitlimit(f"Alignment über {ZEITLIMIT_ALIGNMENT:g} s (Spurlänge {len(spur)}, wiederholt)")
     net, im, fm = _netz(pfad)
     trace = Trace([Event({"concept:name": a}) for a in spur])
-    ergebnis = alignments.apply_trace(trace, net, im, fm)
+    ergebnis = alignments.apply_trace(trace, net, im, fm, variant=alignments.Variants.VERSION_DIJKSTRA_NO_HEURISTICS,
+                                      parameters={"max_align_time_trace": ZEITLIMIT_ALIGNMENT})
+    if ergebnis is None:
+        _ZEITLIMIT_UEBERSCHRITTEN.add((spur, pfad))
+        raise AlignmentZeitlimit(f"Alignment über {ZEITLIMIT_ALIGNMENT:g} s (Spurlänge {len(spur)})")
     return int(ergebnis["cost"] // ABWEICHUNG)
 
 

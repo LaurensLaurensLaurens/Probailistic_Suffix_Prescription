@@ -1,0 +1,57 @@
+% Benoetigt: \usepackage[utf8]{inputenc}, \usepackage[T1]{fontenc}, \usepackage[ngerman]{babel}, \usepackage{amsmath}
+\subsection{Schätzung der Effekte mit AIPW und DR-Learner}
+\label{sec:screening-schaetzung}
+
+Für jeden Interventionspunkt liegt je Fall $i = 1, \dots, n$ ein Tripel $(X_i, T_i, Y_i)$ vor. $X_i$ sind die Merkmale, die am Entscheidungspunkt bekannt sind, $T_i \in \{0, 1\}$ ist die von der Bank gewählte Option und $Y_i$ die negative Durchlaufzeit in Tagen. Ein positiver Effekt bedeutet daher, dass Option~1 den Fall verkürzt.
+
+Ein einfacher Vergleich der Mittelwerte beider Gruppen wäre verzerrt, weil die Bank die Option nicht zufällig wählt. Am Punkt \texttt{annehmen\_bei\_konzept} ergibt er einen Unterschied von $3{,}4$~Tagen, nach Bereinigung um $X$ sind es $5{,}4$~Tage. Die Effekte werden deshalb in fünf Schritten geschätzt. Als kausal lassen sie sich nur interpretieren, wenn $X$ alle gemeinsamen Einflüsse auf Wahl und Durchlaufzeit enthält und beide Optionen in vergleichbaren Fällen vorkommen.
+
+\paragraph{Schritt 1: Hilfsmodelle.}
+Zunächst werden die Propensity $e_a$ und das Outcome-Modell $\mu_a$ geschätzt:
+\begin{equation}
+  e_a(x) = P(T = a \mid X = x), \qquad
+  \mu_a(x) = E[\, Y \mid X = x,\; T = a \,], \qquad a \in \{0, 1\}.
+  \label{eq:hilfsmodelle}
+\end{equation}
+Die Propensity gibt an, wie wahrscheinlich die Bank in einem Fall mit den Merkmalen $x$ Option $a$ wählt. Das Outcome-Modell gibt das erwartete Outcome unter Option $a$ an, wobei für jede Option ein eigenes Modell trainiert wird. Alle Modelle sind XGBoost-Modelle mit 300~Bäumen, einer maximalen Tiefe von~5 und einer Lernrate von $0{,}05$. Durch Cross-Fitting mit fünf Teilen stammen die Vorhersagen $\hat e_a(X_i)$ und $\hat\mu_a(X_i)$ stets von Modellen, in deren Training Fall $i$ nicht eingegangen ist.
+
+\paragraph{Schritt 2: Doppelt robuster Wert je Fall und Option.}
+Aus beiden Hilfsmodellen wird mit Augmented Inverse Probability Weighting (AIPW)~\cite{robins1994} für jeden Fall und jede Option ein Wert berechnet:
+\begin{equation}
+  \psi_{i,a} = \hat\mu_a(X_i)
+  + \frac{\mathbf{1}\{T_i = a\}}{\hat e_a(X_i)} \bigl( Y_i - \hat\mu_a(X_i) \bigr).
+  \label{eq:aipw}
+\end{equation}
+Ausgangspunkt ist die Vorhersage des Outcome-Modells. Hat der Fall Option $a$ tatsächlich erhalten, wird sie um den beobachteten Vorhersagefehler korrigiert, und zwar umso stärker, je seltener die Option in solchen Fällen gewählt wird. Der Schätzer ist doppelt robust: Für den mittleren Effekt genügt es, wenn entweder die Propensity oder das Outcome-Modell korrekt ist. Damit einzelne Fälle kein beliebig großes Gewicht erhalten, wird $\hat e_a$ auf das Intervall $[0{,}01;\, 0{,}99]$ begrenzt.
+
+\paragraph{Schritt 3: Mittlerer Effekt.}
+Die Differenz der beiden Werte ist ein Schätzwert für den Effekt im einzelnen Fall, ihr Mittelwert schätzt den mittleren Effekt $\Delta$:
+\begin{equation}
+  \Gamma_i = \psi_{i,1} - \psi_{i,0}, \qquad
+  \hat\Delta = \frac{1}{n} \sum_{i=1}^{n} \Gamma_i, \qquad
+  \mathrm{KI}_{95\,\%} = \hat\Delta \pm 1{,}96 \cdot \frac{\mathrm{SD}(\Gamma)}{\sqrt{n}}.
+  \label{eq:mittlerer-effekt}
+\end{equation}
+Die einzelnen $\Gamma_i$ sind stark verrauscht. Am Punkt \texttt{annehmen\_bei\_konzept} beträgt ihre Standardabweichung 44~Tage bei einem mittleren Effekt von $5{,}4$~Tagen. Ein einzelner Wert ist daher kaum aussagekräftig, das Mittel über mehrere Tausend Fälle dagegen genau.
+
+\paragraph{Schritt 4: Effekt je Fall mit dem DR-Learner.}
+Der DR-Learner~\cite{kennedy2023} schätzt, wie der Effekt von den Merkmalen abhängt. Dazu werden die $\Gamma_i$ in einer zweiten Regression auf $X_i$ zurückgeführt:
+\begin{equation}
+  \hat\tau(x) = \hat E[\, \Gamma \mid X = x \,], \qquad
+  \pi(x) =
+  \begin{cases}
+    1, & \text{falls } \hat\tau(x) > 0, \\
+    0, & \text{sonst.}
+  \end{cases}
+  \label{eq:dr-learner}
+\end{equation}
+Das Rauschen der $\Gamma_i$ soll sich in dieser Regression herausmitteln, sodass der von $X$ abhängige Teil des Effekts übrig bleibt. Verwendet wird erneut XGBoost mit fünffachem Cross-Fitting und einer neu gezogenen Aufteilung. Wegen des Rauschens muss jedes Blatt mindestens 50 statt 20~Fälle enthalten. Aus $\hat\tau$ folgt die Policy $\pi$, die Option~1 wählt, wo der vorhergesagte Effekt positiv ist.
+
+\paragraph{Schritt 5: Nutzen der Entscheidung je Fall.}
+Abschließend wird geprüft, ob die Policy $\pi$ besser ist als die beste feste Regel $a^{*}$, die in allen Fällen dieselbe Option wählt:
+\begin{equation}
+  a^{*} = \operatorname*{arg\,max}_{a \in \{0, 1\}} \frac{1}{n} \sum_{i=1}^{n} \psi_{i,a}, \qquad
+  \hat G = \frac{1}{n} \sum_{i=1}^{n} \bigl( \psi_{i,\pi(X_i)} - \psi_{i,a^{*}} \bigr).
+  \label{eq:policy-gewinn}
+\end{equation}
+Zum Policy-Gewinn $\hat G$ tragen nur Fälle bei, in denen $\pi$ von der festen Regel abweicht. Sein 95-\%-Intervall wird wie in Gleichung~\eqref{eq:mittlerer-effekt} aus den Differenzen je Fall berechnet. Eine Entscheidung je Fall gilt als vorteilhaft, wenn dieses Intervall vollständig über null liegt.

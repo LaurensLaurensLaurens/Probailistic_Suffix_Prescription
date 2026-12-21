@@ -39,6 +39,11 @@ prescriptive/scripts/results*/**
 !prescriptive/scripts/results*/**/
 !prescriptive/scripts/results*/**/*.py
 !prescriptive/scripts/results*/**/*.md
+# dasselbe für die Ergebnisordner der Policies (2026-12-21)
+prescriptive/policies/*/results/**
+!prescriptive/policies/*/results/**/
+!prescriptive/policies/*/results/**/*.py
+!prescriptive/policies/*/results/**/*.md
 # process-simulation-engine ist ein eigenes Repository (Team); sein Code liegt hier als Kopie, ohne diese Teile
 process-simulation-engine/.venv*/
 process-simulation-engine/pm4py-release/

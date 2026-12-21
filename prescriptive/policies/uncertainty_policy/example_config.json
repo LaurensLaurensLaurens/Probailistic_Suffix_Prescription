@@ -1,0 +1,21 @@
+{
+  "model": "Laurens-1, gemeinsamer Encoder/Decoder, Epoche 12",
+  "K": 10,
+  "J": 30,
+  "workers": 15,
+  "draw_splits": 5,
+  "completion_horizon": 512,
+  "baseline": "normale Bankentscheidung am aktuellen Punkt",
+  "decision": {
+    "objective": "joint",
+    "delta_days": 0.5,
+    "min_conformance_gain": 0.02,
+    "time_tie_days": 0.05,
+    "upper_quantile": 0.9,
+    "conformance_quantile": 0.8,
+    "min_p_conform": null,
+    "max_p_conform_drop": 0.0,
+    "contrast_mc_se_multiplier": 1.0
+  },
+  "status": "Versuchswerte: beide Vorteile nach Abzug einer gepaarten Maskengruppen-MC-SE. Modellkalibrierung und reale Policyeffekte separat validieren."
+}

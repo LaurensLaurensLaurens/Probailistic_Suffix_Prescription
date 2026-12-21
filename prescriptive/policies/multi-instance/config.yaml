@@ -1,0 +1,17 @@
+# Globale Ressourcenoptimierung mit probabilistischen Suffixen (Spezifikation v2.2, 12.12.2026)
+# Verbindliche Basiskonfiguration: 100 Suffixe, 10 Events, 70 %, P10/P90. Der Rest sind Implementierungsdefaults.
+samples: 100            # Basis-Suffixe je aktivem Fall; zugleich der feste Nenner von p_i
+base_events: 10         # nur Sessions, die in den nächsten 10 Events beginnen
+max_extra_events: 40    # Fortsetzung nur, bis die offenen Sessions freigegeben sind (höchstens 50 Events)
+min_count: 70           # Session-Vorkommen in mindestens 70 von 100 Suffixen
+start_quantile: 0.10
+end_quantile: 0.90
+max_attempts: 2000      # je Fall höchstens so viele erste Schritte, um 100 mit der Uhrzeit verträgliche Suffixe zu finden
+seed: 0
+device: auto            # auto: GPU, wenn vorhanden
+chunk_rows: 40000       # Zeilen je Rechenblock auf der GPU
+solver_seconds: 60      # Zeitlimit je Solverlauf
+mip_rel_gap: 1.0e-6
+tie_break_eur: 1.0e-7   # je Rang der Ressourcen-ID, damit Gleichstände stabil aufgelöst werden
+checkpoint: prescriptive/policies/uncertainty_policy/results/cv_zztf1_ep25_12seeds_20261208/checkpoint   # ZZ-TF1 Epoche 25
+rates: rates_bpic17.yaml

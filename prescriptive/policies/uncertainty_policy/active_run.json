@@ -1,0 +1,80 @@
+{
+  "started": "2026-12-07T18:50:22+01:00",
+  "status": "aborted",
+  "run": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep20_q80_zufall_20261207_1850",
+  "status_file": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep20_q80_zufall_20261207_1850/status.json",
+  "live_page": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep20_q80_zufall_20261207_1850/auswertung.html",
+  "log": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep20_q80_zufall_20261207_1850.log",
+  "tmux_session": "laurens1_ep20_zufall",
+  "model": "Laurens-1, epoch 20 (TF 0.5), shared decoder",
+  "checkpoint": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/scripts/results_100k/laurens_1_ep20_20261206/checkpoint_inference",
+  "baseline": "random (uniform at every visit, keyed per case/point/visit, seed = simulator seed): comparison arm in the decision, fallback without intervention, continuation in calibration/validation, comparison run",
+  "decoder_masks": "per_position (new standard since 2026-12-07 18:45)",
+  "online_cases": 200,
+  "calibration_cases": 200,
+  "validation_cases": 100,
+  "K": 10,
+  "J": 30,
+  "workers": 15,
+  "warmup": 700,
+  "cooldown": 1300,
+  "conformance_quantile": 0.8,
+  "decision_rule": "unchanged: epi_C/epi_T q90 filter, conformance floor q80 of pooled calibration p_conform, fastest option vs random mixture, delta 0",
+  "seeds": {
+    "calibration": 2026120519,
+    "validation": 2026120520,
+    "online": 2026120521
+  },
+  "differs_from_ep20_bank_run": [
+    "random instead of bank everywhere",
+    "decoder masks per position"
+  ],
+  "reason": "User 12-07 ~18:40: \"nimm bank raus. zufall zählt nur noch\"",
+  "previous_run": {
+    "started": "2026-12-07T11:44:10+01:00",
+    "status": "complete",
+    "run": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep22_q80_20261207_1144",
+    "status_file": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep22_q80_20261207_1144/status.json",
+    "live_page": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/policies/uncertainty_policy/results/online_200_ep22_q80_20261207_1144/auswertung.html",
+    "tmux_session": "laurens1_ep22_q80_20261207",
+    "model": "Laurens-1, epoch 22 (TF 0.40), shared decoder",
+    "checkpoint": "/home/chair/henryks_students/laurens_ohl/Probabilistic_Suffix_Prescription/prescriptive/scripts/results_100k/laurens_1_ep22_20261207/checkpoint_inference",
+    "online_cases": 200,
+    "calibration_cases": 200,
+    "validation_cases": 100,
+    "K": 10,
+    "J": 30,
+    "workers": 15,
+    "warmup": 700,
+    "cooldown": 1300,
+    "conformance_quantile": 0.8,
+    "seeds": {
+      "calibration": 2026120519,
+      "validation": 2026120520,
+      "online": 2026120521
+    },
+    "new_calibration": true,
+    "compare_with": [
+      "online_200_q80_20261206_0003 (ep12)",
+      "online_200_ep20_q80_20261206_1228 (ep20)"
+    ],
+    "reason": "User 12-07 11:43: evaluate epoch 22 instead; epoch-23 run aborted in online phase",
+    "completed": "2026-12-07T15:46:19+01:00",
+    "result": {
+      "mean_gain_days": 2.24,
+      "se_days": 1.23,
+      "conformant_pct_bank": 47,
+      "conformant_pct_policy": 45,
+      "vs_ep12_paired_days": -0.36,
+      "vs_ep12_paired_se": 1.26,
+      "vs_ep20_paired_days": -1.44,
+      "vs_ep20_paired_se": 1.16
+    }
+  },
+  "aborted": "2026-12-07T18:54:38+01:00",
+  "abort_reason": "User 12-07: \"nein stoppe den\" (during calibration)",
+  "progress_at_abort": {
+    "evaluated_decisions": 50,
+    "cases_seen": 27
+  }
+}

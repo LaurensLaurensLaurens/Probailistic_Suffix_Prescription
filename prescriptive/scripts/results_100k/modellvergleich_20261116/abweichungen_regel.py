@@ -20,7 +20,7 @@ OUT = Path(__file__).resolve().parent
 sys.path.insert(0, str(OUT))
 import f_zwoelf_auswerten as fz  # noqa: E402
 
-ARMS = ["c_fest100", "c_fest300", "zztf1_fest100", "tl_fest300", "tl_fest500", "tlks_fest300", "tlko_fest300", "tlrct_fest300", "tlcrn_fest300", "tlsv_fest300", "tlsvk_fest300", "tlsvp_fest300", "tlsvh_fest300", "olsv_fest300", "plsv_fest300", "olsvcf_fest300"]
+ARMS = ["c_fest100", "c_fest300", "zztf1_fest100", "tl_fest300", "tl_fest500", "tlks_fest300", "tlko_fest300", "tlrct_fest300", "tlcrn_fest300", "tlsv_fest300", "tlsvk_fest300", "tlsvk6_fest300", "tlsvp_fest300", "tlsvh_fest300", "olsv_fest300", "plsv_fest300", "olsvcf_fest300", "olsw0_fest300", "olhb_fest300", "zd50_fest300", "zdsvtd_fest300"]
 POINTS = ["annehmen_bei_konzept", "annehmen_nach_vervollstaendigung", "angebot_nachlegen", "handle_leads"]
 KURZ = {"annehmen_bei_konzept": "konzept", "annehmen_nach_vervollstaendigung": "nach V.", "angebot_nachlegen": "nachlegen (1.)",
         "handle_leads": "leads"}

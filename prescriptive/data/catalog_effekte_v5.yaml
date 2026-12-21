@@ -1,0 +1,108 @@
+# BPIC17 v5: dieselben Prozesspunkte und dieselbe Zuteilung wie v4; Effekte ausdrücklich aktivieren.
+bpic17:
+  event_log: eventlog/eventlog.xes.gz
+  standard_intervention: channel
+  lauf:
+    mitarbeiterwahl: []
+    control_flow:
+    - handle_leads
+    - annehmen_bei_konzept
+    - annehmen_nach_vervollstaendigung
+    - angebot_nachlegen
+    - neues_angebot_beim_nachfassen
+    nur_mitarbeiter: false
+    ankunft_faktor: 1
+    zuteilung: learned
+    berechtigung: erfahrung
+  outcome:
+    type: negative_cycle_days
+    beschreibung: negative Durchlaufzeit in Tagen (vom ersten bis zum letzten Event des Falls)
+  outcome_optionen:
+    gewinn:
+      type: profit
+      outcome_activity: A_Pending
+      call_activity: A_Incomplete
+      call_cost: 250.0
+  screening:
+    case_attributes:
+    - case:LoanGoal
+    - case:ApplicationType
+    numeric_attributes:
+    - case:RequestedAmount
+    event_numeric:
+    - OfferedAmount
+    - NumberOfTerms
+    - MonthlyCost
+    - FirstWithdrawalAmount
+    system_users: ^User_1$
+  interventionen:
+  - name: channel
+    art: control_flow
+    test:
+      decision: O_Created
+      action:
+      - O_Sent (mail and online)
+      - O_Sent (online only)
+      names:
+      - mail_and_online
+      - online_only
+      rule: next_event
+    intervention: channel
+  - name: handle_leads
+    art: control_flow
+    test:
+      decision: W_Handle leads
+      lifecycle: schedule
+      action:
+      - W_Handle leads|withdraw
+      - W_Handle leads|start
+      names:
+      - kein_rueckruf
+      - rueckruf
+      rule: next_event
+  - name: annehmen_bei_konzept
+    art: control_flow
+    test:
+      decision: A_Concept
+      action:
+      - A_Accepted
+      - W_Complete application|start
+      names:
+      - annehmen
+      - vervollstaendigen
+      rule: next_event
+  - name: annehmen_nach_vervollstaendigung
+    art: control_flow
+    test:
+      decision: W_Complete application
+      lifecycle: suspend
+      action:
+      - W_Complete application|resume
+      - A_Accepted
+      names:
+      - weiter_bearbeiten
+      - annehmen
+      rule: next_event
+  - name: angebot_nachlegen
+    art: control_flow
+    test:
+      decision: O_Created
+      action:
+      - O_Sent (mail and online)
+      - O_Create Offer
+      names:
+      - senden
+      - weiteres_angebot
+      rule: next_event
+  - name: neues_angebot_beim_nachfassen
+    art: control_flow
+    test:
+      decision: W_Call after offers
+      lifecycle: suspend
+      action:
+      - W_Call after offers|resume
+      - O_Create Offer
+      names:
+      - anrufen
+      - neues_angebot
+      rule: next_event

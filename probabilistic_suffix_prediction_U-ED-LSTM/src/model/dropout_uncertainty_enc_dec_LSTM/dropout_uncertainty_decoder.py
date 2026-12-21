@@ -159,6 +159,18 @@ class DropoutUncertaintyLSTMDecoder(nn.Module):
                     hidden_size = self.output_layers[name].in_features
                     self.num_event_slopes[name] = nn.Parameter(torch.zeros(size, out_size, hidden_size))
 
+    def add_input_dropout(self):
+        """
+        Masken-Eingabe für Eingabe-Dropout (2026-11-25, word dropout nach Bowman et al. 2016): ein lernbarer Vektor in der
+        Größe des Eingangs-Events (eingebettete kategoriale Merkmale und Zahlen), mit null begonnen. Im Training ersetzt er in
+        einem Teil der Teacher-Forcing-Schritte das echte vorige Event (forward-Argument input_mask); das Ziel bleibt das echte
+        nächste Event. Beim Ziehen und in der Validierung wird nie maskiert. Ohne Aufruf ist der Decoder unverändert.
+        """
+        projection = self.input_proj
+        while not isinstance(projection, nn.Linear):  # input_proj ggf. umhüllt (decoder_context, static_in_decoder)
+            projection = projection.projection
+        self.input_mask_vector = nn.Parameter(torch.zeros(projection.in_features))
+
     def numeric_prediction(self, hidden: Tensor, event_ids: Tensor):
         """Numerical means/log-variances given the hidden state and the current event (no LSTM step)."""
         ids = event_ids.long().reshape(-1)
@@ -270,6 +282,7 @@ class DropoutUncertaintyLSTMDecoder(nn.Module):
         condition_event: Optional[Tensor] = None,
         counts: Optional[Tensor] = None,
         num_condition_event: Optional[Tensor] = None,
+        input_mask: Optional[Tensor] = None,
     ) -> Tuple[list, Tuple[Tensor, Tensor]]:
         """
         Prediction of next event based on last hidden state and last event.
@@ -298,6 +311,9 @@ class DropoutUncertaintyLSTMDecoder(nn.Module):
         event = self.__data_enc_for_model(
             data=input, pred=pred
         )  # dim: Tensor: seq_len x batch_size x input feature
+        if input_mask is not None:  # Eingabe-Dropout (add_input_dropout): maskierte Zeilen bekommen den Masken-Vektor
+            keep = ~input_mask.to(device=event.device, dtype=torch.bool).reshape(1, -1, 1)
+            event = torch.where(keep, event, self.input_mask_vector.to(event.dtype).expand_as(event))
 
         input_proj = self.input_proj(event)
         if getattr(self, "count_size", None):

@@ -1,0 +1,27 @@
+# Revision 03 · Verlauf der Kette (automatisch)
+
+- 2026-12-08 21:16: Kette gestartet (Kalibrierung, dann P90, P50, P70, P80, P95)
+- 2026-12-08 22:47: Revision 04 hat Vorrang: leere Platzhalterordner cv3_p{90,50,70,80,95}_12seeds_20261208 angelegt, damit diese Kette nach der Kalibrierung keine Online-Läufe startet; die Rev-03-Läufe folgen nach Revision 04 über cv4_revision04_20261208/kette4.sh
+- 2026-12-08 23:01: Kalibrierung fertig: τ_T 0.1405, τ_D 0.4322, q_crit P90 angebot_nachlegen 2.493, annehmen_bei_konzept 1.823, annehmen_nach_vervollstaendigung 1.320, handle_leads 1.270
+- 2026-12-08 23:01: P90: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-08 23:01: P50: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-08 23:01: P70: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-08 23:01: P80: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-08 23:01: P95: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-08 23:01: Kette beendet
+- 2026-12-09 01:45: Kette gestartet (Kalibrierung, dann P90, P50, P70, P80, P95)
+- 2026-12-09 01:45: Kalibrierung fertig: τ_T 0.1405, τ_D 0.4322, q_crit P90 angebot_nachlegen 2.493, annehmen_bei_konzept 1.823, annehmen_nach_vervollstaendigung 1.320, handle_leads 1.270
+- 2026-12-09 01:45: P90 gestartet
+- 2026-12-09 02:08: Nutzerwunsch: erst das Verbesserungspotenzial (feste Regeln ohne Fast Track, reine Conformance-Policy, Rev 04 NB P80/P70). Rev-03-Läufe P50/P70/P80/P95 dafür über leere Platzhalter zurückgestellt; die Meldungen „übersprungen (von Hand prüfen)“ sind gewollt. Weiter über potenzial_20261209/kette5.sh (tmux potenzial_kette).
+- 2026-12-09 03:19: P90 fertig: Zeitvorteil +2.11 d (SE zwischen Seeds 0.49) Konform -15.7 pp (SE 1.4); Abweichungen +0.253 (SE 0.046) 
+- 2026-12-09 03:19: vergleich.py nach P90 fehlgeschlagen
+- 2026-12-09 03:19: P50: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-09 03:19: P70: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-09 03:19: P80: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-09 03:19: P95: Ordner existiert unvollständig – übersprungen (von Hand prüfen)
+- 2026-12-09 03:19: Kette beendet
+- 2026-12-09 08:28: Kette gestartet (Kalibrierung, dann P90, P50, P70, P80, P95)
+- 2026-12-09 08:28: Kalibrierung fertig: τ_T 0.1405, τ_D 0.4322, q_crit P90 angebot_nachlegen 2.493, annehmen_bei_konzept 1.823, annehmen_nach_vervollstaendigung 1.320, handle_leads 1.270
+- 2026-12-09 08:28: P90 schon fertig, übersprungen
+- 2026-12-09 08:28: P50 gestartet
+- 2026-12-09 09:40: auf Wunsch des Nutzers abgebrochen (tmux potenzial_kette beendet). P50 nach Seeds 0–7 gestoppt (seed8/seed9 unvollständig, status.json = aborted); P70, P80, P95 nicht gestartet

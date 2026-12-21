@@ -206,7 +206,12 @@ def zwoelf_seeds(rows):
              "tlsvh_fest300": ("T-Learner Suffix-Verlust + Kalibrierung Hälften (Zufallszahlen je Event)", "Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest", 300),
              "olsv_fest300": ("Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event)", "Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest", 300),
              "plsv_fest300": ("S-Learner je Wahlpunkt + Suffix-Verlust (Zufallszahlen je Event)", "Zufallszahlen je Ereignis (keyed_noise), first_only, 300 Ziehungen fest", 300),
-             "olsvcf_fest300": ("Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit", "keyed_noise, first_only, 300 Ziehungen fest; |Δ| < 1,96·SE → Causal Forest", 300)}
+             "olsvcf_fest300": ("Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit", "keyed_noise, first_only, 300 Ziehungen fest; |Δ| < 1,96·SE → Causal Forest", 300),
+             "olsw0_fest300": ("Netz je Wahlpunkt und Option + Suffix-Verlust + Statik im Decoder (sw0)", "keyed_noise, first_only, 300 Ziehungen fest; Statik-Abbildung nur über den Event-Verlust", 300),
+             "olhb_fest300": ("Netz je Wahlpunkt und Option + Suffix-Verlust + Hebel b (Gradienten je Verlust getrennt)", "keyed_noise, first_only, 300 Ziehungen fest; Statik-Abbildung, Decoder-LSTM, Event-Köpfe nur über den Event-Verlust, Zeitköpfe nur über den Zeitverlust", 300),
+             "zd50_fest300": ("Zwei Decoder (Event / Zeit), Eingabe-Dropout 0,5 im Event-Decoder, ein Netz (zd50)", "keyed_noise, first_only, 300 Ziehungen fest", 300),
+             "zdsvtd_fest300": ("Zwei Decoder, Zeit-Decoder mit Suffix-Verlust und Eingabe-Dropout 0,5 (zdsvtd)", "keyed_noise, first_only, 300 Ziehungen fest", 300),
+             "olsw0sv_fest300": ("Konformitätsnetze sw0 + Suffix-Verlust (v3-Log ×4), im BPIC17-Simulator nach Durchlaufzeit", "keyed_noise, first_only, 300 Ziehungen fest; trainiert im Simulator mit Effekten v3", 300)}
     for r in t.itertuples():
         if r.arm not in names:
             continue

@@ -1,4 +1,4 @@
-"""Bild EXTRAZWISCHENERGEBNISSE/2017/aipw_richtung_bpic17.png (Stand 2026-11-17): welches PSP-Modell an welchem Wahlpunkt wie oft in
+"""Bild EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/aipw_richtung_bpic17.png (Stand 2026-11-17): welches PSP-Modell an welchem Wahlpunkt wie oft in
 AIPW-Richtung entschieden hat und mit welcher Effektschätzung. Quelle register.csv (register_erstellen.py), Messung psp_rauschen.py:
 200 echte Testentscheidungen je Wahlpunkt, 100 Ziehungen je Option, gemeinsame Zufallszahlen.
 Farbe = Anteil der Entscheidungen mit Vorzeichen wie AIPW (blau = AIPW-Richtung, rot = dagegen, grau = 50 % = Zufall),
@@ -19,7 +19,7 @@ from matplotlib.patches import Rectangle  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
 P = OUT.parents[2]
-ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/aipw_richtung_bpic17.png"
+ZIEL = P.parent/"EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/aipw_richtung_bpic17.png"
 
 PUNKTE = [("konzept", "Annehmen bei Konzept", "annehmen statt vervollst."),
           ("nach_v", "Annehmen nach Vervollst.", "annehmen statt fortsetzen"),
@@ -39,6 +39,8 @@ GRUPPEN = [("Erste Läufe (bis 09.11.)", lambda l: l in ("10k neue Punkte", "s40
            ("Beschränktes / gekoppeltes Ziehen (Übergangsmasken, Gumbel-Kopplung)", lambda l: "Masken" in l or "Gumbel" in l),
            ("T-Learner + Zeitkopf je Event (nur Zeitköpfe nachtrainiert)", lambda l: l.startswith("T-Learner Kopf je Event")),
            ("T-Learner: je Option ein eigenes PSP (warm vom ZZ-TF1)", lambda l: l.startswith("T-Learner") and "RCT" not in l),
+           ("Option-Learner: je Wahlpunkt und Option ein eigenes PSP (8 Netze, warm vom ZZ-TF1, Suffix-Verlust)",
+            lambda l: l.startswith("Netz je Wahlpunkt und Option")),
            ("Auf Simulator-RCT-Daten trainiert (Zirkelschluss: Trainingsdaten aus der Bewertungsumgebung)", lambda l: "RCT" in l),
            ("Piloten (3.000 Fälle, 6 Epochen)", lambda l: l.startswith("Pilot"))]
 NAMEN = {"10k neue Punkte": "10k Original, Decoder 5", "s40": "s40: Decoder 40", "(a)": "(a): Decoder 60, Log-Abstände",
@@ -49,7 +51,9 @@ NAMEN = {"10k neue Punkte": "10k Original, Decoder 5", "s40": "s40: Decoder 40",
          "ZZ ep7": "ZZ Ep. 7 (TF 0,20)", "ZZ ep9": "ZZ Ep. 9 (TF 0, 1. freie)", "ZZ ep11": "ZZ Ep. 11 (TF 0)",
          "ZZ ep13": "ZZ Ep. 13 (TF 0)", "ZZ final": "ZZ Ep. 15, fertig", "(c) Masken": "(c) mit Masken",
          "(c) Masken+Gumbel": "(c) mit Masken + Gumbel", "ZZ ep9 Masken+Gumbel": "ZZ Ep. 9 mit Masken + Gumbel",
-         "ZZ-TF1 ep12 Gumbel": "ZZ-TF1 Ep. 12, nur Gumbel-Kopplung"}
+         "ZZ-TF1 ep12 Gumbel": "ZZ-TF1 Ep. 12, nur Gumbel-Kopplung",
+         "Netz je Wahlpunkt und Option + Suffix-Verlust (Zufallszahlen je Event)": "olsv: 8 Netze, Zufallszahlen je Event",
+         "Netz je Wahlpunkt und Option + Suffix-Verlust, Causal Forest bei Unsicherheit": "olsvcf: olsv + Causal Forest bei Unsicherheit"}
 
 # Farben: Referenzpalette (dataviz) – divergierend blau ↔ rot, neutrales Grau in der Mitte; Tinte/Flächen
 BLAU, ROT, GRAU = "#256abf", "#e34948", "#f0efec"
@@ -213,6 +217,8 @@ def main():
             "bei 100 Ziehungen je Option (gemeinsame Zufallszahlen), je Punkt im Feld, Mittel über die Punkte in der rechten Spalte "
             f"(Balken bis {se_max:.1f} d); ρ = Korrelation der gezogenen Durchlaufzeiten beider Optionen (Kopplung, höher = weniger "
             "Rauschen); |z| > 2 = Anteil der Entscheidungen, deren Differenz mehr als 2 SE beträgt (sicher entschieden). Datum = Trainingsende. "
+            "olsvcf: Effekt und Rauschen wie olsv, Anteil nach der endgültigen Wahl (bei |Diff| < 1,96 SE entscheidet der Causal Forest; "
+            "hier 100 Ziehungen wie bei allen Modellen, online 300, der Forest entscheidet hier also öfter als online). "
             f"Quelle: prescriptive/scripts/results_100k/psp_register/register.csv. Stand {datetime.date.today():%d.%m.%Y}.")
     fig.text(0.02, y - 1.25 * row_h, note, fontsize=8, color=TINTE2, va="top", wrap=True)
     fig.savefig(ZIEL, facecolor=FLAECHE)

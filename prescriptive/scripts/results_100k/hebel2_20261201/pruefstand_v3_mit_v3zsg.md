@@ -1,0 +1,165 @@
+# Zielfreier Prüfstand im Simulator v3 (2026-12-01 13:44)
+
+Wahrheit: 94960 geloste Zustände (eine Entscheidung je Fall, Bank sonst, Effekte v3), 80 Läufe. Wirkung = andere Option − Regel-Option; Zeiten in Tagen ab dem Entscheidungs-Event (t: = bis zum ersten Auftreten, nur Fälle mit Auftreten), rest = Restzeit. Zelle = Gruppe / Teilgruppe der Effektregeln.
+
+## Wahre Wirkung je Zelle (andere − Regel, ± SE)
+```
+merkmal                                                                                                        Zustände          rest      n_events t:O_Sent (mail and online) t:W_Call after offers t:A_Validating  t:O_Accepted   t:A_Pending t:A_Cancelled ende_A_Pending ende_A_Cancelled cnt:O_Create Offer
+gruppe                                                                                                                                                                                                                                                                                                          
+konzept / betrag_ab=11000                                                                                          8766  -0.65 ± 0.31  +4.17 ± 0.53               +1.25 ± 0.04          +0.98 ± 0.04   +5.80 ± 0.21  +2.12 ± 0.52  +2.12 ± 0.52  +8.93 ± 0.62   +0.57 ± 0.01     -0.55 ± 0.01       +0.19 ± 0.02
+konzept / betrag_unter=11000                                                                                       7954  +4.12 ± 0.31  +0.34 ± 0.45               +2.05 ± 0.04          +1.83 ± 0.05   +3.16 ± 0.20  +3.37 ± 0.34  +3.37 ± 0.34  +3.53 ± 0.57   -0.05 ± 0.01     +0.05 ± 0.01       +0.06 ± 0.02
+leads / betrag_unter=11000                                                                                         9815  -3.08 ± 0.29  +7.80 ± 0.42               -1.69 ± 0.04          -1.55 ± 0.04   -2.40 ± 0.21  -1.73 ± 0.36  -1.73 ± 0.36  -6.06 ± 0.49   -0.05 ± 0.01     +0.03 ± 0.01       +0.01 ± 0.02
+leads / keine                                                                                                     10673  +2.16 ± 0.28  +7.50 ± 0.41               +0.23 ± 0.05          +0.21 ± 0.05   -0.33 ± 0.20  +1.61 ± 0.33  +1.61 ± 0.33  -0.23 ± 0.55   -0.12 ± 0.01     +0.11 ± 0.01       -0.02 ± 0.02
+nach V. / keine                                                                                                    8969  +2.75 ± 0.30  +2.71 ± 0.41               +1.25 ± 0.06          +0.97 ± 0.06   +1.86 ± 0.20  +2.32 ± 0.33  +2.32 ± 0.33  +2.75 ± 0.59   -0.03 ± 0.01     +0.02 ± 0.01       -0.01 ± 0.02
+nach V. / ziel_in=['Car', 'Existing loan takeover']                                                               10059  -2.78 ± 0.29  +2.75 ± 0.40               +0.73 ± 0.04          +0.51 ± 0.04   -1.82 ± 0.21  -2.41 ± 0.33  -2.41 ± 0.33  -4.90 ± 0.55   -0.02 ± 0.01     +0.02 ± 0.01       +0.00 ± 0.02
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True                                                   7501  -1.35 ± 0.32  +1.75 ± 0.39               +0.03 ± 0.01          +0.03 ± 0.01   +3.07 ± 0.24  +1.00 ± 0.35  +1.00 ± 0.35  +1.82 ± 0.98   +0.24 ± 0.01     -0.22 ± 0.01       +1.40 ± 0.02
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True | dauer_ab_tage=1.71, nur_erster_besuch=True      9841  -1.58 ± 0.29  +4.94 ± 0.35               +0.06 ± 0.01          -0.03 ± 0.03   +3.29 ± 0.21  +0.91 ± 0.32  +0.92 ± 0.32  +1.34 ± 0.76   +0.25 ± 0.01     -0.23 ± 0.01       +1.36 ± 0.02
+nachlegen 1. Besuch / dauer_unter_tage=0.84, nur_erster_besuch=True                                               13269  +1.81 ± 0.25  +4.50 ± 0.40               +0.05 ± 0.01          +0.01 ± 0.00   +2.08 ± 0.18  +2.42 ± 0.30  +2.42 ± 0.30  -0.02 ± 0.39   -0.03 ± 0.01     +0.04 ± 0.01       +1.30 ± 0.01
+nachlegen ab 2. Besuch / keine                                                                                     8113  +1.10 ± 0.33  +4.50 ± 0.46               +0.20 ± 0.03          +0.38 ± 0.24   +1.14 ± 0.25  +1.22 ± 0.38  +1.22 ± 0.38  +1.43 ± 0.62   -0.01 ± 0.01     -0.01 ± 0.01       +1.31 ± 0.02
+```
+
+## Wahre Lage unter der Regel-Option je Zelle (Tage bzw. Anteil)
+```
+merkmal                                                                                                         rest  n_events  t:O_Sent (mail and online)  t:W_Call after offers  t:A_Validating  t:O_Accepted  t:A_Pending  t:A_Cancelled  ende_A_Pending  ende_A_Cancelled  cnt:O_Create Offer
+gruppe                                                                                                                                                                                                                                                                                           
+konzept / betrag_ab=11000                                                                                      22.95     31.95                        0.59                   0.56            8.42         17.67        17.67          24.99            0.16              0.73                1.36
+konzept / betrag_unter=11000                                                                                   19.35     33.52                        0.62                   0.56           10.51         16.03        16.03          27.76            0.60              0.30                1.36
+leads / betrag_unter=11000                                                                                     23.36     36.34                        2.53                   2.20           13.58         19.19        19.19          31.06            0.55              0.36                1.41
+leads / keine                                                                                                  22.10     38.43                        1.71                   1.43           13.94         19.67        19.66          30.89            0.69              0.23                1.52
+nach V. / keine                                                                                                19.47     32.89                        0.50                   0.43           10.88         16.32        16.32          28.68            0.66              0.26                1.42
+nach V. / ziel_in=['Car', 'Existing loan takeover']                                                            23.66     33.06                        0.62                   0.54           14.59         20.64        20.64          31.79            0.63              0.28                1.45
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True                                               20.45     30.23                        0.00                   0.00           11.11         16.90        16.90          28.73            0.61              0.30                0.29
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True | dauer_ab_tage=1.71, nur_erster_besuch=True  21.21     26.75                        0.00                   0.08           11.12         17.40        17.38          28.85            0.58              0.34                0.28
+nachlegen 1. Besuch / dauer_unter_tage=0.84, nur_erster_besuch=True                                            20.57     30.15                        0.00                   0.00           10.16         16.09        16.09          27.81            0.53              0.38                0.29
+nachlegen ab 2. Besuch / keine                                                                                 20.00     27.93                        0.00                   5.77           10.86         17.05        17.05          27.77            0.64              0.28                0.35
+```
+
+## Zusammenfassung je Modell (Zeitseite)
+```
+modell  Zellen  Restzeit-Wirkung |Fehler| (d)  Restzeit-Wirkung Korrelation über Zellen Vorzeichen richtig (wahr |z|>2) Restzeit-Wirkung Modell / wahr (Mittel |·|)  Meilensteine-Wirkung |Fehler| (d)  Lage Ereigniszeiten (Regel) |Fehler| (d)  Lage Restzeit (Regel) |Fehler| (d)
+v3zdms      10                          1.836                                     0.481                          5 / 10                                 0.75 / 2.14                              1.688                                     1.372                               1.016
+v3zsw0      10                          1.815                                     0.569                          5 / 10                                 0.68 / 2.14                              1.694                                     1.546                               0.863
+v3zsi2      10                          1.819                                     0.448                          7 / 10                                 0.61 / 2.14                              1.654                                     1.508                               0.951
+ v3zsg      10                          1.789                                     0.587                          8 / 10                                 0.72 / 2.14                              1.724                                     1.442                               0.904
+ sw0sv      10                          1.717                                     0.426                          7 / 10                                 0.60 / 2.14                              1.591                                     1.544                               1.052
+ v3ztl      10                          1.829                                     0.680                          8 / 10                                 0.44 / 2.14                              1.922                                     1.438                               0.764
+```
+
+## Restzeit-Wirkung je Zelle: wahr ± SE und Modelle
+```
+modell                                                                                                                 wahr  v3zdms  v3zsw0  v3zsi2  v3zsg  sw0sv  v3ztl
+gruppe                                                                                                                                                                  
+konzept / betrag_ab=11000                                                                                      -0.65 ± 0.31    0.24    0.20   -0.24  -2.00  -0.47  -0.13
+konzept / betrag_unter=11000                                                                                   +4.12 ± 0.31    0.63    0.80    0.28   0.48   0.21   0.83
+leads / betrag_unter=11000                                                                                     -3.08 ± 0.29   -1.17   -0.82   -0.79  -0.88   0.79  -0.27
+leads / keine                                                                                                  +2.16 ± 0.28   -0.41   -0.14    0.07   0.47   1.12   0.23
+nach V. / keine                                                                                                +2.75 ± 0.30    1.97    1.98    1.89   1.43   0.31   1.61
+nach V. / ziel_in=['Car', 'Existing loan takeover']                                                            -2.78 ± 0.29    0.35    0.13    0.41  -0.51  -2.72  -0.26
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True                                               -1.35 ± 0.32    0.58    0.42    0.53   0.12  -0.09   0.22
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True | dauer_ab_tage=1.71, nur_erster_besuch=True  -1.58 ± 0.29    0.48    0.55    0.51   0.39   0.13  -0.21
+nachlegen 1. Besuch / dauer_unter_tage=0.84, nur_erster_besuch=True                                            +1.81 ± 0.25    0.37    0.32    0.31   0.11  -0.00   0.23
+nachlegen ab 2. Besuch / keine                                                                                 +1.10 ± 0.33    1.27    1.46    1.05   0.80   0.21  -0.46
+```
+
+## Meilensteine je Zelle: Wirkung wahr / Modelle
+```
+modell                                                                                                                        wahr  v3zdms  v3zsw0  v3zsi2  v3zsg  sw0sv  v3ztl
+gruppe                                                                                                        merkmal                                                          
+konzept / betrag_ab=11000                                                                                     t:A_Cancelled   8.93    3.30    2.55    3.31   3.49   3.42   2.05
+                                                                                                              t:A_Pending     2.12   -0.20   -0.31   -0.59  -2.81  -1.69  -0.11
+                                                                                                              t:A_Validating  5.80    0.65    0.79    0.83   0.85   2.57   0.88
+                                                                                                              t:O_Accepted    2.12   -0.21   -0.28   -0.60  -2.83  -1.80  -0.13
+konzept / betrag_unter=11000                                                                                  t:A_Cancelled   3.53    3.06    3.40    3.14   3.08   3.41   2.78
+                                                                                                              t:A_Pending     3.37    0.06    0.13   -0.19  -0.07  -0.85   0.72
+                                                                                                              t:A_Validating  3.16    0.63    0.80    0.78   0.65   1.81   0.85
+                                                                                                              t:O_Accepted    3.37    0.07    0.10   -0.21  -0.05  -0.90   0.73
+leads / betrag_unter=11000                                                                                    t:A_Cancelled  -6.06   -3.38   -2.63   -2.69  -3.17  -1.45  -0.46
+                                                                                                              t:A_Pending    -1.73   -0.45   -0.25   -0.39  -0.21   1.01  -0.36
+                                                                                                              t:A_Validating -2.40   -1.05   -0.88   -1.31  -1.04  -0.88  -0.41
+                                                                                                              t:O_Accepted   -1.73   -0.44   -0.25   -0.39  -0.22   1.04  -0.34
+leads / keine                                                                                                 t:A_Cancelled  -0.23   -2.04   -1.52   -1.50  -1.50  -0.53  -1.15
+                                                                                                              t:A_Pending     1.61    0.10    0.19    0.44   0.80   1.07   0.12
+                                                                                                              t:A_Validating -0.33   -0.64   -0.48   -0.57  -0.72  -0.63  -0.11
+                                                                                                              t:O_Accepted    1.61    0.08    0.19    0.46   0.79   0.99   0.10
+nach V. / keine                                                                                               t:A_Cancelled   2.75    2.22    2.28    2.30   3.11  -0.19   1.69
+                                                                                                              t:A_Pending     2.32    1.96    1.96    1.90   1.31   0.06   1.77
+                                                                                                              t:A_Validating  1.86    1.86    1.67    1.97   1.85   0.46   1.08
+                                                                                                              t:O_Accepted    2.32    2.00    1.96    1.86   1.33   0.05   1.76
+nach V. / ziel_in=['Car', 'Existing loan takeover']                                                           t:A_Cancelled  -4.90    1.20    0.64    1.38   1.56  -3.86  -0.42
+                                                                                                              t:A_Pending    -2.41    0.03   -0.16    0.25  -0.80  -2.34   0.06
+                                                                                                              t:A_Validating -1.82    0.12    0.02    0.55   0.12  -2.05  -0.62
+                                                                                                              t:O_Accepted   -2.41    0.05   -0.17    0.25  -0.79  -2.30   0.06
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True                                              t:A_Cancelled   1.82   -0.11   -0.11    0.55   0.03   1.53   0.73
+                                                                                                              t:A_Pending     1.00    0.99    0.79    1.08   0.82   0.14  -0.16
+                                                                                                              t:A_Validating  3.07    1.02    0.87    2.15   1.79   2.66   1.09
+                                                                                                              t:O_Accepted    1.00    0.98    0.80    1.10   0.84   0.14  -0.17
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True | dauer_ab_tage=1.71, nur_erster_besuch=True t:A_Cancelled   1.34   -1.37   -1.08   -0.22  -0.06   1.11  -1.88
+                                                                                                              t:A_Pending     0.92    1.22    1.25    1.44   1.26   0.56   0.04
+                                                                                                              t:A_Validating  3.29    1.47    1.50    2.55   2.34   3.26   1.78
+                                                                                                              t:O_Accepted    0.91    1.20    1.25    1.44   1.24   0.51   0.05
+nachlegen 1. Besuch / dauer_unter_tage=0.84, nur_erster_besuch=True                                           t:A_Cancelled  -0.02    0.01    0.10    0.77   0.68   1.20   0.52
+                                                                                                              t:A_Pending     2.42    0.49    0.41    0.55   0.42   0.15  -0.07
+                                                                                                              t:A_Validating  2.08    0.55    0.52    1.34   1.17   2.36   0.96
+                                                                                                              t:O_Accepted    2.42    0.52    0.42    0.53   0.43   0.15  -0.05
+nachlegen ab 2. Besuch / keine                                                                                t:A_Cancelled   1.43    0.98    1.73    2.07   1.93   0.76  -0.71
+                                                                                                              t:A_Pending     1.22    1.71    1.74    1.61   1.50   0.43  -0.35
+                                                                                                              t:A_Validating  1.14    1.71    1.83    2.56   2.32   2.86   0.74
+                                                                                                              t:O_Accepted    1.22    1.69    1.70    1.58   1.51   0.42  -0.30
+```
+
+## Lage unter der Regel-Option: Restzeit und Meilensteine, wahr / Modelle
+```
+modell                                                                                                                         wahr  v3zdms  v3zsw0  v3zsi2  v3zsg  sw0sv  v3ztl
+gruppe                                                                                                        merkmal                                                           
+konzept / betrag_ab=11000                                                                                     rest            22.95   22.58   23.00   23.48  23.76  22.67  22.77
+                                                                                                              t:A_Cancelled   24.99   23.21   22.68   23.09  21.94  20.36  22.38
+                                                                                                              t:A_Pending     17.67   21.16   22.00   22.24  23.21  22.82  21.43
+                                                                                                              t:A_Validating   8.42   13.78   13.78   13.79  13.14  11.02  12.98
+                                                                                                              t:O_Accepted    17.67   21.14   21.98   22.24  23.21  22.97  21.43
+konzept / betrag_unter=11000                                                                                  rest            19.35   22.39   23.05   23.17  22.60  21.69  22.64
+                                                                                                              t:A_Cancelled   27.76   23.84   23.16   23.72  23.39  19.73  23.77
+                                                                                                              t:A_Pending     16.03   20.91   21.77   21.68  21.18  21.60  20.89
+                                                                                                              t:A_Validating  10.51   14.04   14.16   14.01  14.10  11.42  13.37
+                                                                                                              t:O_Accepted    16.03   20.88   21.75   21.68  21.14  21.64  20.87
+leads / betrag_unter=11000                                                                                    rest            23.36   23.49   24.16   24.08  23.78  22.81  23.65
+                                                                                                              t:A_Cancelled   31.06   28.46   27.33   28.04  27.85  24.35  26.03
+                                                                                                              t:A_Pending     19.19   21.09   21.85   21.67  21.35  21.67  21.90
+                                                                                                              t:A_Validating  13.58   14.81   14.91   15.02  15.00  14.19  14.54
+                                                                                                              t:O_Accepted    19.19   21.07   21.84   21.66  21.33  21.65  21.86
+leads / keine                                                                                                 rest            22.10   23.10   23.74   24.06  22.68  22.78  23.25
+                                                                                                              t:A_Cancelled   30.89   26.63   26.17   27.05  26.32  23.59  26.19
+                                                                                                              t:A_Pending     19.66   21.30   22.10   22.33  21.13  21.80  21.66
+                                                                                                              t:A_Validating  13.94   14.60   14.66   14.79  14.17  13.96  13.83
+                                                                                                              t:O_Accepted    19.67   21.31   22.09   22.32  21.12  21.83  21.64
+nach V. / keine                                                                                               rest            19.47   20.03   20.31   20.44  20.67  20.58  20.44
+                                                                                                              t:A_Cancelled   28.68   23.35   22.80   23.16  22.08  22.26  22.43
+                                                                                                              t:A_Pending     16.32   18.28   18.62   18.54  19.06  19.47  18.79
+                                                                                                              t:A_Validating  10.88   11.94   11.95   11.83  11.90  11.62  11.96
+                                                                                                              t:O_Accepted    16.32   18.25   18.61   18.54  19.03  19.48  18.78
+nach V. / ziel_in=['Car', 'Existing loan takeover']                                                           rest            23.66   21.95   23.03   22.81  22.86  23.45  22.82
+                                                                                                              t:A_Cancelled   31.79   24.41   24.30   24.41  23.72  25.38  25.01
+                                                                                                              t:A_Pending     20.64   20.41   21.58   21.18  21.33  22.00  21.14
+                                                                                                              t:A_Validating  14.59   13.79   14.22   13.55  13.68  14.27  14.16
+                                                                                                              t:O_Accepted    20.64   20.38   21.57   21.15  21.29  21.91  21.13
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True                                              rest            20.45   19.68   20.31   20.45  19.97  19.56  20.59
+                                                                                                              t:A_Cancelled   28.73   22.23   21.88   22.49  22.12  19.55  21.59
+                                                                                                              t:A_Pending     16.90   18.00   18.73   18.72  18.29  18.67  19.37
+                                                                                                              t:A_Validating  11.11   11.70   11.81   11.50  11.28  10.54  11.69
+                                                                                                              t:O_Accepted    16.90   17.98   18.71   18.69  18.27  18.64  19.38
+nachlegen 1. Besuch / dauer_ab_tage=0.84, nur_erster_besuch=True | dauer_ab_tage=1.71, nur_erster_besuch=True rest            21.21   20.32   20.85   21.26  20.55  19.39  21.41
+                                                                                                              t:A_Cancelled   28.85   25.02   24.30   25.20  24.38  19.99  25.40
+                                                                                                              t:A_Pending     17.38   18.09   18.66   18.80  18.38  18.28  19.52
+                                                                                                              t:A_Validating  11.12   11.65   11.68   11.60  11.40  10.01  11.61
+                                                                                                              t:O_Accepted    17.40   18.10   18.67   18.79  18.39  18.33  19.52
+nachlegen 1. Besuch / dauer_unter_tage=0.84, nur_erster_besuch=True                                           rest            20.57   19.48   20.10   20.35  19.86  19.58  20.28
+                                                                                                              t:A_Cancelled   27.81   21.02   20.71   21.34  20.86  19.01  20.67
+                                                                                                              t:A_Pending     16.09   18.00   18.61   18.71  18.31  18.96  19.12
+                                                                                                              t:A_Validating  10.16   11.36   11.34   11.41  11.17  10.72  10.99
+                                                                                                              t:O_Accepted    16.09   17.97   18.59   18.68  18.28  18.97  19.10
+nachlegen ab 2. Besuch / keine                                                                                rest            20.00   19.38   20.01   20.39  19.85  18.33  20.31
+                                                                                                              t:A_Cancelled   27.77   23.17   22.68   23.20  23.02  19.40  23.70
+                                                                                                              t:A_Pending     17.05   17.38   18.07   18.29  17.82  17.33  18.46
+                                                                                                              t:A_Validating  10.86   10.67   10.70   10.77  10.57   9.11  10.76
+                                                                                                              t:O_Accepted    17.05   17.37   18.08   18.28  17.80  17.32  18.45
+```
+

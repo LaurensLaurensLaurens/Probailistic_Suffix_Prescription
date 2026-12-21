@@ -38,6 +38,13 @@ Mitarbeiter, Zuteilung, Ankünfte, Fallattribute. Dazu kommt eine Effektschicht 
 - effect_log: je ausgeführter Option Fall, Punkt, Option, Tage, Ablauf-Zuschläge, Abweichung (gezogen / angewandt) – damit ist der
   eingebaute Effekt je Fall bekannt.
 
+v4: mehr kontextabhängige Prozessentscheidungen (effekte_v4.yaml, eigenes Laufprofil in
+prescriptive/data/catalog_effekte_v4.yaml). kontextzeit: entscheidung wertet die bisherige Dauer VOR der Wahl aus;
+ohne diese Angabe bleibt die bisherige Auswertung beim Options-Event erhalten. ziel_nicht_in / typ_nicht_in bilden
+Gegengruppen. Zusammengelegte Punkte (z. B. channel+angebot_nachlegen) erben die Regeln ihrer Teilpunkte;
+identische Regeln für eine gemeinsame Option zählen dabei einmal. Ein ausdrücklich konfigurierter zusammengesetzter
+Punkt hat Vorrang. Regel-Namen erscheinen zur Kontrolle in effect_log.regeln.
+
 Einschalten nur im eigenen Prozess (aktivieren): ersetzt dort simulation.case_engine_lifecycle_aware.build_engine durch eine Hülle, die
 jede neu gebaute Engine zur EffectEngine macht. Keine Datei des Simulators wird geändert; andere Prozesse (z. B. laufende Online-Tests)
 sehen davon nichts. Die letzte gebaute Engine steht in LETZTE_ENGINE (für effect_log nach Simulator.run).
@@ -56,7 +63,8 @@ from simulation.case_engine_lifecycle_aware import EVENT, OPENING, CaseEngine, t
 DAY = 86400.0
 HERE = Path(__file__).resolve().parent
 STANDARD = HERE/"effekte_v1.yaml"
-BEDINGUNGEN = ("betrag_ab", "betrag_unter", "ziel_in", "typ_in", "dauer_ab_tage", "dauer_unter_tage", "nur_erster_besuch")
+BEDINGUNGEN = ("betrag_ab", "betrag_unter", "ziel_in", "ziel_nicht_in", "typ_in", "typ_nicht_in",
+               "dauer_ab_tage", "dauer_unter_tage", "nur_erster_besuch")
 MIN_SPALT = 60.0  # Sekunden, kürzester Wartespalt nach einer Beschleunigung
 ARTEN = ("auslassen", "doppeln", "vertauschen")
 SCHLIESSEND = ("complete", "ate_abort", "withdraw")
@@ -68,14 +76,16 @@ def laden(pfad=None) -> Dict:
     """Effekt-Konfiguration (yaml) laden und prüfen."""
     pfad = Path(pfad) if pfad else STANDARD
     effekte = yaml.safe_load(pfad.read_text()) or {}
+    if effekte.get("kontextzeit", "option") not in ("option", "entscheidung"):
+        raise ValueError("Effekte: kontextzeit muss 'option' oder 'entscheidung' sein")
     for punkt, optionen in (effekte.get("punkte") or {}).items():
         for option, regeln in (optionen or {}).items():
             if "|" not in option:
                 raise ValueError(f"Effekte {punkt}: Option {option!r} ohne Lifecycle (Aktivität|lifecycle)")
             for regel in regeln or []:
-                unbekannt = set(regel) - set(BEDINGUNGEN) - {"tage", "ablauf", "anteil", "einmal", "schritte", "abweichung"}
+                unbekannt = set(regel) - set(BEDINGUNGEN) - {"name", "tage", "ablauf", "anteil", "einmal", "schritte", "abweichung"}
                 if unbekannt or not ({"tage", "ablauf", "anteil", "abweichung"} & set(regel)):
-                    raise ValueError(f"Effekte {punkt} / {option}: Regel {regel} (erlaubt {BEDINGUNGEN}, tage, ablauf, anteil, einmal, schritte, abweichung)")
+                    raise ValueError(f"Effekte {punkt} / {option}: Regel {regel} (erlaubt {BEDINGUNGEN}, name, tage, ablauf, anteil, einmal, schritte, abweichung)")
                 ab = regel.get("abweichung")
                 if ab is not None and (ab.get("art") not in ARTEN or "aktivitaet" not in ab or not 0 <= float(ab.get("anteil", 1.0)) <= 1):
                     raise ValueError(f"Effekte {punkt} / {option}: abweichung {ab} (art aus {ARTEN}, aktivitaet, anteil 0–1)")
@@ -96,7 +106,11 @@ def trifft_zu(regel: Dict, attribute: Dict, dauer_tage: float, besuch: int = 1) 
         return False
     if "ziel_in" in regel and attribute.get("case:LoanGoal") not in regel["ziel_in"]:
         return False
+    if "ziel_nicht_in" in regel and attribute.get("case:LoanGoal") in regel["ziel_nicht_in"]:
+        return False
     if "typ_in" in regel and attribute.get("case:ApplicationType") not in regel["typ_in"]:
+        return False
+    if "typ_nicht_in" in regel and attribute.get("case:ApplicationType") in regel["typ_nicht_in"]:
         return False
     if "dauer_ab_tage" in regel and not dauer_tage >= float(regel["dauer_ab_tage"]):
         return False
@@ -107,22 +121,35 @@ def trifft_zu(regel: Dict, attribute: Dict, dauer_tage: float, besuch: int = 1) 
     return True
 
 
+def regeln_fuer(effekte: Dict, punkt: str, option: str) -> List[Dict]:
+    """Regeln einer Option, auch für im Katalog zusammengelegte Wahlpunkte (gemeinsame Regeln nur einmal)."""
+    punkte = effekte.get("punkte") or {}
+    if punkt in punkte:
+        return (punkte[punkt] or {}).get(option) or []
+    regeln = []
+    for teil in dict.fromkeys(punkt.split("+")):
+        for regel in (punkte.get(teil) or {}).get(option) or []:
+            if regel not in regeln:
+                regeln.append(regel)
+    return regeln
+
+
 def delay_days(effekte: Dict, punkt: str, option: str, attribute: Dict, dauer_tage: float, besuch: int = 1) -> float:
     """Künstlicher Effekt (Tage, > 0 Verzögerung, < 0 Beschleunigung), wenn an punkt die Option option (Aktivität|lifecycle) ausgeführt
     wird: Summe der zutreffenden Regeln."""
-    regeln = ((effekte.get("punkte") or {}).get(punkt) or {}).get(option) or []
+    regeln = regeln_fuer(effekte, punkt, option)
     return float(sum(float(regel.get("tage", 0.0)) for regel in regeln if trifft_zu(regel, attribute, dauer_tage, besuch)))
 
 
 def ablauf_regeln(effekte: Dict, punkt: str, option: str, attribute: Dict, dauer_tage: float, besuch: int = 1) -> List[Dict]:
     """Die zutreffenden Regeln mit Ablauf-Effekt (ablauf, schritte) für diese Option an diesem Punkt."""
-    regeln = ((effekte.get("punkte") or {}).get(punkt) or {}).get(option) or []
+    regeln = regeln_fuer(effekte, punkt, option)
     return [regel for regel in regeln if (regel.get("ablauf") or regel.get("anteil")) and trifft_zu(regel, attribute, dauer_tage, besuch)]
 
 
 def abweichung_regeln(effekte: Dict, punkt: str, option: str, attribute: Dict, dauer_tage: float, besuch: int = 1) -> List[Dict]:
     """Die zutreffenden Regeln mit Protokoll-Abweichung für diese Option an diesem Punkt."""
-    regeln = ((effekte.get("punkte") or {}).get(punkt) or {}).get(option) or []
+    regeln = regeln_fuer(effekte, punkt, option)
     return [regel for regel in regeln if regel.get("abweichung") and trifft_zu(regel, attribute, dauer_tage, besuch)]
 
 
@@ -192,7 +219,8 @@ class EffectEngine(CaseEngine):
             punkt = eintrag[0]
             option = "|".join(self._tokens[token])
             beginn = to_seconds(case.prefix[0]["time:timestamp"]) if case.prefix else time
-            dauer = (time - beginn) / DAY
+            kontext_time = case.last_time if self.effekte.get("kontextzeit") == "entscheidung" else time
+            dauer = (kontext_time - beginn) / DAY
             besuche = getattr(case, "effekt_besuche", None)
             if besuche is None:
                 besuche = case.effekt_besuche = {}
@@ -206,6 +234,9 @@ class EffectEngine(CaseEngine):
                     "time": time, "angewandt_tage": 0.0, "rest_tage": tage, "umgelenkt": 0,
                     "ablauf": "; ".join([f"{k} {v:+g}" for regel in ablauf for k, v in (regel.get("ablauf") or {}).items()]
                                         + [f"{k} Anteil {v:+g}" for regel in ablauf for k, v in (regel.get("anteil") or {}).items()])}
+            satz["kontext_time"] = kontext_time
+            satz["regeln"] = [regel["name"] for regel in regeln_fuer(self.effekte, punkt.name, option)
+                              if regel.get("name") and trifft_zu(regel, case.attributes, dauer, besuch)]
             satz["abweichung"], satz["abweichung_angewandt"] = "", 0
             for regel in abweichungen:
                 ab = regel["abweichung"]

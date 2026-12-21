@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laurens-1 · Unsicherheitspolicy</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:1080px;margin:40px auto;padding:0 24px;color:#192637;background:#fafbfc}
+h1,h2{line-height:1.25}h2{margin-top:2em}table{border-collapse:collapse;width:100%;background:white}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #dfe5ec;vertical-align:top}th{background:#eaf0f7}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eaf0f7;padding:18px;border-radius:8px;font-size:13px}
+code{font-size:.9em}a{color:#145ac4}.status{border-left:4px solid #3777cb;padding:10px 18px;background:#edf4ff}
+</style>
+<h1>Laurens-1: Policy mit Conformance, Restlaufzeit und Unsicherheit</h1>
+<p class="status">Implementiert als neue Policy-Variante mit eingefrorenen Modellgewichten. Kalibrierung und getrennte Validierung gehören zur Lauffolge.
+Der erste vollständige Lauf mit dem 30. Perzentil ist abgeschlossen: <a href="results/online_200_20261205_2053/auswertung.html">Historische Ergebnisse</a>.
+Am 6. Dezember 2026 wurde ein Vergleich mit dem 80. Perzentil auf denselben 200 Fällen gestartet: <a href="results/online_200_q80_20261206_0003/auswertung.html">Aktueller Stand</a>.
+Die technischen Tests allein belegen noch keinen Nutzen oder eine kalibrierte Unsicherheitszerlegung.</p>
+<p class="status"><b>Seit 2026-12-07 (18:50) zählt nur noch Zufall, nicht mehr die Bank</b> (<code>--baseline random</code>, Standard in pipeline.py). Vergleichsarm in der Entscheidung ist die gleichgewichtete Mischung der Optionssuffixe. Ohne Eingriff wählt der Zufall gleichverteilt unter den zulässigen Optionen, gebunden an Simulatorseed, Fall, Punkt und Besuch. Kalibrierung und Validierung laufen mit dieser Zufallsfortsetzung, und der Online-Lauf wird gegen einen reinen Zufallsarm gepaart. Die Bank-Beschreibung unten gilt für die Läufe bis 2026-12-07. Erster Lauf: <a href="results/online_200_ep20_q80_zufall_20261207_1850/auswertung.html">Epoche 20, Zufall</a> (am 2026-12-07 in der Kalibrierung abgebrochen, kein Ergebnis).</p>
+<p>Modell: v5-RCT60k, Epoche 12, gemeinsamer Event-/Zeitdecoder. An jedem zulässigen Prozesspunkt wird jede verfügbare Aktion im ersten Decoderschritt erzwungen.
+Die normale Bankentscheidung bildet die Baseline. An einem zusammengelegten Punkt gibt es drei statt zwei Aktionen; die Implementierung unterstützt beide Fälle.</p>
+
+<h2>Sampling und Baseline</h2>
+<p>Je Aktion werden K = 10 Maskensätze mit jeweils J = 30 stochastischen Suffixen gezogen. Ein Maskensatz besteht seit 2026-12-07 aus einer Encoder-Maske und einer vorab
+festgelegten Decoder-Maske je Suffix-Position (Maskenwechsel je Event wie im Paper); alle J Suffixe und alle Varianten des Satzes
+nutzen an Position t dieselbe Maske (Sampler-Option decoder_masks='per_position'; Läufe bis 2026-12-07: eine Decoder-Maske für alle
+Positionen, 'per_suffix'). Eventlabels werden aus verrauschten Logits gesampelt; die Zeiten stammen aus dem vorhandenen stochastischen Zeitkopf
+einschließlich der vorhandenen Rücktransformation und Begrenzung auf nichtnegative Abstände. Alle Aktionen verwenden gemeinsame Zufallszahlen mit denselben globalen Zeilenindizes.</p>
+<p>Die Bankwahrscheinlichkeiten kommen aus dem aktuellen Simulatorzustand, einschließlich Wahrscheinlichkeitsschwelle und zulässiger Aktionen.
+Pro (k,j) wird eine Bankaktion ausgewählt und ihr bereits berechneter Suffix übernommen. Das ergibt 300 gültige Bank-Mischungsszenarien ohne zusätzliche Netzaufrufe.
+Ein q90 der Mischung wird aus diesen Szenarien berechnet, niemals aus einem Mittel der Aktionsquantile.</p>
+<p>Alle Suffixe müssen EOS erreichen. Bei Überschreiten von 512 Schritten wird die Entscheidung als Samplingfehler protokolliert und der Bank überlassen.
+Die maximale Länge ist Bestandteil des Kalibrierungsfingerabdrucks. Die spätere Fortsetzung folgt der gelernten RCT-Verteilung;
+der Prädiktor simuliert dabei keine zukünftigen Aufrufe der neuen Policy oder der Bankregel.</p>
+
+<h2>Zielgrößen und Einheiten</h2>
+<table><tr><th>Wert</th><th>Definition</th><th>Interpretation</th></tr>
+<tr><td>C[k,j]</td><td>Optimales Alignment von Präfix + vollständigem Suffix gegen BPIC17_ToBe_angepasst.bpmn; null Abweichungen → 1, sonst 0.</td><td>Projektion wie in der bestehenden Conformance-Policy: A_/O_ complete und W_ start. Keine vollständige Prüfung aller Lifecycle-Regeln.</td></tr>
+<tr><td>T[k,j]</td><td>Summe der gezogenen nichtnegativen Eventabstände / 86400.</td><td>Restlaufzeit in Tagen ab Entscheidung, einschließlich des ersten Optionsereignisses.</td></tr>
+<tr><td>Aleatorisch C</td><td>Mittelwert H(p_k)</td><td>Bit; Streuung des binären Conformance-Outcomes innerhalb der Masken.</td></tr>
+<tr><td>Epistemisch C</td><td>max(H(Mittelwert p_k) − Mittelwert H(p_k), 0)</td><td>Bit; Plug-in-Schätzung mit endlichem J, enthält binomiales Monte-Carlo-Rauschen.</td></tr>
+<tr><td>Aleatorisch T</td><td>Mittelwert der Stichprobenvarianzen innerhalb der Masken, ddof=1.</td><td>Tage².</td></tr>
+<tr><td>Epistemisch T</td><td>max(Varianz der Maskenmittelwerte − Aleatorisch T / J, 0), ddof=1.</td><td>Tage². Negative Rohschätzungen und das Abschneiden auf null bleiben im Audit sichtbar.</td></tr>
+<tr><td>Numerischer Kontrastfehler</td><td>Mittelwertkontrast: SD der gepaarten Maskenmittel / √K. q90-Kontrast: gepaarter Bootstrap ganzer Maskengruppen.</td><td>Tage; Monte-Carlo-Präzision, keine Garantie über die wahre Wirkung einer Intervention.</td></tr></table>
+
+<h2>Auswahlregeln</h2>
+<ol>
+<li>Aktionen ausschließen, deren epistemische C- oder T-Unsicherheit über dem kalibrierten 90%-Quantil für Punkt und Aktion liegt.</li>
+<li>Aktionen unter dem 80%-Quantil von P(konform) ausschließen. Diese Referenz wird pro Punkt über alle Varianten einschließlich Bank gepoolt. Am 6. Dezember 2026 wurde die Schwelle von 30 auf 80 angehoben; der abgeschlossene erste Lauf verwendet weiterhin die historische 30%-Einstellung.</li>
+<li>Ohne Kandidaten: Bank. Sonst q90 für alle Kandidaten und die Bank verwenden, falls wenigstens ein verbleibender Kandidat über dem 90%-Quantil seiner aleatorischen Zeitunsicherheit liegt; andernfalls überall den Mittelwert.</li>
+<li>Beste Aktion nur wählen, wenn ihr geschätzter Zeitvorteil gegenüber der Bank strikt größer als δ ist. Die Bank wird nicht gefiltert.</li>
+</ol>
+<p>Gleichstände an den Quantilschwellen werden behalten. Bei diskreten Verteilungen, besonders vielen epistemischen Nullen, könnte eine rechtsseitige empirische CDF
+sonst selbst die niedrigsten Unsicherheitswerte ablehnen. Anzeigen verwenden Midranks; Entscheidungen verwenden die Rohwertschwellen.</p>
+<p>Der erste tatsächliche Besuch von <code>angebot_nachlegen</code> bleibt wie bei Laurens-1 maßgeblich; die Zählung verwendet Policyaufrufe und keine synthetischen Logmarker.
+Mitarbeiterentscheidungen werden nicht verändert. Fehlende Referenzen und unvollständiges Sampling führen zu protokollierter Bankentscheidung.</p>
+
+<h2>Fachliche Grenzen und sinnvolle Optionen</h2>
+<table><tr><th>Punkt</th><th>Folge / Umsetzung</th></tr>
+<tr><td>Auch das 80%-Conformance-Quantil ist relativ.</td><td>Es ist keine feste Mindestwahrscheinlichkeit von 80 % und schützt nicht vor schlechterer Conformance als bei der Bank. Optional: <code>min_p_conform</code> als absolute Untergrenze und <code>max_p_conform_drop=0</code> als Verbot einer geschätzten Verschlechterung gegenüber der Bank. Beides ist standardmäßig deaktiviert und keine statistische Garantie.</td></tr>
+<tr><td>Bereits verletztes Präfix.</td><td>Ist vollständige Conformance nicht mehr erreichbar, können alle C-Werte null sein. Dann ist auch die C-Entropie null; geringe Unsicherheit bedeutet hier nicht gute Conformance. Ein Null-Quantil wird im Audit markiert.</td></tr>
+<tr><td>K=10, J=30.</td><td>Für den Start brauchbar, aber nur zehn Modellrealisierungen und eine grobe Schätzung hoher Quantile. Gleiche K/J in Kalibrierung und Anwendung beheben den Schätzbias nicht. Sensitivität auf mehr Masken/innere Ziehungen separat prüfen und danach neu kalibrieren.</td></tr>
+<tr><td>Quellenzuordnung.</td><td>Gezogene Zeiten fließen in spätere Eventvorhersagen ein. Deshalb stammt auch Conformance-Unsicherheit aus dem gemeinsamen Suffix-Sampling; eine saubere Zuordnung ausschließlich zum Eventkopf ist hier nicht möglich.</td></tr>
+<tr><td>δ ist keine Konfidenzgrenze.</td><td>δ ist eine fachlich festzulegende Verbesserung in Tagen. Optional zusätzlich <code>contrast_mc_se_multiplier &gt; 0</code>; auch das korrigiert weder Modellbias noch die Auswahl des besten unter mehreren Kandidaten.</td></tr>
+<tr><td>Fixierter Decoder verändert das Sampling.</td><td>Technisch ohne Retraining nutzbar. Es ist eine Abweichung vom ursprünglichen MC-SA mit NaiveDropout im Decoderschritt; die neue Verteilung muss separat validiert werden. <a href="https://arxiv.org/html/2505.21339v2">Originalpaper, Algorithmus 1</a>.</td></tr>
+<tr><td>Beobachtbare Outcomes.</td><td>Reale Fehler/Intervallabdeckung nur für tatsächlich beobachtete Aktionen oder echte Bankfortsetzungen prüfen. Für nicht realisierte Alternativen gibt es keine beobachteten Zielwerte. Künstlich abgeschnittene Fälle werden bei der Outcome-Verknüpfung ausdrücklich abgelehnt.</td></tr>
+<tr><td>Datentrennung.</td><td>Neue Simulatorseeds und getrennte Fälle für Kalibrierung, Policy-Validierung und finalen Vergleich verwenden. Bereits zur Modellauswahl ausgewertete Testfälle sind kein unberührter Abschlusstest. Namensräume verhindern ID-Kollisionen; sie beweisen keine statistische Unabhängigkeit.</td></tr>
+</table>
+
+<h2>Gemeinsame Verbesserung von Conformance und Durchlaufzeit</h2>
+<p>Der Modus <code>--objective joint</code> prüft nach den bisherigen epistemischen und relativen Conformance-Filtern
+alle verbleibenden Aktionen gegen die normale Bankentscheidung. Gefordert werden mindestens zwei Prozentpunkte
+Conformance-Gewinn und 0,5 Tage Zeitersparnis, jeweils nach Abzug einer gepaarten Maskengruppen-Monte-Carlo-SE.
+Die Differenzen werden zuerst je festem Maskensatz gemittelt; die zehn Maskensätze sind die Einheiten der SE-Berechnung.</p>
+<p>Unter den zulässigen Aktionen gewinnt die geringste mittlere Restzeit. Bei höchstens 0,05 Tagen Unterschied gewinnt
+die höhere Conformance. Ohne zulässige Aktion entscheidet die Bank. q90 wird weiterhin berichtet; das Auswahlmaß bleibt
+im Modus <code>joint</code> der Mittelwert. Die MC-Marge sichert die numerische Schätzung unter dem Modell ab.
+Reale Policyeffekte werden im Simulatorvergleich gemessen.</p>
+<p><a href="results/online_joint_5x200_ep12_20261206/auswertung.html">Vergleich mit fünf Seeds × 200 Fällen</a>:
+eingefrorene Laurens-1-Epoche 12, K=10/J=30; bis zu zwei Online-Läufe parallel, je sieben Sampling-Prozesse.
+Kalibrierung und Sampling sind unverändert. Der Modus <code>time</code> erhält die bisherige Auswahl zur Reproduzierbarkeit.</p>
+<pre>DecisionConfig.joint()  # Mindestgewinne, MC-Marge und Zeitgleichstand wie oben
+# CLI: --objective joint --delta-days 0.5 --min-conformance-gain 0.02 \
+#      --contrast-mc-se-multiplier 1 --max-p-conform-drop 0 --time-tie-days 0.05</pre>
+
+<h2>Dateien und Verwendung</h2>
+<table><tr><th>Datei</th><th>Aufgabe</th></tr>
+<tr><td><a href="policy.py">policy.py</a></td><td>Simulator-Policy, Bank-Kalibrierungskollektor, Audit und Rohziehungen.</td></tr>
+<tr><td><a href="sampler.py">sampler.py</a> / <a href="baseline.py">baseline.py</a></td><td>Paralleles bedingtes Sampling und normale Bankverteilung.</td></tr>
+<tr><td><a href="statistics.py">statistics.py</a> / <a href="decision.py">decision.py</a></td><td>Zerlegung, Kontrastfehler und Auswahl.</td></tr>
+<tr><td><a href="contrast.py">contrast.py</a> / <a href="joint_run.py">joint_run.py</a></td><td>Gepaarte Vorteile beider Ziele und Evaluation über mehrere Simulatorseeds.</td></tr>
+<tr><td><a href="calibration.py">calibration.py</a> / <a href="validation.py">validation.py</a></td><td>Falltrennung, Referenzen, Coverage, Brier-Score und Rejection-Kurven.</td></tr>
+<tr><td><a href="run.py">run.py</a> / <a href="__main__.py">__main__.py</a></td><td>Aufrufbare Simulation und Offline-Werkzeuge.</td></tr>
+<tr><td><a href="example_config.json">example_config.json</a></td><td>Beispielkonfiguration, keine bereits kalibrierten Grenzwerte.</td></tr></table>
+<p>Aufrufe vom Repositoryverzeichnis aus. Die folgenden Fallzahlen und Seeds sind Beispiele; vor einer echten Kalibrierung müssen sie gegen die bisherigen Datensätze geprüft werden.</p>
+<pre>process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy.run \
+  --mode collect --n-cases 1000 --seed 2026120519 \
+  --namespace v5_bank_seed2026120519 --out uncertainty_calibration
+
+# training_cases.json und final_test_cases.json enthalten die tatsächlichen
+# global eindeutigen Fallkennungen der jeweiligen Datensätze.
+process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy split \
+  --heldout-cases uncertainty_calibration/cases.json \
+  --training-cases training_cases.json --test-cases final_test_cases.json --out roles.json
+
+process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy fit \
+  --collected uncertainty_calibration/collected.json --split roles.json --out reference.json
+
+process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy observed \
+  --collected uncertainty_calibration/collected.json --events uncertainty_calibration/events.pkl \
+  --split roles.json --target observed_action --out observed_validation.json
+
+process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy validate \
+  --predictions observed_validation.json --reference reference.json --split roles.json --out validation.json
+
+# Für die Bank-Prognosen 'observed' zusätzlich mit --target bank ausführen.
+# Erst nach fachlicher Festlegung von Delta und Prüfung der Validierung:
+process-simulation-engine/.venv/bin/python -m prescriptive.policies.uncertainty_policy.run \
+  --mode online --n-cases 200 --seed 2026120520 --namespace v5_policy_seed2026120520 \
+  --reference reference.json --delta-days 0 --out uncertainty_online
+</pre>
+<p>Die Referenz prüft Modellgewichte, Metadaten, K/J, Katalog, Samplingcode, EOS-Limit und Prozessmodell. Die Laufhülle ergänzt den Fingerabdruck der künstlichen Effekte.
+Eine Änderung dieser Bestandteile erfordert eine neue passende Kalibrierung. Die automatische Validierung liefert deskriptive Größen;
+eine sinkende Rejection-Kurve muss anhand der tatsächlichen Ergebnisse geprüft werden und ist kein eingebautes Erfolgskriterium.</p>
+</html>

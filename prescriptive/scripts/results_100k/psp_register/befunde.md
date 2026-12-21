@@ -5,8 +5,23 @@ Schlussfolgerungen und offene Fragen, jeweils mit Datum. Bei jedem neuen Ergebni
 Eintrag ergänzen. Feste Regeln für PSP-Änderungen: Loss Attenuation, Dropout-Maske und im Decoder gezogene Suffixe mit
 Event und Zeit je Schritt bleiben; Bewertung über einen Restzeitkopf ist verboten.
 
+## Ziel des Nutzers (2026-11-26 13:00) – ein Modell für alle Ziele
+
+„Ein Modell, das nicht für jedes Ziel neu kalibriert werden muss: die richtigen Events an den richtigen Positionen zu den richtigen
+Zeitpunkten aufgrund der Effekte aus dem Prefix, und es muss zwischen Optionen unterscheiden können. Der Outcome (Conformance,
+Durchlaufzeit, …) ist Sache der Policy.“ Folgen für die Bewertung: zuerst zielfreie Maßstäbe (Verteilung der Suffixe je Option und
+Optionswirkung auf Events / Reihenfolge / Zeiten gegen die Simulator-Wahrheit, Gültigkeit), dann mehrere Ziele mit DEMSELBEN Modell.
+Zielspezifische Teile (Kalibrierung je (Punkt, Option) auf die Restzeit wie bei tlsvk) gehören nicht zum Ziel; Gewinne, die daher
+kommen, sind entsprechend zu kennzeichnen.
+
 ## Aktueller Stand: beste Konfiguration
 
+- **Ergänzung 2026-11-25 22:35 (Konformität):** PSP mit Rückwärtsinduktion (konformanz_rw) 74,7 % / 0,520 Abweichungen, Wahlen zu 81 %
+  wie die optimale Kombi (sw0 73 %, Forest 84 %); gegen sw0 −1,2 ± 1,1 pp n.s. → sw0 bleibt beim Konform-Anteil vorn, rw hat die
+  wenigsten Abweichungen. Hebel b (konformanz_hb) 74,3 %, schlechter als sw0 (−1,5 ± 0,7).
+- **Stand 2026-11-24 21:50 (Konformität, Simulator mit Effekten v3, Aufbau F, 12 × 200): bestes PSP ist konformanz_sw0 (8 Option-Netze,
+  Statik-Abbildung im Decoder nur über den Event-Verlust trainiert): 75,9 % konform, 0,522 Abweichungen; gegen Regel +3,9 ± 0,8 pp,
+  gegen ol300 +3,1 ± 1,1; gleichauf mit dem Forest mit Rückwärtsinduktion (76,4 %, Abstand 0,5 ± 0,8 n.s.).** (Eintrag 21:50)
 - **Stand 2026-11-20 01:45 (Aufbau F, korrigierter Simulator, 12 × 200): bestes PSP online ist der T-Learner mit Suffix-Verlust
   + Kalibrierung je (Punkt, Option) und Zufallszahlen je Ereignis (tlsvk_fest300): +2,61 ± 0,47 gegen die Bank, Regel +2,63
   (Abstand 0,02 ± 0,29) – gleichauf mit der Regel.** Abweichungen 0 / 6 / 1 / 1 %. Vorher tlsv +2,23, tlcrn +2,29, (c) 300 +1,97
@@ -69,6 +84,18 @@ gleich groß); Zustände an Konzept/Nachlegen/Leads von echten unterscheidbar (A
 simulierten Fälle haben eine echte Variante; Wartezeit auf den Start 70 % zu kurz; Mitarbeitereffekte nicht nachgebildet. Folge:
 absolute Online-Gewinne sind kleiner als in der Wirklichkeit, die Rangfolge der Verfahren bleibt fair, Mitarbeiterpunkte sind
 online nicht aussagekräftig.
+
+## 2026-12-19: Screening nachgerechnet (AIPW + DR-Learner, echtes Log) – zwei Schwächen der Punktdefinition
+
+- PDF zum Verfahren: `screening/Screening_DR-Learner.pdf`. Die sechs Control-Flow-Punkte neu gerechnet (evaluation.evaluate, 5 Folds,
+  Seed 0, Katalog catalog_screening_alle.yaml): identisch mit dem Lauf vom 06.11. (`screening_alle`).
+- **annehmen_bei_konzept: in 7.313 von 24.296 Fällen (30 %) gibt es keine Wahl** – W_Complete application läuft schon, es folgt zu 100 %
+  A_Accepted. Effekt (Mittel von Γ, Hilfsmodelle nicht neu angepasst): alle +5,37 [4,81; 5,92]; ohne diese Fälle +4,89 [4,11; 5,67]; nur
+  Propensity 0,05–0,95 +4,65 [3,94; 5,37].
+- **handle_leads: Option 0 (withdraw) bucht zu 99,5 % der Systemnutzer User_1**, Median 1,0 Minute nach schedule. Ob das eine Wahl der
+  Bank ist, ist offen. „Anteil System“ im Screening zählt nur Option 1 und zeigt es deshalb nicht.
+- DR-Learner: weicht in 12 / 23 / 38 / 31 % der Fälle von der festen Regel ab (konzept / nach V. / nachlegen / leads) und ist dort 5,0 / 2,9 /
+  1,4 / 1,9 Tage schlechter. Der gemessene Effekt hat in allen Fünfteln von τ̂ dasselbe Vorzeichen wie der mittlere Effekt.
 
 ## 2026-11-16: Ist die Optionsprüfung des Simulators (15.11.) sinnvoll? Prüfung am echten Log
 
@@ -236,6 +263,3699 @@ Vergleich ZZ-TF1 ep6 / final vom echten Log; Wahrheit = Simulator):
   den echten Testfällen haben einen dem RCT-Modell unbekannten Mitarbeiter (2.440 von 6.301 Testfällen betroffen) → kodiert als 0 (Padding).
   Event-Typ fehlt nur W_Personal Loan collection|resume (7 Events, kein Testfall). Die Offline-Maße des RCT-Modells sind daher leicht
   verzerrt; online im Simulator kommen nur bekannte Mitarbeiter vor.
+
+## 2026-11-26 10:10: Abschwächung der Aktivitäten kann strukturell nicht wirken – Mittel vom Log statt Log vom Mittel
+
+- Gefunden beim Schreiben des Notebooks `miscellaneous/AI knowledge/Loss_Attentuation/Approach.ipynb` (Codeanalyse, kein Training).
+- `losses.py` `loss_attenuation_cross_entropy` (T = 30) rechnet `1/T Σ_t CE(f + σ ε_t)`, also das **Mittel der Kreuzentropie** über
+  verrauschte Logits. Kendall & Gal (2017) nehmen `−log(1/T Σ_t softmax(f + σ ε_t)_c)`, also den **Log der gemittelten Wahrscheinlichkeit**.
+- Kreuzentropie ist konvex in den Logits → nach Jensen ist das Mittel über Rauschen nie kleiner als ohne Rauschen: σ kostet bei jedem
+  Token, auch bei falsch vorhergesagten → keine Abschwächung möglich, optimal ist σ an der unteren Klemme.
+- Monte Carlo (`ce_abschwaechung_20261126/pruefung.py` → `pruefung.txt`, 3 Klassen): falsch und sicher (Logits 3/0/0) Kendall 3,10 → 1,27
+  bei σ 0 → 8 (Abschwächung), Code-Form 3,10 → 7,96 (steigt); richtig und sicher steigt in beiden; unsicher und falsch Kendall 1,29 → 1,14,
+  Code-Form 1,29 → 7,05.
+- Erklärt die Messung vom 24.11. 11:55 (Logit-Varianz am unteren Anschlag, logvar −6 / σ 0,05, Gradient mit = ohne Rauschen) und die rohen
+  Werte −6,6 / −7,3 vom 17.11. (unter der Klemme: dort kein Gradient, der Ausgang driftet weiter). Für die Aktivitäten ist der Verlust
+  damit praktisch die normale Kreuzentropie, das Logit-Rauschen beim Ziehen (σ 0,05) vernachlässigbar. Gilt für alle bisherigen PSP-Läufe.
+- Die Zeit-Verluste (`loss_attenuation_mse`, Gauß-NLL mit s = log σ²) entsprechen Kendall & Gal und sind nicht betroffen.
+- Möglicher Hebel (zulässig nach der Regel vom 24.11.: Ausgestaltung offen, Abschaffen verboten; braucht OK): Kendall-Form
+  `−(logsumexp_t log_softmax(x̂_t)_c − log T)`. Erwartung offen: Dann lernt das Netz σ groß an schwer vorhersagbaren Schritten, die Ziehungen
+  werden dort flacher (mehr Streuung der Events); ob das Entscheidungen hilft, ist unklar.
+
+## 2026-11-29 11:10: Diagnose (Zusammenschau, keine neue Messung) – warum ein Netz die Optionswirkung nicht lernt und warum Aufteilen „hilft“
+
+Nutzerfrage: ein Netz für Konformität und Durchlaufzeit; warum muss das Netz an den Wahlpunkten aufgeteilt werden; warum lernt es nicht.
+- Kern: Die Information ist da (Gruppenmittel im v3-Log konzept < 11k +0,54, kein Confounding, 23.11. 23:00; der Forest lernt die Teilgruppen aus
+  dem 1-fach-Log, 24.11. 10:30), das Netz lernt sie aber nicht, weil der Verlust je Schritt sie kaum belohnt: Fokus-Schritte 3 % der Token,
+  möglicher Gewinn ≈ 1 % des Event-Verlusts (24.11. 11:55). Für den Forest ist derselbe Effekt ein großes Signal auf einer Zielgröße je Fall.
+- Drei Mechanismen: (1) Abkürzung unter TF 1: das echte vorige Event sagt das nächste fast allein voraus, Option / Betrag werden nicht gebraucht
+  und verblassen (Sonde AUC 0,93 → 0,51 bis Schritt 15, 23.11. 23:30; unter TF nie gelernt, 24.11. 01:40; auch die Simulator-Basis von Grund auf,
+  24.11. 08:50). (2) Gradientenkonkurrenz in geteilten Gewichten: der Zeitverlust bestimmt die Richtung der Statik-Gewichte und zieht gegen den
+  Übergang (Betragsspalte Zeit 1,38 gegen Fokus 0,19); sobald nur der Event-Verlust den Pfad trainiert, wird gelernt (sw0, 24.11. 14:30).
+  (3) Zeitverlust mit gelernter Varianz: σ schluckt Mittelwertverschiebungen langer Wartezeiten (Frist 30 Tage in den Daten, gezogen Median 11 d,
+  18.11.; Nachfassen bis Validierung 0,1–0,26 statt 1,92 d) → die Zeitseite trägt die Optionswirkung am wenigsten, daher trifft es die Durchlaufzeit
+  härter als die Konformität.
+- Aufteilen: Im einzelnen Netz ist die Option ein Token im Zustand und schrumpft (S-Learner-Verzerrung; plsv nachlegen 0,02 statt 2,11, 22.11.).
+  Netze je Option legen die Option in die Parameter → das Gruppenmittel je (Punkt, Option) ist ohne Gedächtnis gelernt; mit Suffix-Verlust zusätzlich
+  verdeckte Kalibrierung (26.11. 18:15). Preis: jedes Netz hat eigenen Zeitfehler (dlz_sw0: 1,4 d Versatz an nachlegen, 26.11. 08:40), der sich
+  beim Vergleich nicht aufhebt → dieselbe Hülle taugt für die Konformität (Events), nicht für die Durchlaufzeit (Summen der Zeiten).
+- Erwartung v3zsw0 (läuft): kann konzept auf der Event-Seite verbessern (Mechanismus 2), Durchlaufzeit nicht (Zeitseite unberührt), weiter Effekte weit
+  hinten nur teilweise (Mechanismus 1; sw0 W_Validate ≥ 11k 0,34 statt 0,71).
+- Vorschlag (braucht OK): Option (letztes Prefix-Event am Wahlpunkt) und Statik als Bedingung in jedem Schritt beider Decoder, je Decoder nur über
+  den eigenen Verlust trainiert (sw0-Prinzip, auch für die Option) – Gegenstück zum Aufteilen in einem Netz (TARNet-Idee, Shalit et al. 2017);
+  Unterschied zu decoder_context (11.11., ohne Gewinn): dort Encoder-Zustand statt Option und gemeinsamer GradNorm-Verlust. Checkpoints nach dem
+  Prüfstand statt nach der letzten Epoche wählen.
+
+## 2026-12-16: Personaleinsatz mit A_/O_-Aktionen außerhalb der W_-Sessions – fast umsonst gedeckt, PSP wieder etwas schlechter als der Durchschnitt
+
+- Wunsch des Nutzers: Für menschliche A_/O_-Aktionen außerhalb der W_-Sessions (35.921 im Log; Angebot annehmen 13.516, Antrag annehmen 10.985, Angebot erstellen und
+  senden 6.099, Ablehnen 1.969, Stornieren 2.016, Rücklauf erfassen 1.336) sollen Berechtigte anwesend sein; Zeitpunkte bleiben, keine Dauer, keine Kapazität.
+  `plan_staff_week.py`: weiche Bedingung je Art und Stunde (Strafe 100 je erwarteter Aktion), Nachspiel: sofort bedient, wenn ein berechtigter Eingeplanter im Block ist.
+  PSP-Aktionen aus 300 gezogenen Suffixen (gewichtet mit Personenanteil; die Läufe bis 15.12. hatten 100, nicht 300 Suffixe). Ergebnis `einsatzplan_aktionen/`.
+- Aktionen sofort bedient (rho 0,5 / 0,75 / 1,0): perfekt 98,7 / 98,7 / 98,7 %, üblich 97,9 / 98,6 / 98,4 %, PSP 96,1 / 97,7 / 98,0 %; Ist 99,9 %.
+  PSP − üblich −1,8 (−3,1 bis −0,5) / −0,9 (−1,6 bis −0,2) / −0,4 (n. s.) Punkte; echtes Wissen bringt höchstens +0,8 Punkte.
+- Schichtstunden: perfekt 832 / 557 / 437, üblich 821 / 547 / 424, PSP 844 / 565 / 443 (Kosten der Aktionen gegen Lauf ohne: +7 bis +26 h je Woche).
+  W_ innerhalb 1 h: PSP 98,0 / 95,5 / 67,6 %, üblich 98,9 / 96,8 / 75,1 %, perfekt 99,0 / 99,5 / 98,9 %.
+- Grund: Die für W_ ohnehin Anwesenden sind meist auch für die Aktionen berechtigt. PSP erwartet 753 statt 694 Aktionen je Woche (Stornieren 73 statt 39) und verteilt
+  sie auf 57 % der Art-Stunden (echt 20 %); je Art und Stunde liegen PSP und üblich beide 84 % daneben.
+- Fallstrick (behoben): O_Accepted > A_Pending stehen im Log in derselben Sekunde wie das ate_abort eines pausierten W_-Schritts. Zählt jedes W_-Event als
+  Sessiongrenze, findet das PSP fast keine Annahmen (0,1 statt 140 je Woche); nur echtes Öffnen/Schließen zählen.
+- Lücke zur Schranke jetzt bei allen Verfahren 4–10 % im Mittel → Stundenunterschiede um ±20 h liegen im Rauschen des Lösers.
+- Durchlaufzeit (17.12., nur Überschlag, nicht gemessen): Wartezeit je Aufgabe × 8,1 W_-Sessions je Fall + Aktionswartezeit × 1,1 Aktionen je Fall, unter der Annahme, dass jede Wartezeit den Fall um genau so viel verlängert. rho 0,5 / 0,75: alle Verfahren unter +0,1 d (Mittel 21,9 d); rho 1,0: perfekt +0,05 d, üblich +0,59 d, PSP +0,74 d (+3,4 %). Das Nachspiel schiebt Verzögerungen nicht an spätere Schritte weiter und lässt nichts früher als in echt beginnen → Planung kann die Durchlaufzeit hier nur verlängern, nie verkürzen.
+- Durchlaufzeit im Simulator (Endstand 19.12., geschlossene Schleife, 2 Seeds, `policies/multi-instance/simulate_staff_week.py`): ohne Planung 23,06 d / 3,97 h Warten je Fall; DLZ-Änderung rho 0,75 perfekt −0,15, üblich −0,21, PSP −0,34 d; rho 1,0 −0,13 / −0,02 / −0,15 d (Warten +2,5 bis +3,7 h). Kontrollen (alle echten Schichten 988 h/Woche; eine Stunde Störung) +0,06 / +0,02 d → der kleine Rückgang ist ein Effekt der ausgedünnten Besetzung bei jedem Verfahren, kein Zufall (Korrektur zum 17.12.). Ursache: Warten auf Mitarbeiter +0,02 bis +0,13 d, aber Liegezeit ohne offene Session −0,34 bis −0,47 d (vor allem bis A_Cancelled); sieht das Verlaufsmodell eine vom Plan unabhängige Ersatzperson, verschwindet der Rückgang (−0,05 / −0,03 / +0,09 d, n.s.) → gelernter Personeneffekt des Simulators, nicht die Planung (`decompose_staff_sim.py`). Stunden 541–563 (0,75) bzw. 417–437 (1,0) statt 988. PSP − üblich: DLZ −0,13 d (−0,24 bis −0,02), aber auch −0,11 d gegen perfekt, also keine Folge besserer Vorhersage; +21 h/Woche. Details `policies/multi-instance/results/bericht.md`.
+
+## 2026-12-16: Echte Wartezeiten im Log (schedule → start der W_-Schritte) – nur bei Complete application und Handle leads sichtbar
+
+- Complete application: 51 % innerhalb 1 h begonnen, Median 0,23 h, Mittel 14,9 h, P90 44 h (29.669 Paare). Handle leads: 49 %, Median 1,05 h, P90 16,9 h.
+- Validate, Call incomplete, Call after offers, Shortened completion: schedule und start fast gleichzeitig (100 % innerhalb 1 h) – der Log zeigt nicht, wann die Arbeit
+  wirklich bereitlag. Alle 127.210 Paare: 87 % innerhalb 1 h, Mittel 3,7 h.
+- Folge für `plan_staff_week.py`: Das Nachspiel nimmt den echten Start als frühesten Beginn; „Ist 99,9 % innerhalb 1 h“ gilt also per Bau. Alle Wartezeiten dort
+  sind zusätzliche Wartezeiten gegenüber dem echten Ablauf, keine Gesamtwartezeiten.
+
+## 2026-12-15: Personaleinsatz der nächsten Woche aus dem PSP – nicht besser als der Durchschnitt der 4 Vorwochen (echtes Log)
+
+- `policies/multi-instance/plan_staff_week.py` (Vorgabe des Nutzers): Kalender-PSP ep1 sagt Arbeit je W_-Schritt und Stunde voraus (gezogene Sessions × gezogene Dauer / Suffixe,
+  nur offene Fälle; neue Fälle aus dem Mittel der 4 Vorwochen). Ganzzahliges Programm (HiGHS) setzt nur Berechtigte (≥ 30 Sessions je Schritt) mit ihren eigenen Schichten
+  des Monats ein (so oft wie wirklich gearbeitet), wenigste Stunden, jede Arbeit spätestens in der nächsten Stunde begonnen; Nachspiel mit den echten Aufgaben. 46 Wochen.
+- Ergebnis (Schichtstunden je Woche / innerhalb 1 h begonnen): rho 1,0 perfekte Voraussicht 411 / 98,8 %, üblich 405 / 67,3 %, PSP 426 / 65,4 %; rho 0,75 543 / 99,6, 537 / 96,4,
+  557 / 95,0; rho 0,5 814 / 99,1, 804 / 98,9, 837 / 98,1. Ist (echte Schichten) 991 / 99,9 %. PSP − üblich gepaart: +19 bis +33 h je Woche, −0,8 bis −1,9 Punkte.
+- Wissen um den echten Bedarf wäre viel wert (rho 1,0: +31 Punkte, 95 % +23 bis +40, bei gleichen Stunden); das PSP fängt davon nichts ein.
+- Grund: Bedarf der offenen Fälle je Schritt und Tag PSP 38 % daneben, üblich 33 % (je Stunde 68 gegen 59 %); PSP verteilt Arbeit auf 46 % der Schritt-Stunden (wirklich 18 %).
+  Gezogene Dauern seltener Schritte falsch (Personal Loan collection 67 statt 0,6 min). Wochenmenge stimmt (Testfälle 54 statt 52 h).
+- Grenzen: rho (nutzbarer Anteil der Schicht) angenommen; nur W_-Arbeit; Löser bei PSP weniger nah am Optimum (Lücke im Mittel 5–12 % statt 1–4 %), in sauber gelösten Wochen
+  gleiches Bild. Erster Lauf hatte einen Planer-Fehler (schlechterer Plan behalten), `results/einsatzplan_v1_fehler/`.
+
+## 2026-12-15: Echte Schichten (Vormittag 7–13, Nachmittag 13–17, Abend 17–21:30) – Kalender-PSP trifft Tag, nicht Tageszeit (echtes Log)
+
+- `policies/multi-instance/check_real_shifts.py`, 28 Felder je Woche, gleiche Ziehungen wie am 14.12. Alle W_-Schritte, richtiges Feld: PSP bisher 5 %, Kalender ep1 38 %, Boosting 41 %
+  (ep1 −2,5 Punkte, 95 % −3,4 bis −1,7), übliches Profil 27 %. Richtiger Tag 30 → 60 % (Boosting 57 %).
+- Starts in Feldern ohne Schicht (Nacht, Sonntag): bisher 47 % aller Starts, neu 1,4 % (wirklich 0,4 %).
+- Tageszeit (Vormittag/Nachmittag/Abend) beim ersten Start: neu 60 %, „immer Vormittag“ 63 %. Der Gewinn kommt also aus dem Tag, nicht aus der Uhrzeit. Abende leicht überschätzt (14 statt 11 %).
+- Menge je Feld 34 % daneben = übliches Profil 33 % (Zufall 12 %).
+
+## 2026-12-14: PSP mit Kalender-Zeit trainiert (3 Epochen auf ZZ-TF1 ep25) – Termine und Restzeit deutlich besser (echtes Log)
+
+- Modell `psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_kalender.pkl`, Code `estimators/kalender_zeit.py`, Schalter `--calendar-time`. Nur der Zeit-Decoder lernt (Uhrzeit + Wochentag als Eingabe, Verteilung Tag → Stunde); Events sind Zug für Zug die von ZZ-TF1 ep25.
+- W_-Starts der Woche ab Sonntag: geschlossene Stunden 52 → 3 % (wirklich 0,5), richtiger Tag 34 → 51 %, richtige 4-h-Schicht 8 → 28 %, Fehler 2,95 → 2,79 Tage (−0,16, 95 % −0,19 bis −0,14).
+- Restzeit: Fehler 8,22 → 6,95–7,00 Tage (zweite, andere Stichprobe; erste 8,20 → 6,87), Rangkorrelation 0,35 → 0,50. Vergleich: Tabelle aus letztem Event × Wartezeit 7,18, Boosting 6,80. Das bisherige PSP lag also hinter der Tabelle.
+- Nicht besser: Menge je Schicht 38 % daneben (übliche Verteilung 35 %); P10–P90 enthält nur 75 % (bisher 80). Epochen 2 und 3 ohne Gewinn.
+- Offen: Wirkung auf die Entscheidungen (offline/online) ungeprüft; Ziehen mit Zufallszahlen je Ereignis (keyed_noise) für dieses Modell nicht eingebaut. Aus besseren Terminen folgt kein Online-Gewinn.
+
+## 2026-12-14: Uhrzeit/Wochentag im Decoder – lohnt nur zusammen mit einer anderen Abstandsverteilung (Abschätzung ohne Training, echtes Log)
+
+- Einfaches Ziehmodell aus den Log-Übergängen, gleiche 46 Sonntage. Ohne Uhrzeit und normalverteilt verhält es sich wie ZZ-TF1 ep25 (Starts in geschlossenen Stunden 53 gegen 52 %, richtige Schicht 8/8 %).
+- Nur Uhrzeit dazu: richtige Schicht 10 %, geschlossen 49 % → fast nichts. Uhrzeit und echte (mehrgipflige) Abstände: 26 %, 3,5 %, richtiger Tag 31 → 48 %, Menge je Schicht 110 → 37 % daneben, Fehler 3,63 → 3,01 Tage.
+- Nicht besser: ob und wie oft ein Schritt in der Woche kommt. Obergrenze ist etwa das Boosting (26–39 % richtige Schicht, 2,70 Tage).
+- Folge: Nur die Uhrzeit als Eingabe nachzurüsten lohnt kein Training. Zeitklassen ohne Uhrzeit (November) halfen ebenfalls nicht; die Kombination ist am PSP noch nie trainiert worden. Wirkung auf Entscheidungen ungetestet.
+- Quelle: `policies/multi-instance/check_clock_input.py`, `results/uhrzeit/vergleich.csv`.
+
+## 2026-12-14: Menge der W_-Starts je 4-Stunden-Schicht – PSP roh unbrauchbar, mit üblicher Verteilung wie der Durchschnitt (ZZ-TF1 ep25, echtes Log)
+
+- Abweichung je Schicht, alle W_: PSP roh 114 %, PSP-Wochenmenge × übliche Verteilung 34 %, nur üblich 35 %, reiner Zufall 14 %. Ursache: Starts gleichmäßig über 24 Stunden
+  (9–13 Uhr 120 statt 310 je Woche, 34 % zwischen 21 und 5 Uhr).
+- Wochensumme je Schritt ist die Stärke: Call after offers 16 % Abweichung (nur üblich 23 %), Complete 22 % (31 %); je Schicht bleibt davon kaum etwas (76 gegen 79 %, 73 gegen 76 %).
+- Quelle: `policies/multi-instance/check_shift_totals.py`, `results/woche/schicht_mengen.csv`.
+
+## 2026-12-14: Zeitklassen-Modelle vom November treffen die W_-Starttermine nicht besser als ZZ-TF1
+
+- policies/multi-instance/check_time_models.py, results/zeitmodelle: (d) klassen, D-TF1, OE token, OE-TF1 ep26 gegen ZZ-TF1 ep25, 46 Sonntage, Testfälle, 20.725 Beginne in 28 Tagen.
+- Fehler des nächsten Beginns: ZZ-TF1 2,97 d, OE-TF1 2,92 (−0,04 ± 0,01), OE 3,21, (d) 3,24, D-TF1 3,25; Tabelle 2,83, Boosting 2,70. Richtiger Tag 25 / 23 / 18 / 18 / 21 %; 29, 32.
+- Starts in geschlossenen Stunden bei allen 51–52 % (tatsächlich 0,5 %): Ohne Uhrzeit und Wochentag im Decoder hilft die Form der Zeitverteilung nicht.
+- Fehler behoben: check_month_forecast.py setzte WEEK beim Import auf 30 Tage; betroffen war nur ein Teil von check_certainty.py (korrigiert).
+
+## 2026-12-14: Am Monatsanfang die Woche des nächsten W_-Starts nennen: PSP 71 %, aber „immer Woche 1“ schafft 69 %
+
+- policies/multi-instance/check_month_week.py, results/monat/welche_woche*.csv (ZZ-TF1 ep25, Testfälle, vier Wochen ab Sonntag vor Monatsanfang, 10 Monate).
+- Richtige Woche PSP / immer Woche 1 / Boosting: alle 71 / 69 / 73 %; Call incomplete 57 / 53 / 62, Validate 67 / 64 / 68, Call after offers 93 / 94 / 93, Complete 95 / 95 / 95.
+- Beginnt der Schritt erst in Woche 2–4: nur 16 % richtig (Boosting 22 %). Sicher festgelegt (≥ 80 % der Suffixe) wird fast nur Woche 1 (4.780-mal, 91 % stimmen).
+
+## 2026-12-14: Die Unsicherheit des PSP ist bei den Startzeiten brauchbar: enge Spanne = kleiner Fehler (aber Boosting gleich gut oder besser)
+
+- policies/multi-instance/check_certainty.py, results/sicherheit (ZZ-TF1 ep25, echte Sonntage, Testfälle, 21.096 Beginne in 28 Tagen).
+- P10–P90-Spanne < 2 / 2–4 / 4–8 / > 8 Tage: Fehler 0,4 / 0,9 / 2,1 / 4,3 d, richtiger Tag 75 / 55 / 23 / 7 %; Anteil 13 / 14 / 14 / 59 %. Rangkorrelation 0,63.
+- Sicher vor allem Complete application (63 % der Beginne eng) und Call after offers (34 %), kaum Call incomplete (4 %) und Validate (1 %).
+- Mindestens 80 % der Suffixe und Spanne < 2 d: 92 % kommen in der Woche, 70 % am genannten Tag, aber nur 14 % aller eintretenden Schritte (16:40 korrigiert, vorher 10 %).
+- Boosting bei enger Spanne 0,37 statt 0,43 d, Tag 78 statt 75 %; einzig Call incomplete eng: PSP 69 statt 59 % (n 231, einer von 16 Vergleichen).
+
+## 2026-12-14: Kopplung der Fälle an den Wahlpunkten (echtes Log) – kaum über Mitarbeiterzeit, nur über ein gemeinsames Budget
+
+- policies/multi-instance/check_coupling.py, results/kopplung: 378 Entscheidungen in 200 Fällen je Arbeitstag; in derselben Minute meist nur 1 Fall, je Stunde 21.
+- Mitarbeiterzeit bis Fallende je Option 0,48–0,74 h, Unterschied zwischen den Optionen höchstens 0,15 h (Beobachtung).
+- Nutzer: Preisregel (Eintrag darunter) ist mit festem Preis eine Einzelfallregel, er will mehrere Fälle gleichzeitig optimieren → gemeinsame Rechnung über alle offenen Fälle.
+
+## 2026-12-14: Vorschlag Optimierung über alle Fälle: gemeinsamer Preis je Abweichung statt Grenze je Entscheidung – offline in v5 besser
+
+- policies/multi-instance/check_shared_budget.py, results/budget; 7.844 Audit-Entscheidungen aus cv4v5_q3 (11 Optionsnetze, erste Besuche), Wahrheit = RCT-Gruppenmittel.
+- Bei gleich vielen Abweichungen wie die Bank, Zeit je Entscheidung: Kontrast-Grenze −0,34 d, gemeinsamer Preis (min T + λ·D) −0,46, dazu unsichere Unterschiede
+  gedämpft (Schrumpfung mit Maskenstreuung) −0,58; feste Option je Punkt aus der Wahrheit −0,68; Orakel −0,92.
+- Nur offline, keine Pfadabhängigkeit. Online-Lauf vorgeschlagen, Freigabe offen. Im normalen BPIC17 kaum Unterschiede zwischen Fällen → dort wenig zu erwarten.
+
+## 2026-12-14: Nachtrainieren wie Run_Echt_15_RCT0_Rev4 (olsv, 8 Netze) verbessert die Zeiten NICHT – Uhrzeit und Einzelfall unverändert
+
+- Nutzerfrage, ob solches Nachtrainieren dem PSP bei den Zeiten hilft. policies/multi-instance/check_retrained_nets.py, results/nachtrainiert: olsv-Netze
+  (ohne keyed_noise) gegen ZZ-TF1 ep15 am Options-Event, 6.191 Besuche von Testfällen, 100 Suffixe, kein Training.
+- Beginne in Stunden, in denen niemand beginnt (54 % der Woche): 50 % vorher und nachher, tatsächlich 0,65 %.
+- Nächster W_-Beginn (> 12 h nach dem Options-Event): Fehler 1,29 → 1,30 d (fester Wert je Option 1,16), höchstens 4 h daneben 10 → 8 % (30 %).
+- Restzeit: Mittel 20,2 → 21,6 d (tatsächlich 21,8), Fehler je Fall 10,6 d unverändert. Der Suffix-Verlust korrigiert nur das Gruppenmittel.
+
+## 2026-12-14: Zeiten des PSP: Tage brauchbar, Uhrzeit nicht (nächster Beginn je W_-Schritt, ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_start_error.py, results/nutzen/startfehler.csv; 21.096 Beginne in 28 Tagen. Mittlerer Fehler PSP / Tabelle / üblich: alle 3,0 / 2,9 / 3,5 Tage,
+Call after offers 1,1 / 1,0 / 1,2, Complete 0,9 / 0,8 / 0,9, Call incomplete 3,8 / 3,7 / 4,6, Validate 3,8 / 3,6 / 4,2. Höchstens 4 h daneben 9 / 19 / 11 %.
+P10–P90 trifft 81 % (Soll 80), Breite im Median 9,9 Tage. 59 % der PSP-Mediane zwischen 7 und 21 Uhr, im Log ~100 %.
+
+## 2026-12-14: Beispielwoche 12.–18.9.2016, alle 2.325 offenen Fälle, Starts je Schritt und 4-Stunden-Schicht (ZZ-TF1 ep25)
+
+multi-instance/show_one_week.py, results/woche_2016-09-11. Wochensumme tatsächlich / PSP: Validate 1.238 / 1.765, Call incomplete 1.562 / 1.603, Call after offers 779 / 755,
+Complete 178 / 209; je Schicht 115 % Abweichung (PSP flach über Tag und Nacht). Dazu 1.826 Starts aus neuen Anträgen (32 %).
+
+## 2026-12-14: Kein Vorteil des PSP beim Wann der W_-Schritte, in keinem Zeitraster (ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_psp_value.py, results/nutzen; 46 Sonntage, 28 Tage voraus, Raster 1/2/4/7 h, Tag, Woche, 4 Wochen; gegen üblichen Durchschnitt, Nachschlagetabelle
+(letztes Event × Wartezeit) und Boosting, alles aus Trainingsfällen.
+- Summen: gegen Tabelle/Boosting nirgends gesichert besser, oft schlechter (Call incomplete, Call after offers, Handle leads). Gegen den bloßen Durchschnitt besser bei
+  Handle leads, Complete (Woche), Call after offers (4 Wochen: 13 gegen 23 %).
+- Je Fall: klar besser als die Tabelle nur bei Call after offers (AUC 0,97 gegen 0,92), Boosting 0,98. Zusatzwissen des PSP zum Boosting ≈ 0 (Complete, Tag: 0,8 % weniger Verlust).
+- Korrektur: Boosting in den Einträgen vom 14.12. darunter ohne das Merkmal Monat neu gerechnet (kannte sonst den Andrang derselben Wochen): Schicht 51/48/29/27 → 39/34/27/26 %.
+
+## 2026-12-14: Alle Suffixe aller Fälle in 2-Stunden-Slots gezählt (Vorschlag des Nutzers; ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_slot_totals.py, results/woche/slots*.csv. Wochensumme stimmt (716 gegen 694), die Verteilung auf die Slots nicht.
+- Abweichung je Slot, alle W_-Schritte: PSP gezählt 120 %, PSP-Menge mit üblicher Slot-Verteilung 40 %, nur üblicher Durchschnitt 40 %, reiner Zufall 19 %.
+- P10–P90 aus 100 möglichen Wochen (Suffix i aller Fälle) enthält den echten Wert in Arbeitsslots nur zu 31 % statt 80. Ursache wie oben: PSP-Zeiten ohne Kalender.
+
+## 2026-12-14: 7-Tage-Voraussage je einzelner Belegung (start/resume, alle W_-Schritte; ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_week_bindings.py, results/woche/belegungen.csv. Alle zusammen: 31.921 Belegungen, 17.409 vorausgesagt, davon kommen 66 %, gefunden 36 %.
+- Davon kommt / gefunden: Validate 52 / 23, Call incomplete 58 / 23, Call after offers 85 / 80, Complete 75 / 58, Handle leads 95 / 84, Fraud 77 / 26 %.
+- Voraussagen ≥ 50 %: 66 % kommen in 7 Tagen, 9 % später, 25 % nie; PSP selbst sagt im Mittel 68 % (kalibriert). Ab 80 %: 91 % kommen, aber nur 14 % gefunden.
+- Wochensumme 716 gegen 694 (+3 %), mittlere Abweichung 14 % = üblicher Durchschnitt je offenem Fall (14 %). 30 % aller Belegungen der Woche kommen aus neuen Anträgen.
+
+## 2026-12-14: A_- und O_-Schritte – 36.025 menschliche Aktionen außerhalb jedes W_-Schritts (Frage des Nutzers)
+
+multi-instance/check_other_steps.py, echtes Log. A_/O_-Events: 64 % während eines W_-Schritts derselben Person (±1 min), 17 % System, 19 % Mensch ohne W_-Schritt.
+- Die 19 % sind 36.025 Aktionen (neben 254.370 W_-Sessions): O_Accepted > A_Pending 13.816 (40 Personen, nur 25 % mit W_-Schritt im Fall), A_Accepted 11.008 (97 %),
+  weiteres Angebot 6.174, A_Denied 1.994, A_Cancelled 1.777. Keine Dauer im Log.
+- Der Simulator teilt dafür niemanden zu (letzte Person des Falls, keine Belegung); Auslastung und Planung enthalten sie nicht.
+- Keine feste Person je Fall: gleiche Person setzt denselben W_-Schritt fort in 16 % (echt) / 18 % (Simulator), macht den nächsten anderen W_-Schritt in 40 / 41 %.
+
+## 2026-12-14: Voraussage der W_-Schritte für 30 Tage statt einer Woche (ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_month_forecast.py, results/monat; dieselben 46 Sonntage und Testfälle, vorausgesagt = ≥ 50 von 100 Suffixen.
+- Davon kommt in 7 → 30 Tagen: Call after offers 90 → 93 %, Complete 76 → 78 %, Validate 52 → 63 %, Call incomplete 59 → 53 % (mehr Voraussagen: 2.777 → 7.137).
+  Gefunden in 30 Tagen 93 / 97 / 89 / 55 %. Boosting: 93 / 81 / 67 / 63 % bei 95 / 93 / 82 / 43 % gefunden.
+- Grundhäufigkeit Validate 51 %, Call incomplete 39 % → dort wenig Trennschärfe (AUC 0,73 / 0,70). Das Problem ist das Ob, nicht nur das Wann.
+- Monatssumme der offenen Fälle: PSP 3–13 % zu hoch. Neue Anträge: 94 % der Starts von Complete, 86 % Call after offers, 51 % Validate, 47 % Call incomplete.
+
+## 2026-12-14: Fensterbreite, damit 90 % der für die Woche vorausgesagten W_-Schritte eintreffen (ZZ-TF1 ep25, echtes Log)
+
+multi-instance/check_window_width.py, results/woche/fenster*.csv; vorausgesagt = ≥ 50 von 100 Suffixen (Call after offers / Complete / Call incomplete / Validate).
+- Schritt kommt überhaupt in der Woche: 90 / 76 / 59 / 52 % → 90 % aller Voraussagen sind auch mit der ganzen Woche als Fenster nicht erreichbar.
+- Nur wenn er kommt: 1,7 / 1,7 / 3,5 / 3,5 Tage für 90 %; 8 h treffen 46 / 55 / 35 / 32 %. Gegenprobe über Wochenhälften 86–96 %.
+- Festes Fenster für alle Fälle 2,2 / 1,5 / 3,3 / 3,5 Tage, Boosting 1,3 / 1,3 / 3,3 / 3,3 → PSP verkürzt nur bei Call after offers.
+
+## 2026-12-14: PSP-Starts außerhalb der Arbeitszeit in die nächste Schicht verschieben (Vorschlag des Nutzers) – hilft nicht
+
+multi-instance/check_shift_move.py, results/woche/verschoben.csv; dieselben Ziehungen. Wahrscheinlichste Schicht stimmt (Call after offers / Complete / Call incomplete / Validate):
+- roh 10 / 9 / 8 / 7 %, verschoben 4 / 6 / 4 / 7 %, Profil allein 20 / 36 / 16 / 19 %. Grund: die Nacht landet in 5–9 Uhr, dort beginnt kaum jemand.
+- Auch seltene Schichten gesperrt 17 / 17 / 19 / 19 %. Tag vom PSP × Profil 26 / 34 / 17 / 18 %: nur Call after offers klar besser als das Profil (+5,9 [4,5; 7,3]).
+- Tag allein: Call after offers PSP 72 % gegen Profil 51 %, sonst kein klarer Vorteil. Boosting 39 / 34 / 27 / 26 %.
+
+## 2026-12-14: Wochenvorhersage der W_-Schritte je Fall und 4-Stunden-Schicht (ZZ-TF1 ep25, echtes Log, Testfälle)
+
+multi-instance/check_week_forecast.py, results/woche; 46 Sonntage, 17.971 Fallwochen, Vorhersage Mo–So für am Sonntag offene Fälle.
+- Ob der Schritt vorkommt (AUC PSP / Boosting): Call after offers 0,97 / 0,98, Complete 0,98 / 1,00, Call incomplete 0,76 / 0,80, Validate 0,73 / 0,77.
+- Welche Schicht (wahrscheinlichste von 42 stimmt; PSP / übliches Profil / Boosting): Validate 7 / 19 / 26 %, Call incomplete 8 / 16 / 27, Call after offers
+  10 / 20 / 39, Complete 9 / 36 / 34; zufällig 3–5 %. Nie eine Schicht ≥ 50 % bei vollen 100 Suffixen.
+- Ursache: PSP-Starts sind über 24 h und 7 Tage fast gleich verteilt, 41 % nachts (21–5) oder sonntags, im Log 0,3 %. Die Abstände kennen keinen Kalender.
+- PSP-Woche × übliches Schichtprofil ist je Schicht nicht besser als das Profil allein; 78 % der Starts von Complete und 49 % von Call after offers kommen aus neuen Anträgen.
+
+## 2026-12-14: Breite des Startfensters für 90 % Trefferquote (ZZ-TF1 ep25, Simulator, Aufgaben ≥ 70 %)
+
+multi-instance/check_interval.py, results/intervall.csv; nur eingetretene Aufgaben, Median der Breite in Tagen.
+- P5–P95 aus 100 Suffixen trifft nur 82 % statt 90 (Validate 80, Call incomplete 68, Call after offers 86, Complete 88) → PSP-Intervalle zu eng.
+- Nötig für 90 %: Validate 15,9, Call incomplete 7,2, Call after offers 3,1, Complete 1,8 Tage. Einseitig ab jetzt: 90 % beginnen in 13,9 / 6,9 / 4,1 / 1,3 Tagen.
+
+## 2026-12-14: Mitarbeiter sind verschieden schnell; Vorausplanung bringt trotzdem nichts gegenüber einer Sofortregel
+
+multi-instance/check_employee_speed.py + check_speed_planning.py, results/tempo, Bericht results/bericht.md. Echtes Log und Nachspiel der Simulationen aus knappheit.
+- Echte Unterschiede je Tätigkeit (Zufall und Fallmerkmale herausgerechnet): SD 26–57 % des Mittels, Zeithälften r 0,68–0,87, Simulator gegen echt r 0,67–0,91.
+- Sofortregel Stundensatz × Tempo gegen „billigster Freier“ (Tempo aus Hälfte 1, Abrechnung Hälfte 2): −20,5 / −20,3 / −8,2 / −3,6 % bei 100/75/50/40 % Personal.
+- Planung bei jeder Aufgabe neu, Aufgaben der nächsten 30 min bekannt, gegen die Sofortregel: mittlere Dauer +2,0…+3,5 % teurer, Median-Dauer +0,1…+1,9 %,
+  exakte Dauer −5,3 % (Kontrolle, Code stimmt); Optimum mit ganzer Zukunft −6…−8 %. Gewinn steckt nur in der exakten Dauer der Einzelaufgabe.
+- PSP-Startfenster P10–P90 im Median 133 h (Validate 280 h), ≤ 24 h nur 4 %, ≤ 4 h 0,1 %; tatsächlicher Start in 73 % im Fenster (Soll 80).
+- Auslastung Simulator 34–35 % (echt 38 %), 89 % der Anfragen sofort bedient. Dienstplan = erstes bis letztes Event je Tag, kaum feste Schichten (häufigster Dienst 19 % der Tage).
+Folge: Stufe 2 (globale Planung mit PSP) nicht empfohlen; Hebel ist das Tempo je Mitarbeiter. Noch nicht im laufenden Simulator getestet.
+
+## 2026-12-14: Ab welcher Größe ist die Hüllen-Regel lösbar? (Frage des Nutzers)
+
+multi-instance/check_size.py (n aktive Fälle zufällig aus 30 gespeicherten Plänen, je 3 Ziehungen). Nach Spezifikation schon bei 10 Fällen nur 9 % lösbar
+(am P10-Start oft niemand im Dienst). Ohne diese Sessions, alle Mitarbeiter: 30 Fälle 100 %, 40: 87 %, 60: 74 %, 120: 14 %, 200: 0 %; halb so viele
+Mitarbeiter: 10 Fälle 92 %, 20: 88 %, 40: 53 %. Tatsächlich ~1.600 aktiv; bei 30 Fällen Auslastung ~0,6 % → lösbar nur ohne Optimierungsbedarf.
+Nicht die Fallzahl, sondern Hülle (140 h) statt Arbeitszeit (Minuten) ist das Problem. Rechenzeit des BILP bei voller Größe nur 1–5 s.
+
+## 2026-12-12: Ressourcenoptimierung mit weniger Mitarbeitern – Knappheit vergrößert den Spielraum nicht (Vorschlag des Nutzers)
+
+prescriptive/policies/multi-instance/check_scarcity.py, results/knappheit (16 Simulationen: 100/75/50/40 % Personal × Bank / billigster Freier × Seeds 0, 1;
+Ankünfte wie im Log, Simulator-Dateien unverändert, künstliche Sätze, ohne PSP).
+- Auslastung 33 / 45 / 67 / 79 %. Perfekte Voraussicht bei gleichen Startzeiten gegen „billigster Freier“: −4,1 / −4,6 / −2,8 / −2,9 % Kosten;
+  nicht erreichbare Tagesschranke 8,3 / 8,9 / 4,9 / 3,9 %.
+- „billigster Freier“ gegen Bank je Arbeitsstunde: −16 / −13 / −5 / −3,5 %. Bei Knappheit arbeiten alle, die Wahl verschwindet.
+- Mittleres Warten 0,41 / 0,43 / 0,55 / 1,09 h, Durchlaufzeit 22–23 Tage in allen Stufen. Dürfte jeder alles: bei 40 % nur 1,10 → 0,97 h.
+Folge: Mit D_i unabhängig vom Mitarbeiter und diesen Sätzen gibt es für globale Planung in BPIC17 wenig zu holen, mit viel wie mit wenig Personal.
+
+## 2026-12-12 15:40: Ressourcenoptimierung Stufe 1 (Karte + BILP gebaut, nicht ausgeführt) – Hüllen-Regel trägt nicht, Spielraum klein
+
+Code und Bericht: prescriptive/policies/multi-instance (results/bericht.md). Simulator unverändert, ZZ-TF1 ep25, Seeds 0 und 1, 60 Pläne im
+eingeschwungenen Zustand (Median 1.603 aktive Fälle, 1.142 Sessions je Plan). Stundensätze künstlich (40/55/70 €).
+- Hartes BILP 60 von 60 bewiesen unlösbar; besetzt im Median 9,0 % (6,4–11,0). 54 % scheitern an Hüllen anderer Fälle, 37 % an niemand im Dienst am P10.
+- Arbeitszeitgrenze je Mitarbeiter und Tag + Dienst irgendwann im Startfenster: ~100 % besetzbar (LP-Obergrenze).
+- Unabhängig davon: nur 47 % der Anfragen der nächsten Stunde stehen in der Karte (24 h: 30 %) → Plan hält 1–2 Anfragen, Neuplanung fast je Anfrage (~4 s).
+- Höchstmöglicher Gewinn: Optimum bei bekannter Zukunft nur 3,2 / 3,7 % billiger als „billigster Freier“ (Sessions ≤ 12 h), 2,1–2,5 % ohne die langen;
+  „billigster Freier“ selbst −18 / −19 % gegen die Bank-Zuteilung.
+- PSP: Häufigkeit kalibriert (78,4 vs. 78,1 %), P10/P90 nahe Soll (16,0 / 11,4 / 11,3 %), aber Sessiondauer 19,8 statt 4,1 min im Mittel.
+- Technik: BILP zuerst mit dichten Cliquenzeilen nach 60 s ohne Lösung; als fortgeschriebene Belegung 0,6–5 s, gleiche Ergebnisse (27 Tests).
+Offen (Nutzer): Stufe 2 bauen oder hier abschließen; Knappheit über weniger Mitarbeiter geprüft (Eintrag darüber).
+
+## 2026-12-12: Vorprüfung der Spezifikation „Globale Ressourcenoptimierung v2.2“ (nur Messung, nichts implementiert)
+
+Näherung am echten Log: Auftreten und Startzeit der nächsten Work Sessions nur nach dem letzten Event geschätzt, nicht mit dem PSP.
+- Ein Werktag 10 Uhr UTC (Median über 40 Tage): 2.120 offene Fälle, 252 davon mit einer Session ≥ 70 % in den nächsten 10 Events; bis zu 248 Fälle
+  überlappen gleichzeitig in ihren Hüllen. Im Dienst sind an Werktagen 7–16 Uhr UTC im Median 26, höchstens 45 Mitarbeiter → hartes BILP praktisch
+  immer unlösbar. Ursache: Startfenster P10–P90 im Median 28 h breit, eine Session dauert im Median 1,7 min.
+- 926 start/resume-Anfragen je Werktag; nur 59 % gehören zu einer Tätigkeit, die beim Event davor ≥ 70 % hatte → etwa 41 % ungeplant = Neuplanung.
+- Kalenderregel (im Dienst am P10-Start) ist brauchbar: 0,3 % der Items ohne Kandidaten, 91 % sind beim echten Start noch im Dienst (ohne Belegung).
+- Simulator-Log rct_bpic17_channel_delta50_W_Validate (5.000 Fälle): 4 von 52.281 Beginnen bei schon offener anderer Session → Sequenzialität hält.
+- PSP (ZZ-TF1 ep21, CPU, Server stark belegt): 20 Fälle × 100 × 10 Events 17 s → ~2.000 Fälle ~30 min je Batch; draw_cases läuft nicht ohne Anpassung auf der GPU.
+- Keine Stundensätze je Mitarbeiter für BPIC17 vorhanden (nur je Tätigkeit in event_costs.yaml, beispielhaft; je Mitarbeiter nur für repair).
+
+## 2026-12-11: Echtes BPIC17-Log – Arbeitsschritte im selben Fall laufen praktisch nacheinander (Frage des Nutzers, Datenbefund)
+
+Messung im Roh-Log (eventlog/bpic2017/eventlog.xes.gz, 31.509 Fälle, keine Datei gespeichert): W_-Intervalle von start/resume bis
+suspend/complete/ate_abort/withdraw (255.387), Paare mit Überlappung > 1 min im selben Fall.
+- Überlappung > 1 min in 806 Fällen (2,6 %), > 1 h in 110 (0,3 %); 1,7 % aller Beginne finden einen anderen offenen Arbeitsschritt vor.
+- Davon über die Hälfte dieselbe Tätigkeit doppelt (2.672 Paare, 745 Fälle), meist derselbe Mitarbeiter mit P90 ~236 h → fehlende
+  suspend/resume-Events (2.883× suspend auf suspend), keine echte Parallelarbeit.
+- Verschiedene Tätigkeiten, verschiedene Mitarbeiter: 1.503 Paare in 371 Fällen (1,2 %), Median 3,9 min; in 1.141 davon ist der frühere
+  Schritt bis Fallende nie geschlossen (Log-Lücke). Sauber geschlossen und echt parallel: nur 362 Paare.
+- ate_abort folgt fast immer auf suspend (84.847), withdraw auf schedule (21.844): kein offener Schritt.
+Folge: Im echten Prozess bindet ein Fall zur Zeit höchstens einen Mitarbeiter; die Bindungsannahme der psp_lookahead-Policy passt dazu.
+- Nachtrag (Frage „wie viele Fälle laufen maximal parallel“): offene Fälle (erstes bis letztes Event) höchstens 2.706 (22.09.2016),
+  Mär–Dez 2016 zeitgewichtet Median 1.973, P95 2.426 (Monatsmaxima 1.577 im Mai bis 2.706 im Sept.). Gleichzeitig in einem
+  W_-Arbeitsschritt: höchstens 39 Fälle, Median 10 / P95 20 rund um die Uhr, Tageshöchststand an Werktagen Median 23 / P95 31.
+  Mitarbeiter: 149 im Log, gleichzeitig arbeitend höchstens 34 (Median 9, Tageshöchststand Median 20). Ankünfte ~104 je Werktag
+  (max. 178), Durchlaufzeit Median 19,1 / Mittel 21,9 Tage.
+
+## 2026-12-09 17:02 / 18:52 (eingetragen 12-11): ERGEBNIS Rev 04 v5 Kontrast-NB – δ 0,1 +1,85 d bei Bank-Konformität; δ 0,2 schlechter
+
+- Quelle cv4_v5_20261209/kontrast_auswertung.py/.md; Läufe results/cv4v5_kontrast010_/020_12seeds_20261209, Bank in allen drei Armen identisch.
+- δ 0,1: +1,85 ± 0,64 d gegen Bank, Abweichungen +0,008 ± 0,048, konform +0,3 ± 1,5 pp (46,3 vs 46,0 %) → so konform wie die Bank,
+  knapp 2 d schneller. NB verletzt 54 % (dann konformste Option), Simulatorwahl geändert 40 %.
+- δ 0,2: +0,92 ± 0,55 d, +0,158 ± 0,031 Abw., −3,5 pp.
+- Gepaart je Seed: δ 0,1 − q 3: Zeit −0,27 ± 0,45 d (n.s.), Abw. −0,366 ± 0,045, +16,5 ± 1,5 pp → δ 0,1 dominiert q 3.
+  δ 0,1 − δ 0,2: +0,92 ± 0,47 d, −0,149 ± 0,040 Abw. → δ 0,2 auf beiden Zielen schlechter. Offline (Erstbesuche, RCT-Gruppenwahrheit)
+  wäre δ 0,2 je Entscheidung schneller (−0,45 vs −0,31 d); online umgekehrt, ~2 SE – Ursache offen (Folgebesuche/Pfad oder Paarungsrauschen).
+- Ausgeführte Wahl vs. wahr konformste Option: Bank 65 %, q 3 38 %, δ 0,1 67 %, δ 0,2 60 %. δ 0,1 gewinnt gegen die Bank bei
+  nach Vervollst. Auto/Umschuldung (87 vs 10 %), Leads < 11k (85 vs 21 %), Konzept ≥ 11k (52 vs 6 %), nachlegen klein jung (42 vs 2 %);
+  verliert bei nach Vervollst. „anderer Zweck“ (32 vs 91 %) und „≥ 1 Tag“ (19 vs 89 %) = bekannter D-Richtungsfehler der Netze, und
+  Konzept < 11k (62 vs 94 %, wahre Spanne nur 0,07).
+- Nächster Hebel: Vervollständigungs-Fehler (Modellseite, z. B. sw0) – würde dort ~0,3–0,4 Abw. je betroffener Entscheidung sparen.
+
+## 2026-12-09 15:10: GESTARTET Rev 04 v5 mit Kontrast-Nebenbedingung δ 0,1 und δ 0,2 (Nutzer: „ja“)
+
+- Neue Datei policies/uncertainty_policy/cv4k_policy.py (CV4KConfig.contrast_delta, choose_r4k/decide_r4k, CV4KPolicy; cv4_policy.py
+  unverändert): a_T bleibt, wenn V_D(a_T) − min V_D ≤ δ, sonst a_D; can_T/can_D, Mittel/ERM, Gleichstände, Audit wie Rev 04
+  (Audit-Felder D_contrast, contrast_delta). cv4_v5_run.py/cv4_v5_pipeline.py: Option --contrast-delta (ohne sie unverändert).
+- Prüfung: choose_r4k auf den 9.332 Audit-Entscheidungen = Offline-Regel für δ 0/0,1/0,2 (27.996/27.996); choose_r4 q 3 reproduziert
+  alle ausgeführten Wahlen; Pipeline-Smoke (1 Seed × 2 Fälle) ok.
+- tmux cv4v5_kontrast (kette_kontrast.sh): results/cv4v5_kontrast010_12seeds_20261209, danach …kontrast020…; je 12 Seeds × 200 gegen
+  dieselbe Bank (gleiche Saat), 2 parallel × 14 Ziehprozesse, je ≈ 2¼ h → fertig ≈ 17:30 / 19:45. Offline-Erwartung je Entscheidung:
+  δ 0,1 −0,22 d / −0,014 Abw., δ 0,2 −0,38 d / +0,006 (gegen Bank).
+
+## 2026-12-09 15:00: Wie wird Rev 04 in v5 konformer? Offline-Varianten auf den Audit-Entscheidungen – Kontrast-NB statt Niveau-NB (Nutzer: „was könnte man machen, damit es konformer ist“)
+
+- cv4_v5_20261209/offline_varianten.py/.md: 7.844 Erstbesuch-Entscheidungen des Laufs cv4v5_q3_12seeds, Wahrheit = RCT-Gruppenmittel
+  (D, T je Punkt × Effektgruppe × Option, laurens_1tf1_ep15_20261208/online_gegen_wahrheit.json), je Entscheidung gegen die Bankziehung;
+  ohne Pfadabhängigkeit/Folgebesuche → nur Rangfolge der Varianten, kein Online-Ersatz.
+- Die Bank wählt in v5 schon in 65 % die wahr konformste Option; Orakel „konform“ holt nur −0,085 Abw./Entscheidung (+0,59 d).
+  KORREKTUR 12-11: Das unterschätzt den Spielraum. Online-Orakel vom 07.12. (Simulatorregeln, meidet das eingespielte Fehlerrisiko,
+  nur Erstbesuche, 5 × 200, ToBe_angepasst; online_joint_5x200_ep12_20261206/conformance_diagnosis_20261207/oracle_summary.json):
+  Bank 44,2 → 70,2 % konform (+26 pp, Seed 21: D 0,91 → 0,49) bei +4,0 d. Die RCT-Gruppenmittel verdünnen die Optionseffekte
+  (spätere Zufallswahlen, natürliche Abweichungen). Die Bank ist also deutlich vom Konformitätsoptimum entfernt; sie wählt in vier
+  Gruppen systematisch die riskante Option (nach Vervollst. Auto/Umschuldung, nachlegen klein jung, Leads < 11k, Konzept ≥ 11k).
+- Rev 04 q 3 (ausgeführt) −1,06 d / +0,098 Abw. je Entscheidung (online je Fall −2,12 d / +0,375). Niveau-NB V_D(a_T) ≤ q misst die
+  Fall-Abweichungen (~1,8, meist natürlich/Rauschen), nicht den Beitrag der Entscheidung (wahre Spannen 0,07–1,2) → bremst ungezielt.
+  q 2,0: −0,74 / +0,059; q 1,75: −0,44 / +0,031; q 1,5: −0,09 / −0,005.
+- Kontrast-NB (Zeitoption, außer sie hat > δ mehr V_D als die konformste): δ 0,3: −0,54 / +0,027; δ 0,2: −0,38 / +0,006 (≈ Bank-Konformität);
+  δ 0,1: −0,22 / −0,014 (schneller UND konformer als Bank); δ 0 = nur D: −0,03 / −0,029 (Netze holen 1/3 des Konformitäts-Orakels).
+  Kontrast-NB liegt bei gleicher D überall vor der Niveau-NB.
+- Modellgrenze: Orakel T + 10·D −0,67 d / −0,025; PSP bei gleicher D −0,03 d. D-Richtung der Netze falsch an annehmen_nach_vervollst.
+  „anderer Zweck“ (nur D wählt richtig 47 %) und „≥ 1 Tag“ (33 %) – derselbe Fehler wie am 08.12.; PSP-D-Spannen ~0,12 vs wahr ~0,35.
+  Nachfassen „< 7 Tage, anderer Typ“: resume ist wahr schneller UND konformer (Bank 90 %), Rev 04 nur 53 %.
+- Vorschlag (braucht OK, Spezifikationsänderung): Rev 04 mit Kontrast-NB δ 0,1/0,2 online (12 Seeds); Modellseite: Statik in den Decoder (sw0) gegen den Vervollst.-Fehler.
+
+## 2026-12-09 13:46: ERGEBNIS Revision 04 in v5 (Laurens-1TF1 ep15, 11 Optionsnetze, q_D fest 3) – +2,12 d, aber −16 pp / D +0,375
+
+- Lauf results/cv4v5_q3_12seeds_20261209 (12 Seeds × 200 gegen die v5-Bank, Soll-Modell BPIC17_ToBe_angepasst; τ_T 0,221 / τ_D 0,610):
+  Zeitvorteil +2,12 ± 0,39 d (Bank 22,30 → 20,18 d), Abweichungen je Fall 1,002 → 1,377 (+0,375 ± 0,045), konform 46,0 → 29,8 %
+  (−16,2 ± 0,9 pp). 11 von 12 Seeds schneller, alle 12 weniger konform.
+- 9.332 Entscheidungen, alle beurteilbar (Enthaltung 0 %), 99,6 % Modus „Zeit + NB“; NB verletzt 20 % → dann konformste Option.
+  Simulatorwahl geändert 63 %. ERM-Schalter T an 97 % der Optionen (T-Bias der Netze, wie im Smoke), D an 38 %.
+- Je Punkt (ausgeführt vs. Bankziehung): Konzept A_Accepted 44 vs 6 % (NB verletzt 35 %); nach Vervollst. annehmen 84 vs 11 %;
+  nachlegen online only 74 vs 2 % (Bank mail+online 90 %); Leads start 73 vs 21 %; Nachfassen neues Angebot 51 vs 15 %.
+  Die Policy weicht an allen fünf Punkten stark von der Bank ab, Richtung „schnell“; die NB (q_D 3 aus Bank-P90 je Fall) bremst
+  nur teilweise. Kosten gegen Nutzen passen zum v5-Design (schnelle Option = Fehlerrisiko).
+- Noch kein Vergleichsarm in v5 mit 12 Seeds (feste Regel/Zufall/Orakel in dieser Bewertung); Einordnung daher nur gegen die Bank.
+
+## 2026-12-09 12:23: ERGEBNIS reine Zeit-Policy (Revision 04 „immer nach Durchlaufzeit“) = feste Regel
+
+- Lauf results/cvt_12seeds_20261209 (12 Seeds × 200, gepaart gegen dieselbe Bank wie Rev 04): Zeitvorteil +2,74 ± 0,47 d,
+  Abweichungen je Fall 0,961 (+0,335 ± 0,024 gegen Bank 0,626, +54 %), konform 52,5 % (−19,7 ± 0,8 pp).
+- Modi: 98,4 % „nur T“ (kleinstes V_T), 1,6 % Enthaltung (Bank); Conformance entscheidet nie; Gleichstände 0. Ausgeführte Regeloption:
+  nachlegen 99,4 %, Konzept Fast Track 98,1 %, nach Vervollst. annehmen 97,4 %, Leads withdraw 100 % → die PSP findet die feste Regel.
+- Gepaart je Seed gegen die feste Regel (potenzial_20261209/regeln_seeds.csv): +0,11 ± 0,28 d, Abweichungen +0,016 ± 0,036, −0,2 ± 1,1 pp
+  → kein Unterschied. Gegen die reine Conformance-Policy (cvd): +2,26 ± 0,36 d für +0,438 ± 0,029 Abweichungen je Fall (−24,7 pp).
+- Damit stehen beide Ränder von Rev 04: immer Conformance (−0,103 D, +0,48 d) und immer Zeit (+0,335 D, +2,74 d); P90/P80/P70 liegen
+  dazwischen auf der Linie der festen Regeln. Die PSP-Policy reproduziert an beiden Rändern im Wesentlichen eine feste Regel
+  (Zeit: Regel; Conformance: senden + kein Fast Track, bei gleicher D ~1 d schneller).
+- Bilder: EXTRAZWISCHENERGEBNISSE/Run_Echt_15_RCT0_Rev4 (auswertung_rev4.png mit beiden Rändern, entscheidungen_rev4.png, abwaegung_rev4.png);
+  vergleich4.md/csv aktualisiert.
+
+## 2026-12-09 09:45: GESTARTET reine Zeit-Policy (Revision 04 „immer nach Durchlaufzeit“) – Gegenstück zur reinen Conformance-Policy
+
+- Nutzer: „lass den Durchlaufzeit-Run laufen“. Neue Dateien policies/uncertainty_policy/cvt_policy.py, cvt_ol_run.py, cvt_ol_pipeline.py
+  (Kopien der cvd-Dateien; cv2/cv4/cvd bleiben unverändert): can_T (alle Optionen bei T sicher) → kleinstes V_T (Mittel/ERM je Option),
+  sonst Bank; Gleichstand → Bank; Conformance nur im Audit. Entspricht Rev 04 mit q_D = ∞ ohne den Zweig „nur can_D → Conformance“.
+- Lauf results/cvt_12seeds_20261209, 12 Seeds × 200, gepaart gegen dieselbe Bank wie Rev 04; tmux cvt_kette (kette_zeit.sh: Lauf,
+  vergleich4.py, bilder_rev4.py), Ende ≈ 11:30. Erwartung (Audit 10:10): ≈ feste Regel, +2,5 d, Abweichungen ≈ +0,30 je Fall.
+- „Immer nach Conformance“ gibt es schon: reine Conformance-Policy (cvd, −0,103 je Fall, +0,48 d); Rev 04 P70 trifft dieselben
+  Entscheidungen. Beide Ränder stehen jetzt in EXTRAZWISCHENERGEBNISSE/Run_Echt_15_RCT0_Rev4/auswertung_rev4.png (Zeitzeile nach dem Lauf).
+
+## 2026-12-09 09:40: Revision-03-Läufe auf Wunsch des Nutzers abgebrochen – P50 mit 8 Seeds als letzter Stand, P70/P80/P95 entfallen
+
+- tmux potenzial_kette beendet während results/cv3_p50_12seeds_20261208 (Seeds 0–7 fertig, seed8/seed9 unvollständig, status.json = aborted).
+- P50, 8 Seeds gegen die Bank: Zeitvorteil +1,77 ± 0,49 d, Abweichungen +0,085 ± 0,026 je Fall, konform −3,8 ± 1,0 pp.
+  Gleiche Seeds: Rev 03 P90 +2,75 d / +0,280; Rev 04 P90 +1,61 d / +0,061; Rev 04 P80 +0,77 d / −0,069; Rev 04 P70 +0,39 d / −0,005.
+- Gepaart: P50 − Rev 03 P90 −0,98 ± 0,39 d, D −0,195 ± 0,056; P50 − Rev 04 P90 +0,16 ± 0,43 d, D +0,024 ± 0,036 (n.s.);
+  P50 − Rev 04 P80 +1,00 ± 0,35 d, D +0,154 ± 0,027.
+- Fazit: Rev 03 P50 liegt wie im Zwischenstand von 09:30 auf Revision 04 P90 (gleicher Punkt der Abwägung); die Perzentil-Regel bringt
+  gegenüber Rev 04 nichts Neues. Das Bild EXTRAZWISCHENERGEBNISSE/Run_Echt_15_RCT0_Rev4/auswertung_rev4.png zeigt nur Bank + Rev 04.
+
+## 2026-12-09 09:30: ZWISCHENSTAND Revision 03 P50 (Seeds 0–5) – landet bei Revision 04 P90
+
+- results/cv3_p50_12seeds_20261208, 6 von 12 Seeds: Zeitvorteil +1,75 ± 0,67 d, Abweichungen +0,098 ± 0,033 je Fall, konform −3,4 ± 1,4 pp.
+  Gleiche Seeds: Rev 03 P90 +2,65 d / +0,240; Rev 04 P90 +1,74 d / +0,038; Rev 04 P80 +0,88 d / −0,069.
+- Gepaart: P50 − Rev 03 P90 −0,90 ± 0,51 d, D −0,142 ± 0,050, +11,0 pp; P50 − Rev 04 P90 +0,01 ± 0,55 d, D +0,061 ± 0,034 (n.s.).
+- D-Modus 46–60 % je Punkt (P90: 6–53 %); Fast Track am Konzept 52,5 % (P90 89 %, Rev 04 P90 36 %).
+
+## 2026-12-09 10:10: Revision 04 „nur nach Zeit“ wäre die feste Regel – best_T ist an allen Punkten zu 96–99 % die Regeloption
+
+- Audit Rev 04 NB P90 (best_T = zeitbeste Option, lexikographisch V_T dann V_D): Regeloption bei nachlegen 97,5 %, Konzept 98,1 % (Fast Track),
+  nach Vervollst. 96,4 %, Leads 98,8 %; can_T 98–99 %; vorhergesagter Zeitvorteil der Regeloption im Median 2,0 / 2,4 / 2,9 / 2,3 d. Gleich in P80
+  und cvd (97–99,9 %). Ausgeführt wurde die Regeloption in P90 nur zu 100 / 36 / 88 / 95 % (Konzept: Nebenbedingung).
+- Erwartung für Rev 04 ohne Nebenbedingung: ≈ feste Regel, Zeitvorteil ≈ +2,5 d (Regel +2,63; Fehlwahlen in 2–3 % der Entscheidungen ≈ −0,1 d wie
+  cv_olsv), Abweichungen ≈ +0,30 je Fall (≈ 53 % konform), dazu doppelte Annahme wie bei der Regel (≈ 3 % der Fälle) ohne Sperre.
+- Lauf (≈ 1,7 h, nach der Rev-03-Kette) braucht OK.
+
+## 2026-12-09 10:00: Durchlaufzeit – Lücke der Zeit-Policies zur Regel kommt aus fehlendem Eingriff (cv_olsv, Rev 02) oder gewollter Conformance (Rev 03/04), kaum aus falschen Entscheidungen
+
+- potenzial_20261209/diagnose_zeit.py (diagnose_zeit.md, diagnose_zeit_faelle.csv): Besuche mit Entscheider + ausgeführter Option, jeder Fall gepaart
+  mit demselben Fall im Regel-Lauf (Δ Durchlaufzeit), Gruppen nach Abweichung von der Regeloption. Obergrenze Zeit = feste Regel +2,63 d (Regeloption
+  im Simulator für praktisch jeden Fall schneller, 11-19; frühere PSP tlsvk +2,61 / olsvcf +2,64 erreichten sie).
+- Beiträge zur Lücke (d je Fall): cv_olsv (Lücke 0,24): kein Eingriff +0,30 (bank_best an Konzept/nach Vervollst./Leads, Bank zieht dann zu 86–95 %
+  bzw. 20 % die langsame Option), eigene langsame Wahl +0,14 (≈ 2,7 % der Fälle), Rest −0,20. Rev 02 (0,52): kein Eingriff +0,84 (no_change: Leads
+  1.438 und nachlegen 2.251 Besuche der Bank überlassen, 21 % bzw. 7 % langsam), eigene +0,04, Rest −0,36. Rev 03 P90 (0,52): eigene +0,23, davon 92 %
+  der langsamen Wahlen im D-Modus (gewollt), kein Eingriff +0,02, Rest +0,27. Rev 04 P90 (1,40): eigene +1,45, fast ganz Konzept ohne Fast Track wegen
+  Nebenbedingung (97 % der langsamen Wahlen constraint_violated/conformance_only), kein Eingriff −0,01.
+- „Rest“ = Fälle ohne Abweichung von der Regel (±0,2–0,4 d): Paarungsrauschen zwischen Läufen; Gruppenbeiträge daher nur grob (≈ ±0,3 d).
+- Folgerung: Falsch entscheidet keine Zeit-Policy nennenswert (≤ 0,14 d). Wo nicht gewollt, verliert sie durch Nichteingreifen (Bank zieht die
+  langsame Option); Rev 03/04 setzen immer durch und haben das Problem nicht. Zeit-Obergrenze +2,6 d nur mit Fast Track (−20 pp Konformität).
+
+## 2026-12-09 09:40: Greift die Conformance-Policy zu wenig ein oder entscheidet falsch? Beides nur ≈ 0,02 Abweichungen je Fall; Grenze über die Punkte realistisch ≈ −22 %
+
+- potenzial_20261209/diagnose_eingriffe.py (diagnose_eingriffe.md, diagnose_besuche.csv): jeder Besuch mit ≥ 2 Optionen in den bewerteten Fällen,
+  Entscheider aus dem Audit, ausgeführte Option aus den Events (choices.pkl hat nur die Rückgabe der Policy), „schädlich“ nach bekanntem Mechanismus.
+- Zu wenig Eingriff (reine Conformance, je 100 Fälle): nachlegen 21,0 von 117,6 Besuchen nicht abgedeckt (first_only: spätere Angebotsrunden →
+  Bank, 3 % neues Angebot ohne Senden → 0,54 schädlich); Enthaltungen selten (63 von ≈ 5.000 Besuchen, epistemisch) → 0,33 schädlich. Summe ≈ 0,9.
+- Falsche eigene Entscheidungen: nachlegen 0 (immer senden); Konzept Fast Track 1 % → 0,08 (P80 0,29); nach Vervollst. A_Accepted trotz schon
+  angenommen 0,67 (P80 0,50) – der PSP erkennt die doppelte Annahme nicht; Leads start 45 % → doppelter W_Handle-leads-Start (Simulator, ≈ 4 % je
+  Start, auch Bank) 0,58 statt 0,29 bei der Bank. Summe ≈ 1,3.
+- R1-Züge „−O_Sent“: reine Conformance 3,0 je 100 Fälle, davon nur 0,7 in Fällen mit neuem Angebot an nachlegen; 2,2 (feste Regel 1,8) entstehen,
+  wo kein Entscheidungspunkt ein neues Angebot erzeugt (z. B. nach A_Incomplete). Ebenso Rest der abgebrochenen Angebote und C2-Züge der festen Regel.
+- Folgerung: Die gebundenen Züge, die die beste feste Regel noch hat (4,2 je 100), liegen fast alle außerhalb der Punkte → realistische Grenze über
+  die vier Entscheidungen ≈ 0,48 Abweichungen je Fall (≈ −22 %), nicht −29 %. Perfekte Entscheidungen der Policy brächten ≈ −0,02 je Fall (im Rauschen).
+  Kleine Hebel: Policy an jedem nachlegen-Besuch (statt first_only) ≈ −0,005; Sperre doppelter Annahme ≈ −0,006 (deckt die Simulatorkorrektur ab).
+
+## 2026-12-09 09:10: Was ist maximal herauszuholen? Nur ≈ 0,18 der 0,626 Abweichungen je Fall hängen an den vier Entscheidungspunkten
+
+- potenzial_20261209/maximum.py (maximum.md/.csv, maximum_faelle.csv): Alignment-Züge je 100 Fälle, Bank und fünf Arme, 12 Seeds × 200 Fälle.
+- An Entscheidungen gebunden (Bank → senden + ohne FT → reine Conformance): fehlendes Senden vor neuem Angebot (R1) 11,0 → 1,8 → 3,0; abgebrochene
+  Angebote 4,6 → 1,8 → 2,7; Fast Track trotz späterem A_Incomplete (C2) 1,9 → 0,2 → 0,4 (feste Regel 34,5); Leads doppelt 0,5 → 0,5 → 1,0 (Leads start
+  mit Sperre 2,1); A_Accepted doppelt 0 → 0 → 0,6. Summe 18,0 → 4,2 → 7,7.
+- Rest (Rückläufer O_Returned, Unvollständig-Schleifen, neue Angebote nach A_Incomplete, Validierung …) 44,6 bei der Bank, 44,6–48,6 in allen Armen
+  ohne Fast Track (feste Regel 54,9): kein Entscheidungspunkt steuert ihn.
+- Obergrenze über die vier Entscheidungen: ≈ 0,45 Abweichungen je Fall (−0,18, −29 %), falls alle gebundenen Züge verschwänden und der Rest gleich
+  bliebe. Erreicht: beste feste Regel −0,111 (−18 %); Rest der Lücke ≈ 0,04 gebundene Züge + ≈ 0,03 Anstieg im Rest.
+- Zeit: Obergrenze bisher +2,6 d (Fast Track, feste Regel); ohne Fast Track ≈ +0,9 d. Fast Track: 81,8 % der Fälle, davon 52,8 % später A_Incomplete
+  → mit Vorauswissen bliebe etwa die Hälfte des Fast-Track-Gewinns konform; am Konzept nicht vorhersagbar (Rev 04 AUC 0,52). Orakel-Lauf möglich (braucht OK).
+
+## 2026-12-09 10:20: Revision 04 in v5 mit den 11 Laurens-1TF1-Optionsnetzen gestartet (Kalibrierung, dann 12 Seeds)
+
+- Nutzerwunsch: „das selbe wie Run_Echt_15_RCT0_Rev4“ für Laurens-1TF1. Entscheidungen: Soll-Modell BPIC17_ToBe_angepasst (wie alle
+  v5-Läufe), P90 mit 12 Seeds × 200 gegen die Bank, Rev-03-Kette abgebrochen (war es schon, 09:40).
+- Vorbereitung (cv4_v5_20261209/vorbereitung.md): v5-RCT60k, 191.339 historische Besuche (Nicht-Testfälle), 32.023 Spuren ausgerichtet.
+  q_D = 4 an allen 5 Punkten (mittl. D ≈ 1,5–1,6; zufällige Wahlen), q_T 39–42 d. Die v5-Bank hat dagegen mittl. D ≈ 1,0 und
+  Fall-P90 = 3 (1.200 Bankfälle) → Nutzer: Nebenbedingung q_D fest 3 (Bank-Verhalten, inhaltlich wie im echten Lauf). ERM-Schalter
+  q_T/q_D bleiben aus dem Trainingslog.
+- Kalibrierung τ: Verfahren Rev 02/03 (Referenz 50 × 100, ±10 % / ±0,25, Ziel 0,75) auf dem v5-Sampler, 250 Entscheidungen
+  (tmux cv4v5_kalib, ETA ≈ 12:05). Smoke (5 Entscheidungen): Decoder-Masken prod = ref in 11/11 Optionen.
+- Online: cv4_v5_run.py (CV4Policy unverändert, Ziehungen wie der CV/ERM-Lauf der 11 Netze, ohne Bank-Mischung), Bank-Arm
+  run.py --policy cv --mode bank mit gleicher Saat; Pipeline cv4_v5_pipeline.py → results/cv4v5_q3_12seeds_20261209 (tmux cv4v5_kette,
+  startet nach der Kalibrierung, ≈ 5 h). Smoke (3 Fälle, q 4): 15 Entscheidungen, NB 1× verletzt, ERM_T bei 97 % der Optionen.
+
+## 2026-12-09 09:55: ERGEBNIS (nachgetragen) Laurens-1TF1 ep15 → 11 Optionsnetze + CV/ERM (Rev 01) in v5 – +2,38 d, −4,5 pp, D +0,16 (1 Seed, n.s.)
+
+- laurens_1tf1_ep15_ol11_20261208_105536 (gestartet 08.12. 11:10, fertig 09.12. 08:50): 11 Netze (Punkt × Option, v5 hat 5 Punkte,
+  channel+angebot_nachlegen mit 3 Optionen), je warm von Laurens-1TF1 ep15, v5-RCT60k (Train 39.001 / Val 8.999 / Test 12.000),
+  Rezept wie olsv (Stufe A 40/20, Stufe B Suffix-Verlust 10/5, LR 3e-5, TF 1, nur Proben am eigenen Punkt).
+- Policy CV/ERM (cv_policy, feste Schwellen epi/alea 0,3, Grenze 2, γ 0,2), 1 Seed × 200, Konformanz gegen BPIC17_ToBe_angepasst:
+  Bank 23,03 d / 47,0 % / D 0,91; Policy 20,65 d / 42,5 % / D 1,07 → +2,38 ± 1,42 d (deskriptiv, je Fall), −4,5 pp, D +0,16 ± 0,12.
+- Modus: Conformance 63 %, Zeit 37 %, Eingriff 77 %. Kalibrierung: T-Bias +4,1 d, D-Bias +0,54 (PSP überschätzt Abweichungen wie
+  im echten Log), Spearman T 0,22 / D 0,28. Diagnose: laurens_1tf1_ep15_ol11_20261208_105536/diagnose/diagnose.md.
+
+## 2026-12-09 08:55: ERGEBNIS Revision 04 NB P70 (q_D = 0) – gleiche Entscheidungen wie P80 und reine Conformance-Policy, aber D nur −0,035; Unterschied ist Laufrauschen
+
+- results/cv4_c70_12seeds_20261208: Abweichungen je Fall 0,591 (−0,035 ± 0,029, −6 %), konform 76,7 % (+4,5 ± 1,2 pp), Zeitvorteil +0,08 ± 0,43 d.
+  Doppelt angenommen 0,7 %.
+- Entscheidungen: NB verletzt 100 %, Conformance aktiv 98,8 % → dieselbe Regel wie cvd (kleinstes V_D). Je Punkt fast gleich wie P80/cvd: senden
+  100 %, kein Fast Track 97,9 %, nach Vervollst. A_Accepted 64,3 % (P80 66,4, cvd 62,5), Leads start 44,1 % (44,1 / 45,0).
+- Gepaart: P70 − cvd D +0,068 ± 0,036, Zeit −0,40 ± 0,28; P70 − P80 D +0,060 ± 0,027; P80 − cvd D +0,007 ± 0,023. Je Seed schwankt dieselbe Regel
+  um bis zu 0,3 Abweichungen je Fall (Seed 5: P70 +0,09, P80 −0,16, cvd −0,235) → Unterschiede zwischen Einzelläufen unter ≈ 2,5 SE nicht deuten.
+- Gepoolt über die drei gleichwertigen Läufe (P70, P80, cvd): Zeit +0,34 ± 0,39 d, D −0,078 ± 0,024 (−12 %), konform +5,2 ± 1,0 pp; gegen die beste
+  feste Regel (senden + ohne FT) +0,92 ± 0,24 d schneller, D +0,033 ± 0,038 (n.s.), −2,0 ± 1,0 pp. Korrektur zu 05:05: Der D-getriebene PSP liegt
+  in der Punktschätzung etwas unter der besten festen Regel (nicht signifikant), ist aber rund 0,9 d schneller.
+- Revision-04-Kurve: P90 (+1,23 d, D +0,029) → P80/P70 (≈ +0,3–0,5 d, D ≈ −0,08); weiter auf der Linie der festen Regeln.
+- Nachtrag 09:05 (gepaart je Seed, Pool aus P70/P80/cvd): gegen „Regel ohne FT, Leads bearbeiten, mit Sperre“ Zeit −0,59 ± 0,30 d bei
+  gleichem D (−0,002 ± 0,034); gegen „Regel ohne FT, mit Sperre“ −0,42 ± 0,31 d, D −0,021 ± 0,021. → Bei gleicher Konformität ist eine feste
+  Regel (≈ 2 SE) schneller als der D-getriebene PSP; der PSP schlägt nur „senden + ohne FT, sonst Bank“. Kein Beleg für Fallsteuerung über die
+  festen Regeln hinaus.
+- Kette: Rev-03-Läufe P50/P70/P80/P95 seit 08:28 (cv3 kette.sh), ETA ≈ 10:10 / 11:55 / 13:40 / 15:25.
+
+## 2026-12-09 06:50: ERGEBNIS Revision 04 NB P80 (q_D = 1) – landet auf der reinen Conformance-Policy: D −15 %, +0,46 d; zwischen q_D = 2 und 1 kippt die Policy
+
+- results/cv4_c80_12seeds_20261208, 12 Seeds × 200 Fälle, gepaart gegen dieselbe Bank: Abweichungen je Fall 0,530 (−0,095 ± 0,025, −15 %),
+  konform 78,2 % (+6,0 ± 1,0 pp), Zeitvorteil +0,46 ± 0,39 d. Doppelt angenommen 0,5 %.
+- Entscheidungen: NB verletzt 71,2 % der geprüften (P90: 19,7 %), Conformance aktiv 70,9 %, Zeit aktiv 29,0 %. Je Punkt: nachlegen O_Sent 100 %
+  (NB verletzt 39,6 %); Konzept kein Fast Track 98,5 % (NB verletzt 99,9 % – Fast Track hat fast immer V_D > 1); nach Vervollst. A_Accepted
+  66,4 % (cvd 62,5); Leads start 44,1 % (cvd 45,0).
+- Gepaart (P80 − Arm): reine Conformance −0,02 ± 0,38 d, D +0,007 ± 0,023, +1,1 ± 0,6 pp (gleich); NB P90 −0,78 ± 0,38 d, D −0,124 ± 0,041,
+  +8,0 ± 1,0 pp; senden + ohne FT +1,04 ± 0,28 d, D +0,016 ± 0,040 (gleich); ohne FT + Leads start mit Sperre −0,47 ± 0,36 d, D −0,019 ± 0,037.
+- Fazit: Mit q_D = 1 bindet die Nebenbedingung fast überall; die Zeit holt innerhalb von D ≤ 1 nichts zusätzlich heraus (P80 = cvd). Der
+  Übergang q_D = 2 → 1 tauscht 0,78 d gegen 0,124 Abweichungen je Fall (8 pp), fast nur über den Fast Track am Konzept (36 % → 1,5 %).
+  Die Revision-04-Kurve liegt damit auf der Linie der festen Regeln; P70 (q_D = 0) läuft, ETA ≈ 08:30.
+
+## 2026-12-09 05:05: ERGEBNIS reine Conformance-Policy (cvd) – PSP erreicht das Potenzial der besten festen Regel (D −16 % gegen −18 %, gepaart gleich) und ist dabei 1,07 d schneller als diese
+
+- results/cvd_12seeds_20261209 (CVDPolicy: can_D → kleinstes V_D, Mittel/ERM je Option, epistemischer Filter bei D; sonst Bank), 12 Seeds × 200 Fälle,
+  gepaart gegen dieselbe Bank: Abweichungen je Fall 0,523 (−0,103 ± 0,034, −16 %), konform 77,2 % (+5,0 ± 1,2 pp), Zeitvorteil +0,48 ± 0,47 d.
+- Entscheidungen: 99,1 % nur D, 0,9 % Enthaltung, Simulatorwahl geändert 31,3 %. Je Punkt (ausgeführt, Bank in Klammern): nachlegen O_Sent 99,7 %
+  (91,3), Konzept W_Complete application|start 99,1 % (95,1) – also selbst „immer senden“ und „kein Fast Track“ gefunden; nach Vervollst.
+  A_Accepted 62,5 % (21,0) und Leads start 45,0 % (20,6) – dort fallweise. Doppelt angenommen 0,7 % der Fälle (Rev 04 1,1 %, feste Regeln 3–5 %).
+- Gepaart (cvd − Arm, gleiche Seeds): senden + ohne FT: Zeit +1,07 ± 0,38 d, D +0,008 ± 0,037, konform −2,2 ± 1,1 pp; Regel ohne FT mit Sperre:
+  −0,28 ± 0,30 d, D −0,046 ± 0,022; ohne FT + Leads start mit Sperre: −0,45 ± 0,37 d, D −0,027 ± 0,026; Rev 04 P90: −0,75 ± 0,39 d, D −0,132 ± 0,031,
+  +7,0 ± 1,1 pp.
+- Fazit: Das maximale Conformance-Potenzial des PSP (≈ −0,10 Abweichungen je Fall, +5 pp) entspricht dem der besten festen Regel; der PSP findet
+  die beiden Hebel selbst und entscheidet an den anderen beiden Punkten fallweise so, dass er bei gleicher Abweichungszahl 1,07 d schneller ist.
+  Gegen die Linie der festen Regeln (senden + ohne FT ↔ ohne FT + Leads start mit Sperre) liegt cvd ≈ 0,017 Abweichungen besser (im Rauschen).
+  Rev 04 P90 schöpft davon nichts aus (D +0,029); NB P80/P70 laufen (ETA 07:00 / 08:45).
+
+## 2026-12-09 03:20: ERGEBNIS Revision 03 P90 online – +2,11 d wie Revision 02, Abweichungen +0,253 je Fall (+40 %); liegt bei der festen Regel
+
+- results/cv3_p90_12seeds_20261208, 12 Seeds × 200 Fälle, gepaart gegen dieselbe Bank: Zeitvorteil +2,11 ± 0,49 d, Abweichungen je Fall 0,878
+  (+0,253 ± 0,046, +40 %), konform 56,5 % (−15,7 ± 1,4 pp). Revision 02: +2,11 d, +0,287, 54,5 %; feste Regel +2,63 d, +0,319, 52,6 %.
+- Entscheidungen: D-Modus 28,1 %, Policy setzt durch 97,1 % (davon 29,7 % gegen die Bankprognose), Simulatorwahl geändert 35,1 %.
+- Doppelt angenommene Fälle 1,2 % (Artefakt, siehe 02:45) → ohne Artefakt höchstens ≈ +1 pp.
+- Fazit: Die Perzentil-Regel für „kritische“ Fälle (Rev 03) verschiebt den Punkt nur wenig von Rev 02 weg Richtung Konformität; sie liegt wie
+  Rev 02/04 auf der Linie der festen Regeln. Restliche Perzentile P50/P70/P80/P95 laufen nach der Potenzial-Kette (kette5.sh).
+- vergleich.py (cv3) scheiterte am selben itertuples-Fehler wie vergleich4 (Spalten mit '|'); auf iterrows umgestellt, nachgeholt (vergleich.md).
+
+## 2026-12-09 03:00: ERGEBNIS feste Regeln mit Sperre – Zeitvorteil der Regel hängt nicht am Artefakt; „Leads bearbeiten“ ist mit Sperre so konform wie withdraw; feste Regel schlägt die Bank in beiden Zielen
+
+Lauf potenzial_20261209/regeln.py, Arme *_g (GuardedRulePolicy), 12 Seeds × 200 Fälle, Aufbau F, gepaart gegen dieselbe Bank (Bankprüfung ok).
+
+| Arm | Zeitvorteil (d) | Abweichungen je Fall (Δ, relativ) | konform |
+|---|---|---|---|
+| feste Regel, mit Sperre | +2,48 ± 0,47 | 0,919 (+0,293 ± 0,040, +47 %) | 55,4 % (−16,8 pp) |
+| Regel ohne FT, mit Sperre | +0,76 ± 0,51 | 0,569 (−0,057 ± 0,027, −9 %) | 77,8 % (+5,6 pp) |
+| ohne FT, Leads start, mit Sperre | +0,93 ± 0,30 | 0,550 (−0,076 ± 0,043, −12 %) | 77,5 % (+5,3 pp) |
+| (senden + ohne FT, sonst Bank, ohne Sperre nötig) | −0,59 ± 0,46 | 0,515 (−0,111 ± 0,040, −18 %) | 79,4 % (+7,2 pp) |
+
+- Sperre gepaart (gleiche Seeds, mit − ohne): feste Regel −0,15 ± 0,39 d, +2,8 ± 1,0 pp, D −0,026 ± 0,020; Regel ohne FT +0,50 ± 0,29 d,
+  +1,0 ± 1,1 pp, D +0,028 ± 0,027 (Rauschen durch entkoppelte Zufallsströme); Leads start +0,03 ± 0,30 d, +4,2 ± 1,1 pp, D −0,033 ± 0,030.
+- Doppelt angenommene Fälle (bewertete Fälle): feste Regel 3,5 %, Regel ohne FT 3,1 %, Leads start 5,3 %, senden + ohne FT 0 %, Bank 0 %;
+  mit Sperre 0,1 / 0,04 / 0 %. PSP-Läufe: Revision 02 4,2 %, Revision 03 P90 1,3 % (6 Seeds), Revision 04 P90 1,1 % → Rev 04 ohne Artefakt
+  höchstens ≈ +1 pp; liegt weiter auf der Linie der festen Regeln, nicht darüber.
+- Folgerungen: (1) Der Zeitvorteil der festen Regel stammt nicht aus dem Artefakt. (2) „Leads bearbeiten ist weniger konform“ (02:20) war das
+  Artefakt: mit Sperre gegen withdraw −0,2 ± 1,3 pp, D −0,020 ± 0,042, Zeit +0,17 ± 0,36 d. (3) Korrigiertes Potenzial: bestes Conformance-Ergebnis
+  bleibt senden + ohne FT (D −18 %, 79,4 %, Bankzeit); „ohne FT, Leads start, mit Sperre“ ist schneller als die Bank (+0,93 ± 0,30 d) UND hat
+  weniger Abweichungen (−12 %, +5,3 pp) – gegen senden + ohne FT gepaart +1,51 ± 0,27 d bei D +0,035 ± 0,040 (n.s.).
+- Vergleich: cv4_revision04_20261208/vergleich4.md (Hauptkennzahl Abweichungen je Fall), abwaegung4_abweichungen.png, abwaegung4.png
+  (Beschriftungen jetzt ohne Überlappung).
+
+## 2026-12-09 02:45: Simulatorartefakt „zweites A_Accepted“ an annehmen_nach_vervollstaendigung; Hauptkennzahl jetzt mittlere Abweichungen je Fall
+
+- Herkunft der Abweichungen bei „Leads bearbeiten“ (potenzial_20261209/leads_abweichungen.md): größter Unterschied zu withdraw ist der Zug
+  „+A_Accepted (nach A_Accepted)“, +4,5 je 100 Fälle mit Leads-Entscheidung (1,1 → 5,6), danach „+W_Handle leads (nach W_Handle leads)“ +3,4.
+- Ursache: Der Simulator bietet an annehmen_nach_vervollstaendigung (W_Complete application|resume gegen A_Accepted) A_Accepted auch an, wenn der
+  Fall schon angenommen ist (typisch W_Complete application|start → A_Accepted → W_Complete application|suspend → Punkt). Wer dort A_Accepted
+  erzwingt (feste Regeln, zeitgetriebene Policies), nimmt doppelt an; das Soll-Modell zählt das als Abweichung. Realer Log: 0 von 31.509 Fällen
+  mit zweitem A_Accepted; Bank 0 %. Das Normmodell ist richtig, das Artefakt liegt im Simulator.
+- D-bewusste Policies sehen es im Alignment (Prefix + Optionssuffix) und meiden es überwiegend → laufende PSP-Läufe (cvd, Rev 04 P80/P70) bleiben.
+- Gegenprobe läuft: feste Regeln mit Sperre (regel_g, regel_ohne_ft_g, ohne_ft_leads_start_g; GuardedRulePolicy in regeln.py: zweites
+  A_Accepted → die andere Option). Sperren je Seed 1–27 (über den ganzen Simulatorlauf).
+- Nutzer: mittlere Abweichungszahl statt Anteil konformer Fälle betrachten. Umgesetzt in cv4_revision04_20261208/vergleich4.py: Hauptspalten
+  Abweichungen je Fall / Δ / relativ zur Bank, neue Abbildung abwaegung4_abweichungen.png (Zeitvorteil gegen „Abweichungen weniger als die Bank“);
+  Anteil konform bleibt Nebenkennzahl. Bank 0,626 je Fall; senden + ohne FT −0,111 ± 0,040 (−18 %), Regel ohne FT −0,084 ± 0,028 (−13 %),
+  Leads start −0,044 ± 0,034 (−7 %), Rev 04 P90 +0,029 ± 0,044 (+5 %), Rev 02 +0,287 (+46 %), feste Regel +0,319 (+51 %). Reihenfolge wie beim
+  Anteil konform; die Abweichungszahl streut stärker (schwerer Schwanz: t 2,8 statt 8 beim besten Arm).
+- Vorschlag (braucht OK, nicht während laufender Läufe): A_Accepted an annehmen_nach_vervollstaendigung nur anbieten, wenn noch nicht angenommen.
+
+## 2026-12-09 02:20: ERGEBNIS feste Regeln – echtes Conformance-Potenzial ≈ +7 pp (79,4 % statt 72,2 %) bei Bankzeit; Regel ohne Fast Track +4,6 pp
+
+Lauf potenzial_20261209/regeln.py (regeln.md, regeln.csv, regeln_seeds.csv, regeln_faelle.csv): 12 Seeds × 200 Fälle, Aufbau F,
+Regel an jedem Besuch, gepaart gegen dieselbe Bank (Bankprüfung: Seed 0 reproduziert die Referenz vom 15.11. exakt).
+
+| Arm | Zeitvorteil (d) | konform | Δ konform (pp) | Δ Abweichungen je Fall |
+|---|---|---|---|---|
+| Bank | 0 | 72,2 % | 0 | 0 |
+| feste Regel (Probe) | +2,63 ± 0,37 | 52,6 % | −19,6 ± 1,1 | +0,319 ± 0,039 |
+| Regel ohne Fast Track | +0,26 ± 0,47 | 76,8 % | +4,6 ± 0,9 | −0,084 ± 0,028 |
+| immer senden + nie Fast Track, sonst Bank | −0,59 ± 0,46 | 79,4 % | +7,2 ± 0,9 | −0,111 ± 0,040 |
+| Regel ohne Fast Track, Leads bearbeiten | +0,90 ± 0,48 | 73,3 % | +1,1 ± 1,0 | −0,044 ± 0,034 |
+| Revision 04 NB P90 (zum Vergleich) | +1,23 ± 0,49 | 70,2 % | −2,0 ± 1,2 | +0,029 ± 0,044 |
+
+- Gepaarte Unterschiede zwischen den Armen (je Seed, SE zwischen Seeds):
+  - Fast Track am Konzept (feste Regel − Regel ohne Fast Track): +2,37 ± 0,43 d für −24,2 ± 1,4 pp, also ≈ 10 pp je Tag.
+  - Regelwahl an Leads und nach V. statt Bank (Regel ohne FT − senden + ohne FT): +0,85 ± 0,37 d für −2,5 ± 1,0 pp.
+  - Leads bearbeiten statt withdraw (bei sonst Regel ohne FT): +0,64 ± 0,38 d, −3,5 ± 0,9 pp. Gegen das Simulator-RCT
+    (Einzelwahl, Bank danach: „start“ 7,2 pp konformer): Die Wirkung eines Punkts hängt davon ab, wer danach entscheidet.
+- Das echte Potenzial fester Regeln: ≈ +7 pp (79,4 %) bei etwa Bankzeit (−0,6 ± 0,5 d, n.s.). Meine Schätzung vom 08.12. 20:05
+  (+6 bis +9 pp) stimmt. Die Hochrechnung aus analyse4 (≈ +0,6 d / 78 % für „Regel ohne Fast Track“) lag nahe am Messwert
+  (+0,26 d / 76,8 %).
+- Revision 04 liegt auf der Linie zwischen den festen Regeln („Regel ohne FT, Leads bearbeiten“ → feste Regel: bei +1,23 d
+  ≈ 69,4 %), nicht darüber. Passt zu „Vetos nicht gezielt“.
+- Maßstab für die reine Conformance-Policy: 79,4 %. Im Kurztest wählte sie an Leads „start“ und nach V. „A_Accepted“; genau
+  diese Wahlen sind hier (mit Regel danach) die weniger konformen. Folgt sie dem, landet sie eher unter 79 %.
+- vergleich4.py/abwaegung4.png enthalten die festen Regeln (grün).
+
+## 2026-12-09 02:10: Verbesserungspotenzial der Conformance – feste Regeln, reine Conformance-Policy, Revision 04 mit NB P80/P70 gestartet
+
+Nutzerauftrag (nach der Frage „sagtest du nicht, die Conformance könnte stark angehoben werden?“): diese Läufe durchführen und
+zusätzlich eine reine Conformance-Policy evaluieren, um das Optimierungspotenzial des PSP unabhängig von der Durchlaufzeit zu bestimmen.
+Epistemische Filterung und Mittel/ERM je Option bleiben. „Erstmal gucken, was wirklich das Verbesserungspotenzial ist.“
+
+| Variante | Entscheidungsregel | Erkenntnis |
+|---|---|---|
+| feste Regel ohne Fast Track | deterministisch | Referenz für das erreichbare Potenzial |
+| Revision 04, P90 | q_D = 2 | schon gemessen (+1,23 d, 70,2 %) |
+| Revision 04, P80 | q_D = 1 | strengere Nebenbedingung |
+| Revision 04, P70 | q_D = 0 | sehr strenge Nebenbedingung |
+| reine Conformance-Policy | min V_D | maximales Conformance-Potenzial des PSP |
+
+- Feste Regeln (potenzial_20261209/regeln.py, tmux potenzial_regeln, ohne PSP, Aufbau F wie die feste Regel, Regel an jedem Besuch):
+  - regel_ohne_ft: Nutzerreferenz (Konzept immer W_Complete application, sonst feste Regel).
+  - senden_ohne_ft: nur die beiden Hebel des Bank-Soll-Modells (immer senden, nie Fast Track), sonst Bank. Prüft meine Schätzung
+    „+6 bis +9 pp“ vom 08.12. 20:05.
+  - ohne_ft_leads_start: wie regel_ohne_ft, aber Leads bearbeiten (laut Simulator-RCT 7,2 pp konformer je Wahl).
+  - Nicht dabei: nach Vervollständigung immer „resume“ (RCT n.s., als feste Regel eine Endlosschleife).
+  - Bewertung wie Revision 04 (Bank-Soll-Modell, dijkstra, gepaart gegen dieselbe Bank); die feste Regel läuft als Probe mit.
+- Reine Conformance-Policy: cvd_policy.py (CVDPolicy), cvd_ol_run.py, cvd_ol_pipeline.py (Kopien, cv4_* bleiben unverändert).
+  - Entscheidung: alle Optionen bei D sicher (S_D ≤ τ_D) → kleinstes V_D (Mittel oder ERM je Option); sonst Bank; Gleichstand → Bank.
+    Die Zeit entscheidet nie (best_T nur im Audit). Sonst wie Revision 04 (Ziehungen, τ, q_D, first_only beim Nachlegen).
+  - Tests: tests/test_cvd_policy.py 9 ok (+ 22 von Revision 04). Kurztest 3 Fälle: an Leads „start“ statt des schnelleren
+    „withdraw“, beim Nachlegen senden, keine Ziehfehler.
+- Reihenfolge (jeder PSP-Lauf füllt mit 2 × 14 Prozessen die CPU, parallel brächte nichts):
+  - Rev 03 P90 läuft weiter (seit 01:45).
+  - Die Rev-03-Läufe P50/P70/P80/P95 sind über leere Platzhalter zurückgestellt, damit das Potenzial zuerst kommt.
+  - potenzial_20261209/kette5.sh (tmux potenzial_kette) wartet auf das Ende von cv4_kette. Dann: reine Conformance-Policy →
+    Revision 04 NB P80 → NB P70 → Rev 03 P50/P70/P80/P95. Nach jedem Lauf vergleich4.py.
+  - vergleich4.py kennt jetzt auch die festen Regeln und die reine Conformance-Policy (Familien „Feste Regel (Potenzial)“,
+    „Conformance-Policy“).
+- Erwartete Zeiten: feste Regeln ≈ 02:45, Rev 03 P90 ≈ 03:30, reine Conformance ≈ 05:15, NB P80 ≈ 07:00, NB P70 ≈ 08:45,
+  Rev 03 Rest ≈ 15:30.
+
+## 2026-12-09 01:50: ERGEBNIS Revision 04 online – +1,23 d gegen Bank bei −2,0 pp Konformität (n.s.); Fast Track am Konzept nur ausgedünnt, nicht gezielt (AUC 0,52)
+
+- Lauf results/cv4_c90_12seeds_20261208: 12 Seeds × 200 Fälle, gepaart gegen die Bank, bewertet mit dem Bank-Soll-Modell (V3).
+  - Fertig 01:45. Keine Ziehfehler, die Alignment-Notbremse hat nie gegriffen.
+- Ergebnis (cv4_revision04_20261208/vergleich4.md, abwaegung4.png):
+
+  | Arm | Zeitvorteil (d) | konform | Δ konform (pp) | Δ Abweichungen je Fall |
+  |---|---|---|---|---|
+  | Bank | 0 | 72,2 % | 0 | 0 |
+  | feste Regel | +2,63 ± 0,37 | 52,6 % | −19,6 ± 1,1 | +0,319 ± 0,039 |
+  | Revision 02 | +2,11 ± 0,48 | 54,5 % | −17,7 ± 0,8 | +0,287 ± 0,026 |
+  | Revision 04 | +1,23 ± 0,49 | 70,2 % | −2,0 ± 1,2 | +0,029 ± 0,044 |
+
+- Entscheidungen (6.331 bewertete):
+  - Modus Zeit mit Nebenbedingung 97,3 %, nur T 1,0 %, nur D 1,7 %, Enthaltung 0,0 %.
+  - Nebenbedingung verletzt in 19,7 %; Simulatorwahl geändert in 27,6 %.
+- Ausgeführte Option je Punkt (gezogene Bankwahl in Klammern):
+  - Nachlegen: O_Sent 100 % (92,4 %), Nebenbedingung verletzt 5,7 %.
+  - Konzept: Fast Track A_Accepted 36,0 % (5,2 %), Nebenbedingung verletzt 64,0 %.
+  - Nach Vervollständigung: A_Accepted 87,6 % (26,7 %), verletzt 11,8 %.
+  - Leads: withdraw 95,1 % (79,4 %), verletzt 5,3 %.
+  - Außerhalb des Konzept-Punkts also praktisch die feste Regel.
+- Zielgenauigkeit am Konzept-Punkt (cv4_revision04_20261208/analyse4.md, analyse4_faelle.csv).
+  - Vorgehen: je Fall gepaart mit demselben Fall im Regel-Arm (Fast Track für alle). Die Abweichungen der Regel-Fälle sind neu
+    gerechnet (dijkstra). Prüfung: Regel +2,63 d / 52,6 % wie Referenz, Bank-Abweichungen zu 100 % gleich dem Lauf.
+
+  | Gruppe (was Rev 04 am Konzept tat) | Anteil | Rev 04: Δ Zeit / Δ konform | Regel: Δ Zeit / Δ konform |
+  |---|---|---|---|
+  | Fast Track | 21 % | +3,00 d / −29,1 pp | +3,97 d / −27,2 pp |
+  | Veto (Nebenbedingung verletzt) | 37 % | +0,05 d / +9,6 pp | +3,90 d / −33,8 pp |
+  | kein Konzept-Punkt | 41 % | +1,42 d / +1,5 pp | +0,88 d / −2,7 pp |
+
+  - In den durchgelassenen Fällen kostet der Fast Track so viel Konformität wie unter der Regel.
+  - Die vetoierten Fälle wären unter der Regel kaum riskanter gewesen: −33,8 gegen −27,2 pp, Unterschied −6,6 ± 3,7 pp.
+  - AUC von V_D(A_Accepted) für „unter der Regel nicht konform“ 0,524 (μ_D 0,528, Differenz der V_D 0,502): Die D-Vorhersage ordnet
+    die Fälle nicht.
+  - Die Vorhersage überschätzt D: μ_D(A_Accepted) 1,50–1,69 gegen realisiert 1,09–1,22. V_D(A_Accepted) liegt im Mittel bei 1,9–2,3,
+    die Schwelle q = 2 schneidet mitten hindurch. Folge: hohe Vetoquote, die praktisch zufällig auf die Fälle fällt.
+- Deutung:
+  - Revision 04 liegt auf der Linie zwischen „am Konzept nie Fast Track, sonst Regel“ und der festen Regel.
+  - Diesen Punkt erreicht auch eine feste Zufallsregel mit ≈ 36 % Fast Track am Konzept (gefolgert aus AUC ≈ 0,5, nicht gelaufen).
+  - Die Abwägung kommt aus der Vetoquote, nicht aus fallgenauer Auswahl.
+  - Grobe Hochrechnung aus den Gruppenwerten (kein Lauf): „am Konzept nie Fast Track, sonst Regel“ ≈ +0,6 d bei ≈ 78 % konform,
+    passt zum Spielraum des Bank-Soll-Modells (+6–9 pp).
+- vergleich4.py: Die Punkttabelle scheiterte an itertuples mit Spaltennamen mit „|“ (KeyError). Behoben, neu gerechnet.
+- Rev-03-Kette läuft seit 01:45 (P90, P50, P70, P80, P95), je ≈ 1 h 50, Ende ≈ 11 Uhr. Danach rechnet kette4.sh vergleich4.py neu.
+
+## 2026-12-09 00:05: Lauf Revision 04 hängt im GLPK-Simplex des Alignments; exaktes Dijkstra ohne LP liefert identische Abweichungen, 5–7× schneller
+
+- Seed 0 von cv4_c90_12seeds_20261208 hängt seit 23:04 an einer Entscheidung.
+  - gdb: Alle Stack-Proben liegen in glp_simplex/spx_primal (cvxopt). pm4py nutzt GLPK in der LP-Heuristik des state-equation A*.
+  - Speicher seit über 30 min konstant aufs Kilobyte: wahrscheinlich zykelt ein einzelnes LP.
+  - pm4pys Zeitlimit wird nur zwischen zwei LPs geprüft und greift daher nicht.
+- Prüfung der Alternativen (cv4_revision04_20261208/loeser_pruefung*.md). Testsätze:
+  - 1.132 verschiedene simulierte vollständige Spuren (cv_olsv, Bank- und Policy-Arm, 12 Seeds);
+  - 600 Stress-Spuren mit verdoppelten, vertauschten und eingefügten Events und wiederholten Schleifen, bis 108 Events, mittleres D 15.
+
+  | Variante | Ergebnis |
+  |---|---|
+  | scipy-Löser statt GLPK | um Größenordnungen langsamer (> 10 min statt 12 s), verworfen |
+  | dijkstra_less_memory | in 2 von 1.132 Spuren zu hohe Kosten (5 statt 3, 7 statt 5; nicht optimal), verworfen |
+  | dijkstra_no_heuristics | in allen 1.732 Spuren dieselben Abweichungen wie A* mit GLPK |
+
+- Laufzeit dijkstra_no_heuristics gegen A* mit GLPK:
+  - simuliert: Median 0,004 gegen 0,031 s, Maximum 0,09 gegen 1,2 s;
+  - Stress: Median 0,026 gegen 0,13 s, Maximum 0,16 gegen 5,3 s.
+  - Ohne LP kann kein Simplex hängen, und pm4pys Zeitlimit greift in der Schleife.
+- Panne: Der erste Test lief ohne Thread-Begrenzung (BLAS), dazu blieben 8 verwaiste Worker zurück. Die Maschine war etwa 20 min
+  überlastet (Last ~260), bis 00:01. Am Lauf ändert das nur die Laufzeit, nicht die Ergebnisse.
+- Stand der Seeds: Seed 1 fertig (+0,59 d, 75,5 % gegen 74,0 % konform, ein Seed), Seed 2 läuft.
+- 00:07, mit Freigabe des Nutzers: Lauf abgebrochen, Ordner in cv4_c90_12seeds_20261208_abgebrochen_glpk umbenannt (Seeds 1 und 2
+  fertig, nur zur Ansicht).
+- konformanz_policy.abweichungen rechnet ab jetzt mit dijkstra_no_heuristics.
+  - Notbremse ZEITLIMIT_ALIGNMENT 120 s: AlignmentZeitlimit führt im Lauf zu einem Ziehfehler, die Bank entscheidet, im Audit
+    gezählt. Gilt auch für die späteren Rev-03-Läufe.
+  - Gegenprobe: 1.132 von 1.132 gespeicherten A*-Werten gleich; die Notbremse greift.
+- 00:08: Neustart der Kette (tmux cv4_kette).
+  - Seed 0 läuft über die alte Hängestelle hinaus.
+  - Median je Entscheidung 1,9 s statt 3,6 s, keine Ziehfehler.
+  - Erwartete Dauer etwa 1 h 50 (≈ 500 Entscheidungen je Seed, 2 parallel); Rev 03 danach je ≈ 1 h 50.
+
+## 2026-12-08 23:05: Kalibrierung mit Bank-Soll-Modell fertig; Vorschau Revision 04 – praktisch feste Regel mit Veto gegen 2/3 der Konzept-Fast-Tracks
+
+Kalibrierung (cv3_revision03_20261208/kalibrierung.md, 1.200 Entscheidungen, davon 200 mit Referenzziehungen):
+- τ_T 0,1405: gleich Revision 02, die T-Ziehungen sind identisch (400 Optionen, 0,0 d).
+- τ_D 0,4322 (Revision 02: 0,4255).
+- Akzeptanz ≈ 100 %, Abdeckung 0,997–0,999: Der Filter trennt weiterhin nicht.
+- Das PSP überschätzt die Abweichungen gegen die Historie (gewählte Option, Referenzziehungen, μ_D − D_hist):
+
+  | Punkt | μ_D − D_hist |
+  |---|---|
+  | Nachlegen | +0,73 ± 0,11 |
+  | Konzept | +0,42 ± 0,20 |
+  | nach V. | +0,51 ± 0,22 |
+  | Leads | +0,39 ± 0,16 |
+
+  Folge für Revision 04: Geprüft wird V_D (meist ERM, also noch höher) gegen das P90 realisierter Werte (2). Vetos fallen daher
+  eher zu häufig aus.
+- q_crit von Revision 03 (nur noch Vergleich), P90 je Punkt: 2,49 / 1,82 / 1,32 / 1,27.
+- Anteil der Entscheidungen, bei denen best_D ≠ best_T: Konzept 98 %, Leads 44 %, nach V. 31 %, Nachlegen 2 %.
+
+Vorschau Revision 04 (cv4_revision04_20261208/vorschau.md): offline, 300 historische Entscheidungen je Punkt, τ wie oben, q = 2.
+- Modi: Zeit + Nebenbedingung 98–99 %; nur T und nur D je ≤ 1,3 %; Enthaltung 0 %; Gleichstand 0 %.
+- Nebenbedingung verletzt: Konzept 67 %, sonst 5–7 %.
+- Wahl je Punkt (in Klammern historisch):
+  - Nachlegen: O_Sent 100 % (90 %).
+  - Konzept: W_Complete 67 %, Fast Track 33 % (Fast Track historisch 12 %).
+  - nach V.: A_Accepted 93 % (41 %).
+  - Leads: withdraw 94 % (83 %).
+- Die zeitbeste Option ist zu 98–99 % die Option der festen Regel (O_Sent / A_Accepted / A_Accepted / withdraw). Revision 04 ist hier
+  also praktisch die feste Regel mit Veto gegen 2/3 der Konzept-Fast-Tracks.
+- Offline-Sensitivität: D ist ganzzahlig. Die Perzentile ergeben nur q = 0 (P70), 1 (P80), 2 (P90) und 4 (P95).
+  - q ≤ 1: fast reine Conformance-Optimierung (Konzept 100 % Veto, Leads 94 %, nach V. 78 %).
+  - q = 4: fast nie ein Veto (≈ Regel).
+  - P90 ist damit die einzige Zwischenstufe.
+- Grobe Erwartung aus der Zerlegung von Revision 03: zwischen der Regel (+2,63 d, 52,6 % konform) und „Konzept immer schützen“
+  (≈ +1,4 d, ≈ 73 %).
+  - Würden die 2/3 zufällig gewählt: ≈ +1,8 d / ≈ 66 %.
+  - Besser, wenn das PSP die Fälle mit späterem A_Incomplete trifft.
+- Online-Lauf NB P90 seit 23:01 (results/cv4_c90_12seeds_20261208).
+
+## 2026-12-08 22:56: Revision 04 gestartet – ohne Bankmodell, Entscheidungsberechtigung je Zielgröße, Zeit mit Conformance-Nebenbedingung
+
+Nutzerspezifikation (eingefügter Text, 2026-12-08 spätabends), ersetzt Revision 03:
+- Kein Bankmodell, keine vorgelagerte globale Zielpriorisierung.
+- Epistemische Sicherheit weiter je Option und Ziel (S_T ≤ τ_T, S_D ≤ τ_D). Neu: Ein Ziel darf nur entscheiden, wenn beide
+  Optionen dort sicher sind (can_T, can_D). Keine Option wird mehr ganz ausgeschlossen.
+- Modi: beide Ziele → Zeit mit Nebenbedingung; nur T → nur Zeit; nur D → nur Conformance; keins → Bank.
+- Nebenbedingung: zeitbeste Option a_T, wenn V_D(a_T) ≤ q_D,hist(p), sonst die Option mit dem kleinsten V_D.
+  - q_D,hist = historisches P90 der Abweichungen vollständiger Fälle des Trainingslogs; 2 an allen Punkten.
+  - V_D = Mittel oder ERM je Option (ERM-Schalter unverändert, γ 0,2).
+- Gleichstand in V_T → V_D als zweites Kriterium (falls D entscheiden darf), sonst Bank.
+- Eigene Präzisierung: Gleichstand in V_D nach verletzter Nebenbedingung → V_T als zweites Kriterium (selten).
+
+Umsetzung (Revision 02/03 unverändert):
+- policies/uncertainty_policy/cv4_policy.py, cv4_ol_run.py, cv4_ol_pipeline.py.
+- tests/test_cv4_policy.py: 22 ok, darunter das Beispiel aus Abschnitt 5 der Spezifikation (A 15 d / 2,8, B 22 d / 1,4 → B).
+  cv2/cv3-Tests weiter ok. Der Test-Runner kann jetzt mehrere parametrize-Namen.
+- τ_T/τ_D aus der Rev-03-Kalibrierung (Verfahren von Revision 02 mit dem Bank-Soll-Modell, unabhängig von der Entscheidungsregel).
+- Skripte in results_100k/cv4_revision04_20261208/:
+  - vorschau.py: offline auf den 1.192 historischen Entscheidungen, mit Offline-Sensitivität der Nebenbedingung P70/80/90/95;
+  - vergleich4.py;
+  - kette4.sh.
+- Online-Probe mit 3 Fällen (τ von Revision 02): 10 Entscheidungen, alle im Modus Zeit + Nebenbedingung.
+  - Konzept: Fast Track 1× erlaubt (V_D 1,82), 2× abgelehnt (V_D 2,40 bzw. 2,58 > 2).
+  - Nachlegen: immer O_Sent (O_Create Offer V_D 2,4–3,3).
+  - ERM bei T für 95 %, bei D für 80 % der Optionen.
+
+Reihenfolge:
+- Rev-03-Online-Läufe zurückgestellt: leere Platzhalterordner, die die Rev-03-Kette überspringt. Deren Kalibrierung läuft zu Ende.
+- tmux cv4_kette: wartet auf die Kalibrierung, dann Vorschau, NB P90 (12 × 200, ≈ 1 h 40), vergleich4.
+- Danach die Rev-03-Läufe P90, P50, P70, P80, P95 (≈ 8 h) als Vergleich.
+
+## 2026-12-08 21:16: Revision 03 gestartet – kritisch = Perzentil der vorhergesagten R, PSP-Wahl immer durchsetzen (Bank-Soll-Modell)
+
+Nutzerentscheidung (eingefügter Text, 2026-12-08 abends), beide Änderungen gegenüber Revision 02 ausdrücklich gewollt:
+- Kritische Entscheidung: R_i = max über die sicheren Optionen von μ_D (ganzer Fall). Modus D (Abweichungen minimieren), wenn
+  R > q_crit(p), sonst Modus T. q_crit(p) = Perzentil (Hauptlauf P90) von R über historische, ungesehene Entscheidungen.
+- ERM-Schalter unverändert über das historische P90 der realisierten Werte (q_D = 2 auch mit dem neuen Modell).
+- Beide Optionen sicher → beste Option durchsetzen, auch wenn sie der Bankprognose entspricht. Weniger als zwei sichere
+  Optionen oder Gleichstand → Bank. Bankmodell nur noch Prognose und Auswertung; gezogene Simulatorwahl bleibt der Policy unbekannt.
+- Danach Sensitivität P50, P70, P80, P95.
+
+Umsetzung (Revision 02 unverändert):
+- policies/uncertainty_policy/cv3_policy.py, cv3_ol_run.py, cv3_ol_pipeline.py.
+- Tests: tests/test_cv3_policy.py (10 ok, cv2-Tests weiter 10 ok), Runner ohne pytest in tests/ohne_pytest/.
+- Skripte: results_100k/cv3_revision03_20261208/ (vorbereitung, kalibrierung, vergleich, kette.sh).
+
+Vorbereitung (vorbereitung.md):
+- q_D = 2 an allen Punkten (mittleres D 0,61–0,65).
+- Bank-Arm (cv_olsv-Ereignisse, 12 Seeds) neu bewertet: 72,2 % konform, 0,626 Abw./Fall.
+- Für q_crit 300 Entscheidungen je Punkt: 50 Kalibrierfälle + 250 weitere aus den ungesehenen Testfällen (Saat 20261209).
+  Abweichung von der Vorlage (nur Kalibrierfälle): Bei 50 wäre P95 der drittgrößte Wert.
+
+Tests:
+- Kalibrierung mit 8 Entscheidungen: T-Ziehungen identisch mit Revision 02 (0,0 d).
+- Das PSP sieht die Regeln des neuen Modells (Mittel über diese 8 Entscheidungen, vorläufig):
+  - Nachlegen: O_Create Offer μ_D 2,31 gegen O_Sent 0,78 (RCT-Wahrheit +1,41).
+  - Konzept: A_Accepted 1,67 gegen W_Complete application 0,98 (Wahrheit +0,52).
+- Online-Probe mit 3 Fällen (Platzhalter q_crit 1,0) lief fehlerfrei. Ein gezogener Konzept-Fast-Track und ein gezogenes Angebot vor dem Versand wurden durch das Durchsetzen abgewendet.
+
+Kette (tmux cv3_kette, Fortschritt cv3_revision03_20261208/verlauf.md):
+- volle Kalibrierung (≈ 90 min), dann P90 → P50 → P70 → P80 → P95, je 12 Seeds × 200 (≈ 1 h 40 je Lauf).
+- vergleich.py nach jedem Lauf (vergleich.md, abwaegung.png).
+
+## 2026-12-08 20:05: Neues Bank-Soll-Modell BPIC17_ToBe_bank.bpmn – Policy kann Conformance jetzt bewegen (≈ +6–9 pp gegen Bank, Zeit-Policies −20 pp)
+
+Nutzerauftrag: Das Modell soll so angepasst werden, dass die Policy Conformance bewirken kann, nicht zu viel und nicht zu wenig. Es soll realistisch bleiben, die Bank nicht komplett unkonform machen und möglichst dem Wunschprozess der Bank entsprechen.
+Dateien: `prozessmodell_bank_20261208/` mit modell_bank.py, erkunden.py, bewerten.py, pruefen.py sowie modell.md, bewertung.md, pruefen.md und varianten/V0–V5.
+Neue Datei process_models/BPIC17_ToBe_bank.bpmn (+ .png). BPIC17_ToBe_angepasst.bpmn ist unverändert.
+- Regeln (V3):
+  - R1 „erst senden, dann nächstes Angebot“: Keine unversendete Variante vor dem Versand. Das nimmt die 11-20-Entscheidung zurück.
+  - C2 „Fast Track nur für vollständige Anträge“: Annahme ohne Vervollständigung kostet 1 Abweichung, wenn später Unterlagen nachgefordert werden.
+  - Projektion, Simulator und die Punkte nach Vervollständigung und Leads bleiben neutral.
+- Messung:
+  - Echter Log 82,4 → 72,6 % konform, Bank-Arm 78,6 → 72,2 %.
+  - Zeit-Policies: Regel 71,6 → 52,6 % (−19,6 pp gegen Bank), olsv/olsvcf/tlsvk/cv2 ≈ 53–55 %, cv_zztf1 25,8 %.
+  - RCT je Wahl: Variante +1,41 Abweichungen (−72 pp konform); Fast Track +0,52 (−18,6 pp, 53–59 % brauchen später Unterlagen); nach V. n.s.
+  - Spielraum einer Conformance-Policy (immer senden, kein Fast Track): ≈ +6 bis +9 pp gegen die Bank, dazu ein Zielkonflikt mit der Zeit am Konzept-Punkt.
+- Prüfung: Alle Anstiege im Bank-Arm gehen auf die Regelmuster zurück. Im echten Log bleiben 4 Grenzfälle (Fast Track, dann Abbruch während der Prüfung).
+- Verworfen:
+  - V1 (nur R1): kein Zielkonflikt.
+  - V2 (nur C2): Spielraum ≈ +1–3 pp.
+  - V4 (Vervollständigung immer Pflicht): Regel −43 pp.
+  - V5 (+ kein Lead-Anruf): Bank 63,6 %, Regel unglaubwürdig.
+- Grenzen: Die Wirkung ist je Punkt konstant (T-Learner schlägt nirgends die beste feste Option). Für Läufe sind q_D, Referenz und der PSP-D-Pfad noch nicht umgestellt.
+- 20:20 (qd_neu.md): q_D bleibt mit dem neuen Modell an allen Punkten 2. Das mittlere historische D steigt von 0,45 auf 0,62–0,65.
+  - Revision 02 schaltet nur bei μ_D > q_D in den D-Modus. Der Fast-Track-Aufschlag (+0,5) bleibt darunter, also würde die Policy weiter den Fast Track wählen.
+  - Erwartung wie in der Nachauswertung: cv2 ≈ 54–55 % konform (−17,7 pp gegen Bank), Zeitvorteil unverändert.
+  - Für einen Conformance-Gewinn braucht es eine Policy, die D tatsächlich optimiert oder gewichtet.
+  - D-Werte der gespeicherten Kalibrier-Ziehungen sind mit dem alten Modell gerechnet (keine Tokens gespeichert) → τ_D bräuchte einen neuen Kalibrierlauf (≈ 65 min).
+- 20:35 (prozessmodell_bank_20261208/zerlegung_cv2.md): cv2 gegen Bank, je Fall gepaart, nach Eingriffsart zerlegt.
+  - Fälle mit Fast Track am Konzept (48,8 %): +3,16 d, konform −8,6 pp (altes Modell) bzw. −33,0 pp (neues Modell). Das sind +1,54 d und −16,1 pp der Summe.
+  - Fälle nur mit Annahme nach V. (24,7 %): +1,62 d, −5,9 bzw. −6,7 pp (+0,40 d / −1,7 pp).
+  - Sonst (26,4 %): +0,64 d, ±0 pp.
+  - Schätzung für eine Schwelle, die nur den Fast Track abschaltet: ≈ +1,0–1,2 d, ≈ −4 pp gegen Bank (≈ 68 %) statt +2,1 d / −17,7 pp.
+  - Über Bankniveau kommt Revision 02 nicht: Der Hebel liegt in den Minderheitswahlen der Bank (Varianten, Fast Track). Die sagt das Bankmodell nie voraus, also greift die Policy dort nie ein.
+- 20:55 (cv2-Audit, seed*/online/audit/decisions.json, altes Prozessmodell): vorhergesagtes max μ_D der sicheren Optionen je Entscheidung.
+  - Median 0,91 / 0,89 / 1,06 / 0,86 (Leads / Konzept / Nachlegen / nach V.), P90 1,06 / 1,06 / 1,42 / 1,84; Anteil > q_D = 2: 0 / 0,2 / 5,2 / 5,2 %.
+  - Grund für nur 2,8 % D-Modus: Revision 02 vergleicht einen Mittelwert über 300 Ziehungen mit dem P90 einzelner realisierter Fälle. Für „kritisch = oberste X %“ muss das Perzentil über die vorhergesagten μ_D gebildet werden.
+  - Optionsunterschied |Δμ_D| im Median 0,11 / 0,09 / 0,32 / 0,08 → an Leads und nach V. kaum D-Unterschied zwischen den Optionen.
+
+## 2026-12-08 19:30: Spielraum für Conformance im BPIC17-Simulator (Aufbau F) – Bank liegt nahe am Optimum, ≈ −0,04 Abw./Fall (+2 pp) möglich
+
+Nutzerfrage: „Ist an Conformance überhaupt so viel zu rütteln?“ Skript `konformanz_spielraum_20261208/spielraum.py`, Ausgaben spielraum.md, arme_je_seed.csv, zuege.csv, rct_effekte.csv.
+Grundlage: 8.642 Spuren gegen BPIC17_ToBe_angepasst.bpmn ausgerichtet; Bank-Abweichungen stimmen mit cases.csv überein.
+- Arme (12 Seeds × 200, gepaart): Bank 0,505 Abw./Fall bzw. 78,6 % konform. Jede Zeit-Policy liegt darunter:
+  - Regel +0,113 (−7,0 pp)
+  - olsv +0,119
+  - olsvcf +0,097
+  - tlsvk +0,087
+  - cv_zztf1 +0,196 (−10,8 pp)
+  - cv_olsv +0,075
+  - cv2 +0,080
+- Züge im Bank-Arm: fast nur Angebots-, Rückgabe- und Validierungsschleifen. Beispiele je Fall:
+  - −O_Returned 0,084
+  - +O_Created nach O_Create Offer 0,055
+  - +O_Returned nach A_Validating 0,05
+  - +O_Create Offer nach A_Incomplete 0,046
+  - +O_Cancelled 0,05
+  Diese Züge liegen nicht an den Wahlpunkten. Der Regel-Arm hat zusätzlich +A_Accepted nach A_Concept (0,021 statt 0,001) und +W_Complete application nach A_Accepted (0,029 statt 0,002). Das sind direkte Folgen von A_Accepted am Konzept-Punkt.
+- Simulator-RCT (26.400 Fälle, Option 50/50, Ergebnis = Abweichungen des ganzen Falls):
+  - Nachlegen: Senden statt Nachlegen −0,302 ± 0,016 Abw. (+15,6 pp konform), dabei −1,75 d.
+  - Leads: withdraw −0,081 ± 0,021 (+3,3 pp), −1,70 d.
+  - Konzept: A_Accepted +0,056 ± 0,028 (−2,2 pp), aber −4,22 d.
+  - nach V.: A_Accepted +0,020 ± 0,022 (n.s.), −2,56 d.
+  → Zielkonflikt Zeit gegen Conformance nur an Konzept und nach V.
+- Zielgruppenwahl: T-Learner (LightGBM, Bankmodell-Merkmale, Cross-Fitting, IPW) ist an allen Punkten schlechter als die beste feste Option (−0,036 / −0,004 / −0,003 / −0,039) → keine nutzbare Heterogenität.
+- Die Bank wählt mehrheitlich schon die konformere Option: Nachlegen 91,5 % Senden, Leads 79 % withdraw, Konzept 94,5 % weiter vervollständigen, nach V. 74 % resume.
+  Obergrenze mit fester bester Option (additiv aus RCT-Effekten): −0,040 Abw./Fall (0,505 → ≈ 0,465) bzw. ≈ +2 pp konform (78,6 → ≈ 80,6 %). Davon Nachlegen 0,025, Leads 0,010.
+- Vorbehalt: Das additive RCT-Modell sagt für den Regel-Arm ≈ +0,01 voraus, gemessen sind +0,113 ± 0,036. Die Punkteffekte hängen also davon ab, wer stromabwärts entscheidet. Belastbar wäre erst ein direkter Lauf „konformste feste Policy“: Senden, withdraw, Bank an Konzept/nach V. Dieser Lauf ist nicht gestartet.
+- Gegenwelt v3 (injizierte Effekte): dort +4,4 pp möglich, weil Effekte eingebaut waren. Der echte Log liegt mit 80,6 % konform nahe am Bank-Arm.
+
+## 2026-12-08 18:55: ERGEBNIS Revision 02 online – +2,11 d gegen Bank; Altpolicy cv_olsv n.s. (−0,27), Regel 0,52 d vorn (1,9 SE)
+
+`cv2_olsv_12seeds_20261208/summary_all.md` + `cv2_revision02_20261208/online_ergebnis.md`, online_entscheidungen.csv.
+12 Seeds × 200 Fälle, Aufbau F, Bank-Arm aus cv_olsv. Laufzeit 17:07–18:47, keine Quellen während des Laufs geändert.
+- **+2,11 ± 0,48 d gegen Bank.** Abweichungen +0,080 ± 0,024 (konform 78,6 → 72,8 %). P90 37,5 → 33,9 d, P95 45,2 → 43,1 d.
+- Gepaart auf denselben Seeds:
+  - gegen Altpolicy cv_olsv: −0,27 ± 0,21 d, Abweichungen +0,005 ± 0,027 → beides n.s.
+  - gegen cv_zztf1: +0,76 ± 0,31 d schneller, −0,116 Abweichungen.
+  - hinter fester Regel 0,52 ± 0,28, olsv_fest300 0,34 ± 0,31, olsvcf 0,52 ± 0,34, tlsvk 0,49 ± 0,31.
+- Entscheidungen (5.730): Eingriff 32 %, wie Bankprognose 66 %, Enthaltung 2,3 % (unsichere Optionen 1,3 %), Modus D 2,8 %, ERM T 92 % / D 74 % der Optionen.
+  Bankprognose falsch in 10,5 % (Leads 20,6 %, nach V. 11 %, Nachlegen 6,7 %, Konzept 5,4 %).
+- Je Punkt (Eingriff / ausgeführt Regeloption):
+  - Nachlegen 0,4 % / 93 %
+  - Konzept 98 % / 98 %
+  - nach V. 89 % / 91 %
+  - Leads 0,1 % / 79 %
+  Das PSP will zu 93–99 % die Regeloption.
+- Rückstand zur Regel, zerlegt mit den Simulator-Wahrheitseffekten je Entscheidung (Konzept 2,79, nach V. 2,40, Nachlegen 1,55, Leads 1,32 d):
+  - erwartet 0,37 d je Fall (gemessen 0,52 ± 0,28). Davon Leads 0,17, Nachlegen 0,11, nach V. 0,07, Konzept 0,03.
+  - 463 der 556 Nicht-Regel-Ausführungen sind gewollte Prognosefehler: Bankmodell sagt Regel, PSP will Regel, Simulator zieht die andere Option.
+  - 46 sind Enthaltungen, 11 Eingriffe gegen die Regel.
+  - Altpolicy cv_olsv: erwartet 0,24. Die neue Regel gewinnt an Konzept/nach V. (mehr Regel ausgeführt) und verliert an Leads/Nachlegen (kein Eingriff, weil Prognose = Regel).
+- Fazit: Der Filter ist praktisch offen (siehe 17:15), ERM ändert kaum Präferenzen. Das Ergebnis bestimmen PSP-Präferenz und Bankprognose.
+  Der Prognosefehler des Bankmodells kostet etwa 0,28 d je Fall gegen die Regel.
+
+## 2026-12-08 17:15: Revision 02 – Kalibrierung fertig: τ_T 0,141, τ_D 0,425; Filter trennt nicht (Abdeckung ≈ 100 % bei jedem S)
+
+`cv2_revision02_20261208/kalibrierung.md/.json/_optionen.csv`: 200 Entscheidungen, 400 Optionen, Referenz K_ref 50 × J_ref 100, gekoppelt (CRN),
+Decoder-Maske je Job per Prüfsumme identisch zur produktiven. Laufzeit 65 min mit 28 Prozessen.
+- T (±10 %): Abdeckung der Referenz-Maskenmittel im Mittel 0,999, Minimum 0,94, keine Option unter 0,75. Jede Schwelle erfüllt das Ziel.
+  Deshalb τ_T = größtes beobachtetes S = 0,141. Validierung: 99,4 % freigegeben, Abdeckung 0,999.
+- D (±0,25): Abdeckung 0,997, Minimum 0,62 (eine Konzept-Option, 1 %). τ_D = 0,425; Validierung 100 % freigegeben, Abdeckung 0,995.
+- Grund: Die Toleranz ist weit gegen die epistemische Streuung.
+  - T: Varianz der Maskenmittel (Split-Half) 0,052 ± 0,009 d² (SD 0,23 d ≈ 1 % von μ) gegen ±2,18 d halbe Breite.
+  - D: 0,0009 (SD 0,03) gegen ±0,25.
+  - Das gekoppelte Restrauschen beträgt 0,17 d; unabhängig gezogen wären es 1,34 d. Bei D sind es 0,025 statt 0,153.
+  - Die Abdeckung ist über K_ref 10 bis 50 flach.
+  → Die Masken verschieben μ messbar (> 0), aber weit unterhalb jeder Toleranz. S aus 10 × 30 sagt die Abdeckung nicht vorher.
+- PSP gegen Historie (genommene Option, Referenzziehungen):
+  - T: Abweichung −2,3 / −1,5 / +2,1 / −0,1 d, alle n.s. T_hist ≤ P90_T in 94 / 86 / 96 / 90 % der Fälle → P90_T ist ordentlich kalibriert.
+  - D: um +0,61 / +0,47 / +0,52 / +0,40 Abweichungen je Fall zu hoch (jeweils 3–6 SE). Daher P90_D > q_D bei 58–80 % der Optionen → ERM für D wird oft durch den D-Bias ausgelöst.
+- Replay mit kalibrierten τ (replay_kalibriert.md, 5.786 Zustände cv_olsv):
+  - Enthaltung 2,4 % (Nachlegen 3,5 %, Konzept 1,6 %, nach V. 3,2 %, Leads 1,1 %).
+  - Eingriffe 0,6 / 98,2 / 82,4 / 0 %; sonst wie τ = ∞.
+- Online-Lauf `results/cv2_olsv_12seeds_20261208` gestartet 17:07 (tmux cv2_online, 2 Seeds parallel × 14 Prozesse).
+
+## 2026-12-08 16:05: CV/ERM Revision 02 (Nutzerspezifikation) – Vorbereitung, Abnahmetests, Offline-Replay; Kalibrierung und 12 Seeds laufen
+
+Die Spezifikation stammt vom Nutzer (PDF „online_lauf_cv_olsv_ueberarbeitet.pdf“, Antworten 12-08). Die Kernpunkte:
+- Ein eigenes Bankmodell (XGBoost je Punkt) gibt die prognostizierte Bankwahl. Die Policy vergleicht ihre Präferenz damit. Bei NO_OVERRIDE bleibt die gezogene Simulatorwahl; ein Prognosefehler ist gewollt.
+- Epistemischer Filter je Option: S_T ≤ τ_T und S_D ≤ τ_D, kalibriert auf 75 % Abdeckung der Referenz-Maskenmittel (±10 % bzw. ±0,25). Sind weniger als zwei Optionen sicher, enthält sich die Policy.
+- ERM je Option und Ziel, wenn P90 > historisches P90 q(p), sonst Mittel.
+- Modus D, wenn ein sicheres μ_D > q_D(p) ist, sonst T.
+
+Code (nur neue Dateien; cv_* und psp_model/grouped_dropout bleiben unverändert, weil laurens_1tf1_ep15_ol11 Prüfsummen hält):
+- policies/uncertainty_policy/cv2_policy.py, cv2_ol_run.py, cv2_ol_pipeline.py
+- tests/test_cv2_policy.py: 10 Abnahmetests aus Abschnitt 11, alle grün.
+- Skripte in results_100k/cv2_revision02_20261208/: vorbereitung.py, kalibrierung.py, replay.py, vergleich.py.
+
+Vorbereitung (echter Log, Training ohne die 6.301 Testfälle; 99.825 relevante Besuche, 80.035 davon im Training):
+- q_D = 2 an allen vier Punkten. Das historische Mittel von D liegt bei ≈ 0,45; 4–5 % der Besuche liegen genau auf q_D.
+- q_T = 31,0 (Nachlegen), 35,8 (Konzept), 36,5 (nach Vervollst.), 36,3 (Leads) Tage.
+- Das Bankmodell ist gut kalibriert (Zuverlässigkeitsdiagramm nahe der Diagonale), trennt aber kaum: AUC 0,62 / 0,55 / 0,79 / 0,65, Brier nur knapp unter dem Prior außer nach Vervollst. (0,165 gegen 0,215). Seine Wahl ist fast immer die Mehrheitsoption.
+- 200 Kalibrierfälle (50 je Punkt, 30 + 20) wurden aus den Testfällen genommen; Restliste testfaelle_rest.json.
+
+Offline-Replay auf den 5.786 Zuständen von cv_olsv, τ = ∞ (alle sicher) – replay_alle_sicher.md:
+- Das PSP will zu 94–100 % die Regeloption.
+- Das Bankmodell sagt an Leads und Nachlegen zu 100 % die Regeloption voraus. Dort greift die Policy praktisch nie ein (0 / 0,6 %; Altpolicy 92 / 76 %). Zieht die Bank dort die andere Option (Leads ~22 %, Nachlegen ~6 %), bleibt das so.
+- Konzept 99,8 % Eingriff, nach Vervollst. 85 %.
+- ERM für T bei 86–100 % der Optionen (PSP-P90 > q_T), für D bei ~70–76 %. Modus D in 2 % der Entscheidungen.
+- ERM nur bei einer von zwei Optionen in 12,8 % der Entscheidungen; dreht die Präferenz nur in 0,7 % davon.
+- Erwartung: Gegen die Altpolicy fehlen die Gewinne an Leads und Nachlegen.
+
+Kalibrierungstest (4 Entscheidungen, J_ref 300): Die gekoppelte Referenz hat Restrauschen 0,09 d je Maskenmittel; unabhängig gezogen wären es 0,77 d, bei einer Toleranz von ±2,15 d. Deshalb läuft J_ref 100.
+Ein Fund aus dem Test: Eine 60-Satz-Sitzung erzeugt eine andere Decoder-Maske als die produktive 10-Satz-Sitzung. Behoben per Patch, der die Decoder-Maske immer in der 10-Satz-Form erzeugt; Prüfsumme je Job (kontrolle.json).
+Laufend: tmux cv2_kalibrierung (200 Entscheidungen, 28 Prozesse), danach automatisch tmux cv2_online (launch_cv2/launch.sh; Policy-Arm, 2 Seeds parallel, Bank-Arm aus cv_olsv übernommen).
+
+## 2026-12-08 14:10: Masken-Probe olsv – Maske je k (ganzes Teilnetz) ändert nichts, Masken streuen nicht über das Ziehungsrauschen
+
+`masken_probe_olsv_20261208/` (probe.py, ergebnis.md, ergebnisse.csv): Nutzerfrage „wieso nicht im T-Learner eine Maske wieder pro k?“.
+48 Entscheidungen aus cv_olsv (Seeds 0/1, je Punkt 12), gleiche Saat und Netze wie im Lauf, K 10 × J 30, drei Decoder-Maskenmodi.
+- Gültig: Modus shared reproduziert die gespeicherten Ziehungen exakt (T, D, T_roh 96/96).
+- U_epi,T (korrigiert) Median 0 in allen Modi (shared / per_suffix / per_position: Mittel 1,21 / 1,45 / 1,25 d², Anteil 0: 53/53/56 %);
+  CV_epi,T > 0,3 nie; Ausschluss 2–3 % (nur über D). Roh-Streuung der Maskenmittel / Rauschboden U_alea/J: Median 0,90 (unter H0 ≈ 0,9),
+  p < 0,05 bei 7 / 12 / 7 % der Optionen (5 % erwartet) → die Dropout-Masken (Rate 0,1) verschieben die mittlere Restzeit kaum messbar;
+  epistemische SD je Arm ≲ 0,7 d gegen ~14 d Fallstreuung. Der blinde CV-Filter liegt nicht an der gemeinsamen Decoder-Maske.
+- Entscheidungen: per_suffix 40/48 wie shared (bank_best 9 statt 5), per_position 44/48 – Unterschiede = Ziehungsrauschen.
+- Folgerung für den Nutzerentwurf (Bank nur bei zu hoher epistemischer Unsicherheit aller Arme): mit J 30 und unabhängigen Zufallszahlen
+  je Maske nicht messbar. Hebel: gleiche Zufallszahlen über alle Masken (Rauschen hebt sich in Maskendifferenzen auf; Opt-in-Änderung
+  in psp_model/grouped_dropout nötig) oder viel größeres J. Höhere Dropout-Rate nur beim Ziehen würde das Modell verändern.
+
+## 2026-12-08 13:25: ERGEBNIS CV/ERM mit 8 olsv-Netzen – +2,39 d gegen Bank, 1,0 d besser als cv_zztf1, Regel n.s. vorn
+
+`cv_olsv_12seeds_20261208/summary_all.md` (12 Seeds × 200, Bank-Arm identisch zu f_zwoelf und cv_zztf1, keine geänderten Quellen):
+- **+2,39 ± 0,41 d gegen Bank**; Abweichungen +0,075 ± 0,032 (78,6 → 74,0 % konform). cv_zztf1 +1,36 / +0,196.
+- Gepaart (gleiche Seeds): **vs cv_zztf1 +1,03 ± 0,30 d schneller, −0,121 ± 0,022 Abweichungen**; hinter Regel 0,24 ± 0,24, olsv_fest300
+  0,07 ± 0,26, olsvcf 0,25 ± 0,29, tlsvk 0,22 ± 0,21 (alle n.s.). → Die 8 Netze heben CV/ERM auf das Niveau der einfachen olsv-Policy;
+  CV-Filter/ERM bringen keinen Zusatzgewinn.
+- Je Punkt: Eingriffe 76 / 95 / 87 / 92 % (nachlegen / konzept / nach V. / leads), dabei 95–99 % die Regeloption. Rückstand zur Regel kommt
+  aus den Nicht-Eingriffen (bank_best), wo die Bank die langsame Option wählt (konzept 96 %, nach V. 90 %): erwarteter Verlust aus
+  Simulator-Wahrheit je Punkt 0,24 d/Fall = beobachtet 0,24. Abweichungen kommen laut Modell vom Konzept-Punkt (A_Accepted ΔD −0,08 bis −0,11
+  je Entscheidung, übrige Punkte +0,02–0,04); Modell sagt netto ≈ 0 vorher, gemessen +0,075 → D-Kosten unterschätzt.
+- Diagnose der Schwellen (Offline-Nachrechnung, 13:10): CV_epi korrigiert im Median 0 an allen Punkten (Niveaustreuung je Maske ±2,3 d =
+  Ziehungsrauschen bei J 30) → Filter blind; ERM 100 % an; Grenze 2 bindet nie (97,6 % Zeitmodus). Vorschlag (braucht OK): gepaarter
+  Kontrast zur Bank S = ΔT + λ·ΔD, Eingriff nur bei S̄ − κ·SE > m, λ aus Conformance-Nebenbedingung, κ an RCT-Wahrheit prüfen,
+  Bankgewichte aus dem PSP statt aus den Simulator-Logits.
+
+## 2026-12-08 10:56: CV/ERM-Policy mit den 8 olsv-Netzen (T-Learner je Wahlpunkt × Option) – 12 Seeds gestartet
+
+Nutzer: „run neu starten aber mit mehreren Netzen und T-Learner bei olsvcf“, bestätigt: Policy genau wie cv_zztf1, nur mit 8 Netzen.
+- Gleich wie `cv_zztf1_ep25_12seeds_20261208`: cv_policy.CVPolicy, Schwellen 0,3/0,3, Grenze 2, γ 0,2, s_T 21,92 d (neu berechnet, identisch),
+  Abstandsdeckel identisch, K 10 × J 30, eine Decoder-Maske je Entscheidung, Horizont 100, Bank als Rückfall/Vergleich, Aufbau F, Seeds 0–11,
+  700/200/1.300, nachlegen nur erster Besuch.
+- Anders: jede Option zieht aus ihrem olsv-Netz (Hülle `models/psp_model_durchlaufzeit_option_learner_sv_crn.pkl`), gleiche Saat für alle Optionen
+  (gleiche Masken und Zufallszahlen). Causal Forest von olsvcf **nicht** enthalten.
+- Schlanke Hülle im Laufordner (event_log geleert, encoder_decoder geteilt): 43 MB statt 1,25 GB (sonst ~3,9 GB je Prozess × 14);
+  Ziehungen an je einem Prefix pro Punkt für alle 8 Netze identisch zum Original (`checkpoint/slim.json`).
+- Code (neue Dateien): `policies/uncertainty_policy/cv_option_learner.py`, `cv_ol_run.py`, `cv_ol_pipeline.py`; Smoke `results/cv_olsv_smoke_20261208` ok.
+- Lauf `policies/uncertainty_policy/results/cv_olsv_12seeds_20261208` (tmux cv_olsv, `results/launch_cv_olsv/launch.sh`), Ende erwartet ~13:30.
+  Vergleich: cv_zztf1 +1,36 ± 0,40 d, olsv_fest300 +2,46, olsvcf +2,64, Regel +2,63 (alle gegen Bank, Aufbau F, 12 Seeds).
+- Zwischenstand 12:40 (Seeds 0–7, Bank identisch zu f_zwoelf und cv_zztf1): +2,70 ± 0,42 d gegen Bank, Abweichungen +0,095
+  (79,0 → 74,9 % konform). Gepaart gleiche Seeds: vs cv_zztf1 +0,99 ± 0,40 d schneller und −0,10 ± 0,02 Abweichungen; hinter Regel
+  0,33 ± 0,15 (Regel auf diesen Seeds +3,04), hinter olsv_fest300 0,20 ± 0,22 n.s., hinter olsvcf 0,38 ± 0,27 n.s.
+  Eingriffe 85 %, epistemisch ausgeschlossen 3 %, Zeitmodus 97 %.
+
+## 2026-12-08 10:45: Feste Abweichungsschwelle – Sweep (laurens_1tf1_ep15_20261208/schwellen_sweep.md)
+
+Nutzer: „wenn du die Schwelle fest neu setzen würdest, wo?“ Sweep über die Grenze an den 828 Online-Entscheidungen, Wahl nach
+CV/ERM-Regel aus gespeicherten V_T/V_D, bewertet mit RCT-Gruppenwahrheit (Bank = Bankgewichte; je Entscheidung, ohne Folgeeffekte,
+RCT-Fortsetzung, in-sample → nur Richtwert). Grenze 2,0: 19 % Zeitmodus, −0,22 d / +0,006 Abw. je Entscheidung; 2,5: 51 %,
+−0,42 / +0,05; 2,6: 57 %, −0,46 / +0,06; 3,0: 81 %, −0,69 / +0,11; ohne Grenze −1,07 / +0,20. Unter 2 gibt es keinen
+Konformitätsgewinn gegenüber der Bank (Abweichungsmodus kauft mit diesem Modell nichts) → die Grenze wirkt nur als
+Wechselkurs Zeit gegen Abweichungen. V_D der Bank-Mischung: q40 2,49, Median 2,64 (je Punkt 2,37–3,00). Empfehlung: Grenze
+≈ 2,5 = q40 der Bank-V_D auf der Modellskala (die 40-%-Idee des Nutzers, richtig skaliert); modellabhängig – ZZ-TF1 ep25
+(echter Log): q40 der Bank-V_D 0,96, Median 1,02 (dort lief mit Grenze 2 alles im Zeitmodus).
+
+## 2026-12-08 10:15: Warum CV/ERM auf Laurens-1TF1 ep15 in v5 nichts bringt – Entscheidungen gegen RCT-Wahrheit je Gruppe
+
+laurens_1tf1_ep15_20261208/online_gegen_wahrheit.md (828 Online-Entscheidungen, Wahrheit = Gruppenmittel der v5-RCT-Testfälle):
+1. Falscher Modus: Modell überschätzt D (1,86 vorhergesagt vs 1,21 realisiert), ERM hebt weiter → V_D > 2 in 81 % → die Policy
+   optimiert nur Abweichungen und ignoriert Zeit (daher kein Zeitgewinn). Kalibriert (D ≈ 1,2, ERM ≈ D + 0,1·Var ≈ 1,5) läge
+   meist der Zeitmodus vor.
+2. Im Abweichungsmodus trifft die Wahl nur in 60 % die wirklich konformere Option (503 Eingriffe). D-Reihenfolge des Modells
+   insgesamt 77 % richtig, aber systematisch falsch bei annehmen_nach_vervollstaendigung „< 1 Tag, anderer Zweck“ und
+   „Dauer ≥ 1 Tag“ (Modell 42–45 % richtig, gewählt 23–28 % richtig: A_Accepted statt resume, wahr 0,3–0,4 Abw. mehr) und
+   nachlegen „< 1,71 d, Betrag < 11k“ (38 %). Modell-D-Spannen dort zu klein (0,11–0,14 vs wahr 0,27–0,43). Derselbe Fehler bei
+   Vervollständigung war schon bei Laurens-1 bekannt (12-07 18:15).
+3. Zeit: Reihenfolge nur 59 % richtig, Spannen 2,0 vs wahr 3,2 d; im Zeitmodus wählt die Policy in 43 % die schnellste Option.
+4. (10:25) Offline ist TF1 ep15 das beste Laurens-Modell (Effekt-Diagnose laurens_1tf1_ep15_20261208/diagnose_effekte, dieselben
+   520 RCT-Testprefixe wie ep15/ep20): Abweichungsrichtungen 13/15 klare Kontraste (wie ep15/ep20), MAE 0,20 (0,29 / 0,42);
+   Zeitrichtungen 15/17 (11 / 12), MAE 1,7 d (2,9 / 5,1). TF 1 ist also nicht das Problem.
+5. Niveau: RCT-Wahrheit D 1,54 / Restzeit 22,5 d, Modell offline 2,0 / 29,0 d (ungedeckelt); online realisiert 0,91 (Bank) bzw.
+   1,21 – das Modell lernt die RCT-Fortsetzung (später zufällige Wahlen, mehr Abweichungen), online entscheidet danach die Bank.
+   Beides zusammen schiebt V_D über 2.
+6. Rauschen je Entscheidung (draws.npz, gepaart): D-Kontraste |Δ| Median 0,11–0,17 bei SE 0,11–0,13 (ρ ~0,55) → an konzept,
+   Vervollständigung, Leads, Nachlegen 60–89 % innerhalb 2·SE; wahre Gruppenunterschiede nur 0,07–0,47. Ausnahme Nachfassen
+   (31 %, dort Modell 94–98 % richtig). Die D-Wahlen sind also großteils Zufall, plus die zwei systematischen Richtungsfehler.
+
+## 2026-12-08 10:05: Ergebnisse CV/ERM-Policy – ZZ-TF1 ep25 +1,36 d (Regel +2,63), Laurens-1TF1 ep15 ±0
+
+**ZZ-TF1 ep25, Aufbau F, 12 Seeds × 200** (cv_zztf1_auswertung_20261208/auswertung.md; Bank reproduziert F exakt):
+- Gewinn gegen Bank +1,36 ± 0,40 d; Abweichungen 0,50 → 0,70, konform 78,6 → 67,8 %. Gegenüber ZZ-TF1 fest100 (Mittelwert,
+  ep15) +1,43 ± 0,33 d schneller bei gleichen Abweichungen; hinter Regel/tlsvk/olsvcf um 1,27 ± 0,35 / 1,25 ± 0,29 / 1,28 ± 0,32 d
+  und +0,08 bis +0,11 Abweichungen (−4 bis −5 pp konform).
+- Wo der Gewinn entsteht: konzept und nach Vervollständigung – gepaarte Optionsdifferenz im Median 2,1 / 2,4 d bei SE 0,49
+  (ρ 0,76), 98 % der Entscheidungen außerhalb des MC-Rauschens, Wahl fast immer A_Accepted (= Regel).
+- Wo er verloren geht: angebot_nachlegen – |Δ| im Median 0,37 d, 91 % innerhalb 2·SE, trotzdem 77 % Eingriffe (Spezifikation
+  ohne Toleranz), davon 2/3 O_Create Offer → 1,93 Angebote je Fall (Regel 1,26, Bank 1,37). Wahrheit im Simulator: Senden
+  +2,11 d (1. Besuch). Gleiches Muster wie Regelabweichungsanalyse 19.11. handle_leads: 51 % innerhalb 2·SE.
+- Der CV-Filter greift nicht: CV ist relativ zur Lage (μ ≈ 20 d), 0,5 d Unsicherheit = CV 0,025 ≪ 0,3 → 2,2 % Ausschlüsse,
+  0,4 % Enthaltungen; er prüft nie die Differenz zwischen Optionen. Grenze 2 im echten BPIC17 bedeutungslos (Bank 0,5 Abw.)
+  → 98 % Zeitmodus; ERM immer aktiv (CV_alea,T ~0,6).
+- Naheliegende Korrektur (braucht OK, ändert die Spezifikation): Kontrastprüfung |ΔV_T| > 2·gepaarte SE, sonst Bank – wie
+  olsvcf (Forest bei |Δ| < 1,96·SE, +2,64).
+
+**Laurens-1TF1 ep15, Sim v5, 1 Seed × 200** (cv_auto_20261208/cv_online_200_tf1ep15_20261208/diagnose.md): +0,07 ± 1,53 d,
+Abweichungen +0,27 ± 0,13 (konform 47 → 43,5 %), obwohl 81 % der Entscheidungen im Modus „Abweichungen minimieren“. Vorhersage
+D +0,64 zu hoch, Restzeit +3,8 d zu hoch, Rangkorrelation Restzeit je Entscheidung 0,01. Kein Abkürzen über frühe Fallenden
+(Enden Pending/Cancelled/Denied 116/63/21 vs Bank 119/67/14), mehr Angebote (1,61 vs 1,40). Zum Vergleich alter q80-Lauf
+ep20 +3,68 d.
+- Laufzeit-Korrektur: 828 Entscheidungen (alter Lauf 904), nicht ~420 wie um 02:11 hochgerechnet – die damals „gesehenen“
+  169 Fälle liefen noch, ihre Schleifenbesuche kamen später. Schneller nur je Entscheidung (3,6 statt 4,8 s; Horizont 100,
+  kein Neuziehen) → 57 statt 73 min.
+
+## 2026-12-08 02:08: CV/ERM-Policy auf ZZ-TF1 ep25 (echter BPIC17-Log, TF 1) – gebaut, geprüft, 12 Seeds gestartet
+
+Nutzer (schließt die Sitzung): „stattdessen diese Policy auf dem TF-1-Lauf vom echten BPIC17-Trainingslauf versuchen“.
+- Modell: ZZ-TF1 weiter51, letzte archivierte Epoche ep004 = ZZ-TF1 ep25 (TF 1), option_as encoder, Testfälle von ZZ-TF1.
+  Neue Dateien (die laufende Laurens-Variante prüft ihre Quell-Hashes, daher nichts Bestehendes geändert):
+  policies/uncertainty_policy/cv_encoder.py (Sampler: Option im Encoder über option_suffixes_many, Abstand des
+  Options-Events vom Decoder gezogen, Horizont 100 inkl. Options-Event; Checkpoint-Bau; Referenz aus echtem Log),
+  cv_real_run.py (ein Arm im normalen BPIC17-Simulator), cv_real_pipeline.py (Seeds nacheinander, Diagnose je Seed).
+- Aufbau F: Katalog d_oe_zustand_20261115 (zufällige Zuteilung), 700/200/1.300, keine künstlichen Effekte, vier
+  Kontrollflusspunkte (handle_leads, annehmen_bei_konzept, annehmen_nach_vervollstaendigung, angebot_nachlegen nur
+  1. Besuch), Bank als Kandidat/Rückfall/Vergleichsarm. Spezifikation unverändert (0,3/0,3, Grenze 2, γ 0,2, K 10 × J 30,
+  eine Decoder-Maske je Entscheidung).
+- Referenz aus 25.208 echten Trainingsfällen: s_T 21,92 d (73.376 erste Besuche; je Punkt 20,5–23,3 d), Deckel je
+  Event-Typ (A_Cancelled 31 d, O_Create Offer 48 d, W_Call after offers|resume 61 d, max 136 d).
+- Probelauf 3 Fälle (results/cv_zztf1_smoke_20261208): anders als Laurens-1 hält V_D ≤ 2 fast immer → alle
+  Entscheidungen im Zeitmodus; vorhergesagt T 16–22 d, D 0,5–1,0 (p konform ~0,65), CV_alea,T ~0,6 → ERM immer an,
+  CV_epi,T meist < 0,1 (kaum Ausschlüsse), 0,8 % Suffixe ohne EOS. Eingriffe auch bei 0,05 d Unterschied
+  (Spezifikation ohne Toleranz) → viel Rauschen in den Wahlen zu erwarten. Pipeline-Probe 2 Seeds × 3 Fälle durchgelaufen.
+- Fehler unterwegs behoben: Worker fanden relativen Checkpoint-Pfad nicht (add_paths wechselt den Arbeitsordner) → alle
+  Wahlen fielen still auf die Bank; jetzt absolute Pfade und Abbruch nach 5 Ziehfehlern in Folge.
+- Volllauf results/cv_zztf1_ep25_12seeds_20261208 (tmux cv_zztf1, launch_cv_zztf1/launch.sh), Seeds 0–11 nacheinander,
+  14 Prozesse; Zusammenfassung über Seeds nach jedem Seed in summary_all.md, Diagnose je Seed in seed<s>/diagnose/.
+  Vergleichswerte Aufbau F (12 Seeds, gegen Bank): Regel +2,61, tlsvk +2,61, ZZ-TF1 fest100 −0,08 d.
+- 02:09: Bank-Arm Seed 0 reproduziert bank_reference_seed0 aus Aufbau F exakt (200/200 Fälle, max. Differenz 0) → Ergebnisse
+  direkt mit den F-Armen derselben Seeds vergleichbar. Tempo ~2,5 s je Entscheidung, ~20 min je Seed, Ende ~06–07 Uhr.
+  Bank Seed 0: 20,37 d, 0,48 Abweichungen, 80 % konform (Grenze 2 also weit weg vom Normalfall).
+
+## 2026-12-08 01:50: Volllauf CV/ERM-Policy mit Laurens-1TF1 ep15 gestartet; danach automatische Diagnose/Korrektur
+
+Nutzer: „ja“ zum Volllauf und „danach vollautomatisch Anpassungen … automatisch gucken, woran es liegen könnte, und
+korrigieren“. Lauf policies/uncertainty_policy/results/cv_online_200_tf1ep15_20261208 (tmux cv_tf1ep15): 200 Fälle,
+Ein-/Auslauf 700/1300, Seed 2026120521, Bank- und Policy-Arm parallel, 15 Prozesse, Spezifikation unverändert (0,3/0,3,
+Grenze 2, γ 0,2, s_T 22,63 d, Deckel je Event-Typ, Horizont 100). Diagnose-Skript cv_auto_20261208/diagnose.py (am Probelauf
+getestet). Ablauf und Regeln der automatischen Runden: Gedächtnis cv-auto-loop.
+
+## 2026-12-08 01:48: CV/ERM-Policy auf Laurens-1TF1 ep15 – Abweichungen und Zeitausläufer deutlich realistischer
+
+Nutzer: „nimm die letzte fertige Epoche“ / „es gibt doch auch einen Run mit TF 1 auf dem simulierten Datensatz“. Letzter
+fertiger Stand Laurens-1TF1 = ep15 (TF 1, Zweig von Laurens-1 bei ep10, v5 RCT60k). Inferenz-Checkpoint
+laurens_1tf1_ep15_20261208/checkpoint_inference (Gewichte ep015, Inferenz-Metadaten von Laurens-1 wiederverwendet; Skalierer
+und Kategorien gleich, geprüft). Vergleich an denselben 10 Entscheidungen (vergleich.py/json; eine Decoder-Maske je
+Entscheidung, Horizont 100):
+
+| | Laurens-1 ep20 (TF 0,5) | Laurens-1TF1 ep15 | echt |
+|---|---|---|---|
+| Abweichungen je Fall (beobachtete Option) | 5,08 | 2,15 | 1,20 |
+| Anteil konform | 3,1 % | 29,1 % | 40 % |
+| T Median / Q99 / Q99,9 / Max ungedeckelt | 17 / 213 / 690 / 2 636 d | 18 / 173 / 284 / 357 d | Restzeit Q99,9 109, Max 188 |
+| T gedeckelt Q99 / Q99,9 / Max | 92 / 135 / 159 d | 90 / 126 / 147 d | |
+| Suffixlänge Mittel, ohne EOS nach 100 | 34,0, 0,8 % | 39,5, 2,7 % | |
+
+TF 1 behebt den Großteil der Reihenfolge-/Zählfehler; Abweichungen noch ~1,8× zu hoch, Zeitausläufer kleiner, Deckel bleibt
+sinnvoll. Probelauf results/cv_smoke_tf1ep15_20261208 (3 Fälle): 12 Entscheidungen, 0 Ausschlüsse/Enthaltungen, ERM immer an,
+2× Zeit- und 10× Abweichungsmodus (V_D meist 2,1–3,7), 9 Eingriffe, Deckel > 1 d bei 7 % der Suffixe (Mittel 3,9 d).
+Volllauf (200 Fälle) nicht gestartet, braucht OK.
+
+## 2026-12-08 01:37: CV/ERM-Policy gebaut und im Probelauf geprüft; Laurens-1 sagt ~4× zu viele Abweichungen vorher
+
+Umsetzung (Nutzer „ja“ zu: Deckel je Event-Typ, s_T 22,6 d, Bank als zusätzlicher Kandidat, Gleichstand → Bank):
+policies/uncertainty_policy/cv_policy.py (Zerlegung, ERM über 300, Entscheidung, Audit, Kennzahlen Abschnitt 8),
+cv_sampler.py (eine Decoder-Maske je Entscheidung = neuer Modus decoder_masks='shared' in grouped_dropout.py, Horizont 100,
+gekürzte Suffixe bewertet, Abweichungszahl ganzer Fall, Zeitdeckel nur in der Bewertung), cv_pipeline.py (Bank- und
+Policy-Arm parallel, gleicher Seed, gepaarter Vergleich), run.py --policy cv; Tests tests/test_cv_policy.py + Masken-Tests
+(63 Tests ok). s_T = 22,63 d über alle 60k RCT-Fälle (Trainings-/Testschnitt von Laurens-1 nicht im Checkpoint gespeichert).
+Standard-Vergleichsarm der alten Pipeline wieder Bank.
+
+Probelauf results/cv_smoke_20261208 (3 Fälle, Ein-/Auslauf 20): läuft durch; 10 Entscheidungen, 0 Ausschlüsse, 0 Enthaltungen,
+ERM bei Zeit und Abweichungen immer an, 10/10 im Modus „Abweichungen minimieren“ (V_D 3,4–9,1), 9 Eingriffe. Zeitdeckel:
+greift bei 67 % der Suffixe, aber meist um Minuten; > 1 d bei 8 %, im Mittel 5,7 d je Suffix (Audit zählt jetzt beides).
+Ursache für V_D > 2 (abweichungen_laurens1_20261208/ergebnis.md): Modell-Suffixe 5,1 Abweichungen je Fall statt echt 1,2
+(konform 3 % statt 40 %), Reihenfolge-/Zählfehler im Angebotsblock; Übergangsregeln senken nur auf 3,8. Korrektur zu 01:23:
+„Ereignisseite brauchbar“ gilt nur für die Länge, nicht für Reihenfolge und Anzahl. Volllauf nicht gestartet; Nutzer muss
+entscheiden, wie die absolute Grenze 2 mit diesem Modell behandelt wird.
+
+## 2026-12-08 01:23: Zeitausreißer von Laurens-1 kommen aus dem Zeitabstand vor A_Cancelled, nicht aus Schleifen
+
+Messung zeitausreisser_laurens1_20261208 (analyse.md): ep20, 10 Entscheidungen, 6 600 Suffixe, Horizont 512; Kontrolle gegen die
+gespeicherten Ziehungen passt. Suffixlängen realistisch (Median 32 vs. echt 34, > 100 Events 0,9 vs. 1,7 %) → Horizont 100 hilft
+nicht. Bei T > 100 d trägt in 93 % ein einziger Abstand mehr als die Hälfte, meist der vor A_Cancelled (228/303): gezogen 28,7 %
+davon > 30 d bis 943 d, echt 11,3 % > 30 d, Max 58 d (zweigipflig durch die 30-Tage-Frist; Normalverteilung mit großem σ).
+Deckel je Event-Typ beim größten Trainingsabstand (allgemein aus den Daten): T Q99/Q99,9/Max 91/137/273 d (echt 71/109/188),
+Mittel 24,0 d (echt 22,6, ungedeckelt 29,4), ERM-Aufschlag Median 2,2 / Q90 2,5 d statt 23,1 / 119,6 d. Ereignisseite des
+Modells also brauchbar, Zeitseite an zweigipfligen Abständen falsch (wie 11-18 / 12-01 beschrieben; Zeitklassen v3zk lösten das in v3).
+
+## 2026-12-08 01:10: ZZ-TF1 weiter – erste Probe ep24 (Trainingsepoche 3): kein Zuwachs
+
+Event-TF-Probe Nachfassen (zztf1_weiter51_20261207/event_probe_lernkurve.md), Anteil am echten Effekt, A ep21 → ep24:
+zweites O_Sent 90 → 82 %, Abbruch nach suspend 99 → 104 %, O_Cancelled nach A_Complete 63 → 51 %, neues Angebot nach suspend
+10 → 16 %. Alles im Schwankungsbereich von ep19–21 (O_Cancelled dort 44–63 %); Fernwirkungen wachsen bisher nicht. Vorbehalt:
+AdamW/GradNorm sind beim Warmstart neu gestartet. Nächste Probe ep27.
+
+## 2026-12-08 01:05: Neue Unsicherheits-Policy (CV-Filter, ERM, Conformance-Grenze) – Nutzerentscheidungen und Vorabprüfung
+
+Spezifikation vom Nutzer (12-07/08): je Entscheidung und Option 10 Encoder-Masken × 30 Suffixe, eine Decoder-Maske je
+Entscheidungspunkt gezogen und konstant (Dropout an), Horizont 100 Events, gekürzte Suffixe werden bewertet. Zielgrößen T
+(Summe der Zeitabstände) und D (Abweichungen des ganzen Falls, Präfix + Suffix). CV_epi = σ_epi/|μ| (D: /max(|μ|,1)),
+σ_epi um Ziehungsrauschen korrigiert (Audit korrigiert + unkorrigiert); Option raus bei CV_epi,T oder CV_epi,D > 0,3; keine
+übrig → Enthaltung, Bank entscheidet. Bewertung je Zielgröße: Mittelwert über alle 300 Suffixe, wenn CV_alea ≤ 0,3, sonst ERM
+über alle 300 Suffixe mit γ = 0,2 (Skala T: mittlere Restdurchlaufzeit im Training, D: 1). Unter V_D ≤ 2 kleinstes V_T, sonst
+kleinstes V_D. Bank wieder als Vergleichsarm und Rückfall (Entscheidung „Zufall statt Bank“ vom 12-07 18:50 zurückgenommen);
+Abgleich gegen den Vergleichsarm wieder nötig. Angebot nachlegen nur erster Besuch. Modell Laurens-1 ep20, Simulator v5.
+
+Vorabprüfung an den gespeicherten Ziehungen (Kalibrierung online_200_ep22_q80_20261207_1144, 3 240 Optionsbewertungen,
+Decoder-Masken je Position, nur T, da D dort nur konform ja/nein):
+- CV_alea,T Median 1,22, bei 100 % > 0,3 → das ERM ist für die Zeit praktisch immer an.
+- CV_epi,T unkorrigiert Median 0,23 ≈ 1,22/√30 (reiner Rauschboden), 26 % > 0,3; korrigiert Median 0, 3 % > 0,3.
+- ERM-Aufschlag (ERM − Mittel, 300 Suffixe, γ 0,2): Skala 22,6 d → Median 6,0 d, 90-%-Quantil 355 d; Skala 14,0 d → 13,9 / 594 d.
+  Ursache: gezogene T mit Ausreißern (Q99 161 d, Q99,9 616 d, Max 4 836 d; 72 % der Optionen haben mindestens einen Suffix
+  > 200 d), echte v5-Durchlaufzeit Q99,9 110 d, Max 188 d. Das ERM wird damit von wenigen unrealistischen Zeitziehungen
+  bestimmt. Horizont 100 statt 512 kann einen Teil kappen (Suffixlängen waren nicht gespeichert).
+- Kandidaten für die Skala im v5-RCT-Log (60k Fälle): alle Event-Positionen 14,0 d; Fallbeginn 23,3 d; Entscheidungspunkte alle
+  Besuche 22,2 d, erster Besuch 22,6 d (je Punkt 21,1–24,1 d).
+- Realisierte Abweichungen im Bankarm desselben Laufs: Mittel 0,91, 87 % der Fälle ≤ 2.
+- Nachtrag 01:13 (Nutzerfrage „TF 1 oder nicht?“): Die ep22-Ziehungen stammen NICHT aus einem TF1-Modell. Laurens-1 =
+  v5 tf10_step005: TF 1,0 in Epoche 1–10, danach −0,05 je Epoche → ep20 mit TF 0,5, ep22 mit TF 0,4 trainiert (Ziehen selbst
+  immer frei). Laurens-1TF1 (TF fest 1) ist ein eigener Lauf. Gegenprobe am gewählten Modell ep20 (online_200_ep20_q80_20261206_1228,
+  3 220 Optionsbewertungen, Decoder-Maske je Maskensatz): Ausläufer noch schwerer – T Q99 218 d, Q99,9 974 d, Max 7 407 d; 93 %
+  der Optionen mit einem Suffix > 200 d; ERM-Aufschlag (γ 0,2, s 22,6) Median 31,5 d, 90-%-Quantil 871 d.
+- Nachtrag 01:16 (Nutzer: „dann ist das Modell vielleicht einfach kacke“): Zeitausläufer über alle gespeicherten Laurens-1-Stände
+  (Kalibrierungsziehungen der Policy-Läufe): ep12 (TF 0,9) Q99,9 342 d / Max 1 393; ep20 (0,5) 974 / 7 407; ep22 (0,4) 616 / 4 836;
+  ep23 (0,35) 791 / 4 999; ep26 (0,2) 984 / 9 131. Median der Ziehungen überall 16–17 d, Mittel 26–31 d (echte Restzeit an
+  Entscheidungspunkten im Mittel 22,6 d). ep20: 4,4 % der Ziehungen > 100 d, 1,2 % > 200 d (echte Fälle: Durchlaufzeit Q99,9 110 d).
+  Die Ausreißer liegen nicht an einzelnen Dropout-Masken (je Option in Median 4 von 10 Masken, schlechteste Maske 33 % der
+  Ausreißer) → sie entstehen beim Ziehen selbst (Schleifen oder Zeitabstände, noch nicht getrennt) und werden vom epistemischen
+  Filter nicht erfasst. Mit sinkendem TF schwerer, aber schon bei ep12 vorhanden.
+
+## 2026-12-07 20:12: Laurens-1-Training bei Epoche 28 gestoppt; ZZ-TF1 auf dem echten Log 30 Epochen weiter gestartet (Nutzer: „stoppe den Prozess und starte den ZZ-TF1 auf dem Originaldatensatz“)
+
+- Laurens-1 (v5 tf10_step005, geplant 30 Epochen) um ~20:10 gestoppt: Epoche 28 fertig (18:08), Epoche 29 halb verloren. Voller
+  Stand für Ep. 29/30 liegt in `bpic17_sim_v5_kontext_20261203/tf10_step005/checkpoints/ep028/resume.pt` (Weitermachen mit
+  `--resume-from`, TF-Plan läuft weiter). Vermerkt in `laurens_1.json` → `training_stopped`.
+- ZZ-TF1 weiter: warm von A ep21 (`…_tf1_weiter21_lr1e4`), 30 Epochen → ZZ-TF1 ep22–51, LR 1e-4 fest, TF 1, Einstellungen wie
+  ZZ-TF1. AdamW/GradNorm starten neu (ep21 hat kein resume.pt; gleicher Störfaktor wie am 02.12.). Skript
+  `data/bpic17_psp_zztf1_weiter51.sh`, tmux `psp_zztf1_weiter51`, Tag `real_alle_s60_normal_zaehler_zeit_tf1_weiter51`,
+  Log `data/PSP_real_alle_s60_normal_zaehler_zeit_tf1_weiter51.log`. Ordner `results_100k/zztf1_weiter51_20261207/`: Archiv jeder
+  Epoche (`checkpoints/ep001–ep030` = ZZ-TF1 ep22–51, mit resume.pt), Begleiter: jede dritte Epoche Modell + Event-TF-Probe
+  Nachfassen → `event_probe_lernkurve.md` (Kennzahlen wie 02.12.: O_Cancelled nach A_Complete, neues Angebot nach suspend).
+- Vorwissen: ep15 → 18 holte einen Teil der Schleifen/O_Sent zurück, ep18 → 21 nichts; Held-out-Verlust stagnierte ab ep12.
+  Läuft parallel zu Laurens-1TF1 (GPU); erwartet ~70–90 min/Epoche → ~35–45 h, fertig etwa Mittwoch 9.12. nachmittags.
+
+## 2026-12-07 18:50: Zufall statt Bank in der uncertainty_policy – eingebaut, Lauf Ep. 20 gestartet (Nutzer: „nimm Bank raus. Zufall zählt nur noch“)
+
+- Gilt jetzt überall, wo vorher die Bank stand (`--baseline random`, Standard in `pipeline.py`; `bank` bleibt für alte Läufe):
+  Vergleichsarm in der Entscheidung = gleichgewichtete Mischung der Optionssuffixe (statt Bankgewichte); ohne Eingriff
+  (Filter, kein Zeitvorteil, Wiederholungsbesuch Nachlegen, Ziehungsfehler) wählt der Zufall; Kalibrierung/Validierung laufen
+  mit Zufallsfortsetzung; Vergleichslauf = reiner Zufallsarm (`run.py --mode random`). Passt zum Training: das v5-RCT hat an
+  allen Punkten bei jedem Besuch gleichverteilt randomisiert.
+- Zufallswahl an (Saat = Simulatorseed, Fall, Punkt, Besuchsnummer) gebunden, nicht an einen fortlaufenden Strom → Zufallsarm
+  und Policy-Rückfall wählen bei gleicher Fallgeschichte gleich. Geprüft am echten Simulator (260 Fälle, Fenster 200):
+  nie eingreifender Kollektor = Zufallsarm Ereignis für Ereignis, 1.268 Zufallswahlen, Gewichte gleichverteilt. 49 Tests grün.
+- Die Zufallsläufe in `zufall_lauf_20261207/` nutzten noch einen fortlaufenden Strom → nicht mit dem neuen Zufallsarm gepaart.
+- Lauf `policies/uncertainty_policy/results/online_200_ep20_q80_zufall_20261207_1850/` (tmux `laurens1_ep20_zufall`): Ep. 20,
+  Regel unverändert (epi-Filter q90, Konformitäts-Untergrenze q80, schnellste Option gegen Zufallsmischung, δ 0), Masken je
+  Position (neu seit 18:45), Seeds 19/20/21 → gleiche Ankünfte wie die Bank-Läufe. Gegenüber dem Ep.-20-Banklauf (+3,68 d)
+  zwei Änderungen zugleich (Baseline, Masken). Erwartet fertig ~22–23 Uhr.
+- **Abgebrochen 18:54** vom Nutzer („nein stoppe den“) in der Kalibrierung (50 Entscheidungen, 27 Fälle), kein Ergebnis. Der Code-Umbau (Zufall statt Bank) bleibt drin.
+
+## 2026-12-07 19:20: Ist BPIC17_ToBe plausibel? Kernaussagen am echten BPIC17-Log (31.509 Fälle, Projektion) (Nutzer: „ist das BPIC2017-To-be-Modell plausibel?“)
+
+- `results_100k/zufall_lauf_20261207/tobe_plausibilitaet.py` → `tobe_plausibilitaet.json`.
+- Im echten Log zu ~100 % eingehalten: A_Concept genau einmal (100), A_Complete genau einmal (100 von 31.362), W_Call after offers vor A_Complete (100),
+  W_Validate application vor A_Validating (100), O_Returned nach A_Validating (100), A_Incomplete nach W_Call incomplete files (100), O_Accepted vor A_Pending (100),
+  W_Handle leads nur nach A_Submitted (100), A_Cancelled vor allen O_Cancelled (94,5).
+- Widerspricht der Praxis: W_Complete application beginnt vor A_Concept 37,5 %; zweites Angebot vor Versand des ersten 41,1 % (der 27,2 % Fälle mit ≥ 2 Angeboten);
+  neues Angebot nach A_Complete ohne vorheriges O_Cancelled 95,0 %; O_Cancelled nach A_Pending 25,7 % → genau diese Regeln lockert BPIC17_ToBe_angepasst.
+- Die v5-Abweichungen (A_Complete doppelt, A_Concept doppelt, Prüfung übersprungen, W_Call after offers fehlt) verletzen gerade die zu 100 % eingehaltenen Regeln.
+
+## 2026-12-07 19:05: Bank und Zufall gegen das ursprüngliche BPIC17_ToBe (statt angepasst), 5 Seeds × 200 (Nutzer: „wie hoch ist die Conformance der Bank und des Zufalls, wenn BPIC17_ToBe genutzt wird? … oder erstellen wir ein eigenes Conformance-Modell?“)
+
+- `results_100k/zufall_lauf_20261207/konformitaet_tobe.py` → `konformitaet_BPIC17_ToBe.json` (pm4py, Zeitlimit 60 s/Spur, 0 Zeitüberschreitungen).
+- BPIC17_ToBe: Bank 19,4 % konform, 2,59 Abw./Fall, Fitness 0,893; Zufall 3,8 %, 6,03, 0,802.
+  (angepasst: Bank 44,2 % / 1,01; Zufall 32,8 % / 1,42; Orakel angepasst 70,2 %.)
+- Häufigste Züge Bank (Anteil Fälle): A_Complete zu viel 28,8 (eingespielt), W_Complete application fehlt/zu viel 23,3/22,4 und A_Concept zu viel/fehlt
+  19,8/13,8 (Reihenfolge Konzept–Vervollständigung, im echten Log normal), O_Cancelled fehlt/zu viel 20,2/16,3, A_Validating zu viel 14,0.
+  Zufall: Angebotsmuster explodieren (O_Cancelled fehlt 51 %, Zusatzangebote/-versände 24–30 %).
+- Fitness je Fall gegen BPIC17_ToBe (Quantile 10/25/50/75/90): Bank 0,783 / 0,842 / 0,898 / 0,950 / 1,0, Mittel der unteren 75 % 0,861;
+  Zufall 0,680 / 0,735 / 0,800 / 0,867 / 0,929, Mittel der unteren 75 % 0,762. Abweichungen Bank: 25-%-Quantil 1, 75-%-Quantil 4 (Zufall 3 / 8).
+- Einordnung: der zusätzliche Spielraum gegen das ursprüngliche Modell kommt überwiegend aus Mustern, die im echten Log normal sind
+  (Grund für die Anpassung am 20.11.: echter Log dort 0 % konform); gegen das angepasste Modell bleibt Spielraum 44 → 70 % (Orakel).
+
+## 2026-12-07 18:45: Decoder-Masken je Suffix-Position eingebaut (Standard im uncertainty_policy-Sampler); Ep.-26-Gemeinsam-Lauf von anderer Sitzung abgebrochen
+
+- Ep.-26-Lauf `online_joint_5x200_ep26_20261207` um 18:18 auf Nutzerwunsch beendet (andere Sitzung): beide Online-Arme hingen 79 / 109 min
+  in einem Worker im GLPK-Simplex des pm4py-Alignments (kein Zeitlimit; `stall_diagnosis_20261207/`). Kein Online-Ergebnis.
+- Danach eingebaut (Nutzerentscheidung 12-07): `estimators/grouped_dropout.py` (decoder_masks per_suffix|per_position, Standard im Modul
+  weiter per_suffix), `policies/uncertainty_policy/sampler.py` (Laurens1Sampler Standard per_position, sampling_version v2),
+  `run.py --decoder-masks` (Standard: wie Referenz, sonst per_position), rerun.py/joint_run.py übernehmen den Modus aus der Referenz.
+  Abzug ale/J bleibt. Tests: 11 in tests/test_grouped_dropout.py (4 neu) + 33 Policy-Tests grün. overview.html angepasst.
+- Achtung: Referenzen sind an den Hash von grouped_dropout.py gebunden (mask_backend_sha256) → alte Referenzen (Ep. 12/20/22) lassen sich
+  mit dem aktuellen Code nicht mehr wiederverwenden (lauter Abbruch); Reproduktion alter Läufe über deren `source_snapshot/`. Neue Läufe brauchen neue Kalibrierung.
+  Sicherung der Vorfassungen: scratchpad decmask/*.repo_backup_20261207.py.
+
+## 2026-12-07 18:15: Kann Laurens-1 die Konformität erhöhen? – Gruppen-Vorzeichen der Abweichungen größtenteils richtig (Korrektur zu 17:10) (Nutzer: „du meinst aber, das Modell wäre in der Lage, die Anzahl der konformen Fälle zu erhöhen?“)
+
+- Quelle: vorhandene `tf10_step005/diagnose_ep{12,15,20}_*/effektkontraste.csv` (Optionskontrast je Gruppe, Modell vs RCT-Wahrheit, 520 Präfixe).
+- Abweichungen je Fall, RCT-klare Kontraste (15): richtige Richtung Ep. 12: 12, Ep. 15: 13, Ep. 20: 13. Falsch nur annehmen_nach_vervollständigung
+  (Ep. 12 alle drei Gruppen, Ep. 15/20 „anderer Zweck < 1 Tag“ und „Dauer ≥ 1 Tag“: Modell hält A_Accepted für konformer, Wahrheit +0,43 / +0,28 Abw.).
+  Beträge oft zu klein (z. B. nachlegen ≥ 11.000 online-only vs mail+online 0,08 statt 0,45; neues_angebot ≥ 7 Tage 0,58 statt 1,23).
+- Zeit (rest_tage): richtig 13 / 11 / 12 von 17 → für die Zeit eher schlechter als für Abweichungen.
+- Korrektur zu 17:10: „Modell kennt Gruppenvorzeichen nicht“ gilt so nicht; der gemeinsame Lauf Ep. 12 wählte gezielt dort, wo das Modell
+  fälschlich „beides besser“ sieht (Auswahl auf Modellfehler, v. a. annehmen_nach_vervollständigung). Für eine reine Konformitäts-Policy mit
+  erwarteten Abweichungen (statt binärem p_conform) sind 4 von 5 Punkten brauchbar; annehmen_nach_vervollständigung der Bank überlassen. Online nicht geprüft.
+
+## 2026-12-07 18:00: Warum nur ~1 Abweichung je Fall? Zerlegung eingespielt / natürlich (Seed 21, Bank und Zufall mit Effektprotokoll; Nutzer: „wieso ist die Anzahl der Abweichungen so niedrig?“)
+
+- `results_100k/zufall_lauf_20261207/effektprotokoll.py`, Ausgaben `effektprotokoll_{bank,zufall}_s21/` (Ergebnisse identisch zu den Läufen: 0,91 / 47 %, 1,68 / 29,5 %).
+- Kette Bank: 1,70 riskante Wahlen je Fall (Regel mit Abweichung trifft zu, nur erster Besuch) × Münze 30–45 % → 0,56 gezogen →
+  ~17 % nie angewandt (Zielaktivität kommt danach nicht mehr vor, v. a. A_Validating doppeln) → 41,5 % der Fälle mit ≥ 1 eingespielter Abweichung.
+  Jede eingespielte = genau ein Alignment-Zug (doppeln = 1 Logzug, W_ auslassen = 1 Modellzug, nur W-Start projiziert); mehrere offene
+  „A_Complete doppeln“ verdoppeln nur das nächste Auftreten.
+- Natürliche Abweichungen gering: Bank-Fälle ohne eingespielte Abweichung 0,43 Abw./Fall, 80 % konform (Modell an echtes Log angepasst,
+  Projektion A_/O_ complete + W_ start). Mit eingespielter: 1,59.
+- Zufall: eingespielt kaum mehr (45,5 % der Fälle), aber natürliche Abweichungen 1,16 je Fall ohne Einspielung (54 % konform):
+  zusätzliche O_Cancelled (0,32/Fall), O_Created, O_Returned, O_Create Offer – Zufallswahl bei jedem Nachlegen-Besuch erzeugt Angebotsschleifen,
+  die das Modell an der Stelle nicht erlaubt. Häufigste Züge Bank: zu viel A_Complete 26,5 % der Fälle, zu viel A_Validating 15,5 %, O_Returned 10 %.
+
+## 2026-12-07 17:40: Zufallslauf (gleichverteilt an allen 5 Punkten, jeder Besuch) gegen Bank, 5 Seeds × 200 – Zufall 1,81 ± 0,54 d schneller, aber 11 pp weniger konform; dazu Fitness gezogener Suffixe (Nutzer: „ein Random-Lauf … sag Durchlaufzeit und mittlere Fitness“; „die Fitness der Suffixe ist schon sehr hoch?“)
+
+- `results_100k/zufall_lauf_20261207/` (`zufall_lauf.py`, `vergleich_bank.py`, `vergleich_bank.csv/json`): gleicher Aufbau wie Bank
+  (v5-Effekte, Einlauf 700, Auslauf 1300, Seeds 2026120521 + 2026120621–24, gleiche Fälle/Attribute geprüft), ~45 s je Seed.
+- Mittel 5 Seeds: Durchlaufzeit Bank 23,63 → Zufall 21,83 d (gepaart −1,81, SE zwischen Seeds 0,54); konform 44,2 → 32,8 %;
+  Abweichungen 1,01 → 1,42; Fitness 0,957 → 0,950 (Fitness = 1 − Abw./(projizierte Länge + 3)). Seed 21: Zufall 22,49 d, 29,5 %, Fitness 0,945.
+- Seed 21 gepaart gegen Zufall: uncertainty_policy Ep. 12 / 20 / 22 schneller um 2,05 ± 1,49 / 3,14 ± 1,36 / 1,70 ± 1,35 d,
+  bei 42 / 42,5 / 45 % konform (Zufall 29,5 %) → Policy schlägt Zufall in der Zeit nur ein Seed, n.s. bis knapp; in der Konformität klar.
+  Die Bank ist in v5 also langsamer als Zufall (Zeitgewinn der Policy gegen Bank teils „billig“), aber deutlich konformer.
+- Fitness gezogener Suffixe (Laurens-1 Ep. 12, Diagnose-Ziehungen, 520 Präfixe × 20, gewählte Option = beobachtete; `suffix_fitness.py`):
+  gezogen Fitness 0,922 (q25 0,885), 2,21 Abw., 21 % konform; echt 0,950 (q25 0,925), 1,50 Abw., 36 % konform → Modell zieht ~0,7 Abw./Fall zu viel;
+  52 % der Präfixe liegen mit der vorhergesagten Fitness unter dem echten 25-%-Quantil; Rangkorrelation je Fall nur 0,14 (Fitness) / 0,09 (Abw.).
+  Fitness ist allgemein hoch, weil auf ~24 projizierte Aktivitäten normiert (1 Abweichung ≈ 0,04).
+
+## 2026-12-07 17:10: Zeit und Konformität zugleich? – v5 ist je Kontext als Zielkonflikt gebaut; Laurens-1 (Ep. 12) sieht die Gruppenvorzeichen nicht (Quelle: `policies/uncertainty_policy/results/online_joint_5x200_ep12_20261206/conformance_diagnosis_20261207/`, andere Sitzung)
+
+- `specified_tradeoffs.json`: in allen 10 Zwei-Optionen-Kontexten (konzept, nach_vervollst., leads, neues_angebot je Gruppe) trägt die
+  schnellere Option 30–45 % eingespeistes Fehlerrisiko, die langsamere 0 → je Entscheidung kein „beides besser“ möglich.
+  Nur bei nachlegen (3 Optionen) gibt es dominierte Optionen. Zeitvorteil je Risikoeinheit schwankt zwischen Gruppen (~7–17 d)
+  → gegen die Bank-Mischung lassen sich beide Kennzahlen nur durch Umverteilen des Risikos über Gruppen schlagen (Wechselkurs nötig).
+- Orakel nur Konformität (Simulatorregeln, 5 × 200): 44,2 → 70,2 % konform (+26 pp) bei +4,0 d.
+- Gemeinsame Policy Ep. 12 (5 × 200): −0,07 d / +0,4 pp, 14 Eingriffe je Seed. `rct_group_diagnosis.json`: Modell sagt bei den gewählten
+  Optionen überall „beides besser“ (C +0,04–0,06, Zeit +2,7–3,9 d), Wahrheit je Gruppe Konflikt (beide positiv 1 von 64) → Modell kennt
+  die gruppenabhängigen Vorzeichen (Betrag, Zweck, Dauer) nicht; Engpass ist das Modell, nicht die Regel.
+
+## 2026-12-07 16:50: Vorschlag Nutzer „Fall im unteren 20-%-Konformitätsquantil → Entscheidungen, die die Konformität maximieren“ – Vorabschätzung aus dem Ep.-22-Audit (keine neue Simulation)
+
+- Maß „Fall gesamt“ = p_conform des Bank-Arms an der Entscheidung, Schwelle = 20-%-Quantil der Kalibrierung je Punkt:
+  0 bei konzept/nach_vervollst./neues_angebot, 0,0033 handle_leads, 0,0133 nachlegen (Bank-p_conform = 0 in 12–43 % der Kalibrierzeilen).
+- Ep.-22-Online: 243 von 915 Entscheidungen wären „unten“ (119 von 200 Fällen). Davon 155 mit p_conform = 0 für alle Optionen
+  (104 davon neues_angebot_beim_nachfassen) → nichts zu maximieren; diese Fälle enden real nur zu 9 % konform (1,65 Abw.),
+  meist schon im Präfix verloren (C ist binär über den ganzen Fall). Restliche 88: Optionsunterschied in p_conform Median 0,0067
+  (2 von 300 Suffixen, Rauschen), real 46 % konform = Rest (47 %) → Einstufung trennt darüber hinaus nicht; konformste Option im Mittel 0,87 d langsamer als schnellste.
+- Ohne bisherigen Konformitätsfilter in den übrigen 80 %: 655 statt 158 Eingriffe (Nachrechnung 16:00) → Erwartung wie Ep. 12 q 0,3 (mehr Zeit, weniger Konformität).
+- Voraussetzung für Sinn: abgestuftes Maß (Abweichungen im Suffix statt 0/1 über den ganzen Fall); Sampler liefert bisher nur binäres C.
+
+## 2026-12-07 15:50: Laurens-1 Epoche 22 (TF 0,4) mit uncertainty_policy, q 0,8 – +2,24 d gegen Bank; gegen Ep. 12 −0,36 ± 1,26 d, gegen Ep. 20 −1,44 ± 1,16 d, beides n.s. (Nutzer: „gib mir eine Auswertung von Epoche 22. Brich Auswertung 23 ab“)
+
+- Lauf `policies/uncertainty_policy/results/online_200_ep22_q80_20261207_1144` (11:44–15:46, parallel zum Ep.-26-Gemeinsam-Lauf der
+  anderen Sitzung): neue Kalibrierung (200) + Validierung (100) mit Gewichten Ep. 22, Bank/Online je 200; gleiche Seeds/Fälle/K 10 × J 30
+  wie Ep. 12/20. Checkpoint `results_100k/laurens_1_ep22_20261207/checkpoint_inference`. Bank identisch zu Ep. 12/20 (geprüft).
+- Durchlaufzeit Bank 23,03 → Policy 20,79 d (+2,24 d, 9,7 %, SE 1,23); Ep. 12 +2,60 (SE 1,20), Ep. 20 +3,68 (SE 1,33).
+- Konform: Bank 47 % → Policy 45 % (Ep. 12/20: 42 / 42,5 %); Abweichungen 0,985 (Ep. 12 1,04, Ep. 20 0,98).
+- Entscheidungen: 916 bewertet, 158 Eingriffe (Ep. 12 166, Ep. 20 205), „kein Kandidat“ 646 (627 / 580), Bank gewinnt 111 (98 / 102),
+  Konformitätsfilter in 791 Entscheidungen (769 / 754), epistemischer Filter 293 (327 / 344).
+- Gepaart (gleiche 200 Online-Fälle): Ep. 22 gegen Ep. 12 0,36 ± 1,26 d langsamer, gegen Ep. 20 1,44 ± 1,16 d langsamer → beides n.s.
+  Reihenfolge Ep. 12 < Ep. 20 > Ep. 22 ist mit einem Seed nicht von Rauschen zu trennen (Paarungsrauschen ~1 d); kein Trend über die TF-Absenkung belegbar.
+- Validierung (beobachtete Aktion, 487 Zeilen/99 Fälle): Brier 0,325 (Ep. 20 0,313), Zeit-MAE 14,2 d (Ep. 20 16,1), Abdeckung 50/80/90/95 %
+  = 47/84/92/97 % (Ep. 20 51/86/94/98 %). p_conform weiter ~15× zu niedrig (Klasse 0–0,1: vorhergesagt 1,6 %, beobachtet 33 %;
+  0,1–0,2: 11,7 % vs 56 %). Ablehnung nach epi_C senkt Brier (0,325 → 0,197 bei 50 %), nach epi_T steigt die MAE (14,2 → 15,2) –
+  epi_T zeigt die schwierigen Zeitfälle nicht an (passt zum Maskenbefund 12:30).
+- Nachtrag 16:20 (Nutzer: „vom Bank-Lauf, was ist die durchschnittliche Konformität pro Fall?“): Bank 200 Fälle: 47 % voll konform,
+  0,91 Abweichungen/Fall (Verteilung 0:94, 1:66, 2:19, 3:13, 4:2, 5:5, 6:1), mittlere Alignment-Fitness 0,960 (pm4py, ganzer Fall,
+  = 1 − Abw./(Spurlänge + 3), Minimum 0,75, projizierte Spurlänge 18,2); Policy Ep. 22: 45 %, 0,985, Fitness 0,958.
+  Skript `results_100k/laurens_1_ep22_20261207/fitness_je_fall.py`.
+
+## 2026-12-07 12:30: Decoder-Masken je Suffix-Position – vorbereitet und am echten Modell geprüft, Einbau nach Ende der laufenden Policy-Läufe; Nebenbefund Konformität stark unterschätzt (Nutzer: „Ziehe mehrere Maskensätze … je eine Decoder-Maske für jede mögliche Position … aleatorisch = mittlere Varianz innerhalb, epistemisch = Varianz der Mittel zwischen den Sätzen“; Abzug ale/J bleibt: Nutzer „Nein“)
+
+- Bisher (uncertainty_policy, `grouped_dropout.FixedMaskSession`): je Satz eine Encoder- und EINE Decoder-Maske für alle Positionen (gecacht je Schicht).
+  Original-Paper: neue Decoder-Maske je Schritt und je Suffix. Neu `decoder_masks='per_position'`: je Satz Encoder-Maske fest, Decoder-Maske je
+  Position aus (Saat, Schicht, Position) erzeugt, gleich für alle J Suffixe und alle Aktionen; Position = Decoder-Schritte seit der letzten Encoder-Anfrage.
+  Alter Modus bleibt Standard in `grouped_dropout` (andere Skripte), der Sampler der uncertainty_policy bekommt `per_position` als Standard.
+- Dateien vorbereitet in `results_100k/decoder_masken_je_position_20261207/` (grouped_dropout.py, sampler.py, Tests). Bestehende 7 Tests + 3 neue
+  bestehen (Masken wechseln je Position, gleich innerhalb Satz, verschieden zwischen Sätzen; wiederholter Rollout = gleiche Masken; Blöcke = Gesamtziehung).
+  Mini-Testmodell reagiert gar nicht auf Decoder-Masken (auch Null-Masken ändern nichts) → Wirkung nur am echten Modell prüfbar.
+- Echtes Modell (Ep. 22, 11 Präfixe aus diagnose_ep12 × 2 Optionen, 10 × 30 Ziehungen, gleiche Saat; `real_probe.json`): 93–133 Positionsmasken je
+  Rollout, gleiche Laufzeit (~19 s / 300 Ziehungen, 1 Prozess). Mittlere Restzeit gleich (Median 23,4 → 23,1 d). **Epistemische Zeitvarianz fällt:
+  Median 8,9 → 0,0 d², Mittel 12,3 → 2,6; Anteil > 0 68 → 41 %** (Rohwert Median −1,9). Erwartbar: wechselnde Masken je Schritt mitteln die
+  systematische Abweichung eines Satzes über die Schritte weg. Epistemische Konformitäts-Entropie unverändert (0,016 Bit ≈ Rauschboden).
+- **Nebenbefund (Ep.-20-Validierung, schon vorhanden):** vorhergesagte Konformität fast immer ~2 % (Referenz-Median je Punkt 0,017–0,040),
+  beobachtet 30 % (Vorhersage < 0,1) bzw. 60 % (0,1–0,2); Brier 0,31. Die Rangfolge trägt Signal, das Niveau ist um Faktor ~15 zu niedrig.
+  Die Konformitätsschwelle der Policy ist relativ (Quantil der Kalibrierung) und vergleicht damit sehr kleine Zahlen.
+
+## 2026-12-07 09:25: Laurens-1 Epoche 20 (TF 0,5) mit uncertainty_policy, q 0,8 – +3,68 d gegen Bank, gegen Epoche 12 +1,08 ± 1,11 d n.s. (Nutzer: „Starte Laurens1 mit Epoche 20 mit Decision Policy uncertainty_policy“)
+
+- Lauf `policies/uncertainty_policy/results/online_200_ep20_q80_20261206_1228` (fertig 2026-12-06 15:41): neue Kalibrierung (200) +
+  Validierung (100) mit Gewichten Ep. 20, dann Bank/Online je 200 Fälle; gleiche Seeds/Fälle/K 10 × J 30 wie Ep.-12-Lauf
+  `online_200_q80_20261206_0003`. Checkpoint `results_100k/laurens_1_ep20_20261206/checkpoint_inference`.
+- Durchlaufzeit Bank 23,03 → Policy 19,35 d (+3,68 d, 16,0 %, SE 1,33); Ep. 12 bei q 0,8: 20,43 d (+2,60, SE 1,20); Ep. 12 bei q 0,3: +4,15 d.
+- Konform: Bank 47 % → Policy 42 % (Ep. 12 q 0,8 ebenfalls 42 %; q 0,3: 35 %). Abweichungen 0,98 (Ep. 12: 1,04).
+- Eingriffe 205 statt 166 bei 904 bewerteten Entscheidungen; Rückfall „kein Kandidat“ 580 statt 627.
+- Gepaart Ep. 20 gegen Ep. 12 (gleiche 200 Online-Fälle): 1,08 ± 1,11 d schneller → nicht signifikant; ein Simulatorseed,
+  Paarungsrauschen ~1 d (Eintrag Simulator-Paarung). Explorativ, kein unberührter Abschlusstest.
+
+## 2026-12-01 19:40: Online konformanz_v3zsg 73,6 % – konzept jetzt richtig gewählt, online trotzdem nur = kurzsichtiges Orakel; Regel +1,6 ± 1,1 n.s.
+
+12 Seeds × 200, 300 Ziehungen, Aufbau F (`hebel2_20261201/online_konformanz_v3zsg.log`, Tabelle `kuenstliche_effekte_20261120/online_konformanz.md`,
+Wahlen `hebel2_20261201/wahlen_v3zsg.md`), fertig 19:08. konformanz_v3zsg 73,6 % konform, 0,578 Abweichungen, DLZ 20,79 d.
+Gepaart (konform, positiv = v3zsg besser): gegen Regel +1,6 ± 1,1 pp (n.s.), Orakel +0,5 ± 0,8, v3zsi +0,3 ± 0,8, v3zdms +0,3 ± 1,1, Bank +8,2 ± 1,0;
+v3ztl vorn 1,5 ± 0,8 (knapp n.s.), sw0sv vorn 3,2 ± 1,1 (sig.), cf_rueckwaerts vorn 2,8 ± 1,1 (sig.). Abweichungen gegen Regel −0,008 ± 0,025 n.s.
+
+Wahlen je Teilgruppe (Anteil „andere“, Ziel = beste Konformitäts-Kombination): konzept ≥ 11k **0,69** (Ziel andere; v3zsi 0,16, v3zdms 0,08,
+sw0sv 0,65, Forest 0,67) – der Hebel-2-Gewinn kommt online an; konzept < 11k 0,00 (richtig); nachlegen ≥ 1,71 d 0,80 (Ziel andere, sw0sv 0,55,
+Forest 0,88); nachlegen 0,84–1,71 d 0,36 (Ziel Regel, sw0sv 0,03); nach V. keine 0,24 / Car 0,16 (Ziel andere; sw0sv 0,20 / 0,35, Forest 0,15 / 0,16);
+**leads < 11k 0,99 start** (Ziel withdraw = Regel; Orakel 1,00, sw0sv 0,46, Forest 0,00). Anteil wie Konformitäts-Ziel 0,619 (v3zsi 0,528,
+v3zdms 0,470, Orakel 0,635, sw0sv 0,746, Regel 0,773, Forest 0,838).
+Deutung: v3zsg entscheidet jetzt fast wie das kurzsichtige Orakel (Bank danach) und erreicht dessen Niveau (73,6 gegen 73,1 %). Der Gewinn an konzept
+≥ 11k wird aufgezehrt durch leads < 11k (start ist nur mit Bank danach besser, mit guter Folgeentscheidung withdraw – Abstimmung zwischen Punkten,
+kein Lernfehler) und nachlegen 0,84–1,71 d (36 % falsch). Die Lücke zu sw0sv / Forest (≈ 3 pp) liegt damit überwiegend in der Kurzsichtigkeit
+der Bewertung (gelernte Fortsetzungen mit Bank danach), nicht mehr an konzept.
+
+## 2026-12-03 02:10: „länger trainieren“ abgeschlossen – Lernrate egal (A = B), längeres Training holt Schleifen/O_Sent teilweise, Restzeit-Effekt bleibt falsch (`batch_besetzung_20261202/freies_ziehen_weiter_auswertung.md`, `zztf1_weiter_20261202/event_probe_lernkurve.md`)
+
+- Event-Probe Ep. 21: A (1e-4) O_Cancelled nach A_Complete 63 %, neues Angebot nach suspend 10 %; B (1e-5) 48 % / 5 % (B Ep. 19–21: 49 / 45 / 48 %).
+  Das A-Plus bei Ep. 21 ist ein einzelner Stand (~1,5× Unsicherheit).
+- Freies Ziehen, beobachtete Option, extra − senden (echt | ZZ-TF1 Ep. 15 | Ep. 18 | A Ep. 21 | B Ep. 21):
+  Phasen-Schritte +1,11 | +0,16 | +0,33 | +0,37 | +0,33 (± 0,03); O_Sent +1,06 | +0,54 | +0,80 | +0,83 | +0,89 (± 0,01);
+  Phasen-Dauer +1,82 | +0,03 | +0,27 | +0,22 | +0,21 d (± 0,10); Restzeit +3,30 | −0,32 | −0,23 | −0,20 | −0,16 d (± 0,13);
+  cancelled +0,09 | +0,04 | +0,04 | +0,04 | +0,04. Gegenfaktisch je Fall gleich. Gültigkeit 0,5 / 0,35 je 100 (unverändert gut).
+- Lesart: (1) **Lernrate:** A und B sind bei gleicher Länge praktisch gleich (nur O_Sent B +0,06 ± 0,01) → eine kleinere Lernrate am Ende
+  bringt nichts. (2) **Länger trainieren** (Ep. 15 → 18, Warmstart mit zurückgesetzten AdamW-Momenten/GradNorm-Gewichten als Störgröße): das
+  zweite Angebot wird öfter verschickt (51 → 75–84 % der echten Differenz), die Nachfass-Schleifen verdoppeln sich (14 → 30–33 %), die
+  Phasen-Dauer kommt von 0 auf ~0,25 d zurück (Ep. 12 hatte schon +0,34). Ep. 18 → 21 ändert nichts mehr. (3) Der **Restzeit-Effekt bleibt
+  negativ** (−0,2 statt +3,3 d) → für die Durchlaufzeit-Entscheidung beim Nachlegen ist kein Gewinn zu erwarten; Engpass bleibt das
+  neue Angebot während des Nachfassens (5–10 %) und die Zeit danach.
+
+## 2026-12-03 01:55: „länger trainieren“ – A Ep. 20/21, B Ep. 20; Begleiter war um 00:23 mit tmux beendet, Rest läuft nach (`zztf1_weiter_20261202/event_probe_lernkurve.md`)
+
+Event-TF-Probe, Anteil der echten Differenz extra − senden (Unsicherheit ~12 % bei O_Cancelled, ~18 % bei neuem Angebot), Ep. 18 → A (1e-4) 19 / 20 / 21
+bzw. B (1e-5) 19 / 20:
+- zweites O_Sent: 89 → A 96 / 95 / 90, B 94 / 95 % (gesättigt).
+- Abbruch nach suspend: 90 → A 90 / 99 / 99, B 87 / 89 %.
+- **O_Cancelled nach A_Complete: 44 → A 45 / 44 / 63, B 49 / 45 %** – A springt erst bei Ep. 21 (ein Stand, ~1,5× Unsicherheit).
+- **neues Angebot nach suspend: 5 → A 10 / 8 / 10, B 5 / 6 %** – bleibt in beiden Armen fern der Wahrheit.
+- Lernrate: bisher kein klarer Unterschied A gegen B; die kleinere LR bringt nichts Sichtbares. B Ep. 21 fehlt noch.
+- Panne: `bpic17_psp_zztf1_weiter.sh` startete den Begleiter mit `&`, wartete aber nur auf die Trainings → nach 00:23 endete tmux und mit
+  ihm der Begleiter (B Ep. 21 ungeprüft, freies Ziehen nicht gestartet). Skript korrigiert (`wait $PW`). Nachholen: B Ep. 21 aus last.pt
+  (00:23 = Ep. 21), Event-Probe, dann freies Ziehen Ep. 18 / A ep21 / B ep21 (`begleiter_nachholen.py`, tmux psp_weiter_rest, ab 01:54).
+
+## 2026-12-02 16:13: ZZ-TF1 Training vs. Validierung je Epoche, Event und Zeit getrennt – keine Überanpassung; der Trainer-Validierungsverlust läuft immer frei (`verlust_train_val_20261202/auswertung.md`; Nutzer: „trifft das LSTM die Zeiten der Trainingsfälle immer genauer, während es auf neuen Fällen schlechter wird?“)
+
+- Checkpoints Ep. 3/6/9/12/15, je 1.500 Fälle aus Training / Validierung (Split exakt nachgebaut, Skalierer gleich) / Test, nächste 10
+  Events, gepaart über Epochen.
+- **Teacher Forcing 1 (wie der Trainingsverlust): alle Mengen werden gleich viel besser.** Ep. 3 → 15 Event-CE −0,064 / −0,065 / −0,062
+  (± 0,003), Fallzeit-MAE −0,09 / −0,08 / −0,08 d, Abstand-MAE −0,010 / −0,011 / −0,012 d. Lücke Training − Test bei Ep. 15 ≈ 0 (CE 0,331 /
+  0,328, Abstand-MAE 0,523 / 0,513). Ab Ep. 9 flach. Nebenbefund: Abstand-σ halbiert sich (Logvar −1,4) bei nur −2 % MAE; der attenuierte
+  Abstandsverlust ist auf den Validierungsfällen flach (n. s.).
+- **Ursache des steigenden Validierungsverlusts:** net.eval() schickt das Modell immer in den Validierungszweig (dropout_uncertainty_model.py
+  forward, `if validation:`), also frei laufend mit argmax, egal welche TF-Quote. Frei gerechnet steigt die Event-CE auf Training,
+  Validierung und Test gleich (+0,84 ± 0,05) bei leicht steigenden Treffern (schärfere Logits); die Zeit bleibt fast gleich.
+- **Korrektur 15:30:** „gleiche TF-Quote“ war falsch. Der Anstieg ist keine Überanpassung, „fertige Modelle = schlechteste Val-Epoche“ ist
+  ohne Belang. Der Trainer-Validierungsverlust taugt nicht zur Checkpoint-Wahl bei TF1-Modellen. Batchgröße und Lernrate lassen sich von
+  dieser Seite nicht begründen.
+- Nachtrag 22:20 (Nutzer: „wurde bei TF die Lernrate angepasst?“): ZZ-TF1 lief alle 15 Epochen mit 1e-4. Der Plateau-Scheduler (×0,1,
+  patience 15, psp_model.py ~1364) hängt am Trainer-Validierungsverlust, also am frei laufenden Verlust, und kann in 15 Epochen nie
+  greifen. Wo die LR in längeren TF1-Läufen fiel (wp150: 1e-5 ab Ep. 22, 1e-6 ab 38, 1e-7 ab 54; OE-TF1: 1e-5 ab Ep. 18), war der Auslöser
+  das Minimum des frei laufenden Verlusts (wp150 Ep. 5, OE-TF1 Ep. 1) plus 15 Epochen, nicht ein Stillstand des TF-Lernens. Ein
+  sauberer LR-Vergleich läuft in psp_weiter (A 1e-4 / B 1e-5 ab Ep. 18): nach Ep. 19 gleich.
+
+## 2026-12-02 15:30: Verlustverläufe aus den Trainingslogs (Nutzer: „Ist der Trainingsverlust von Epoche zu Epoche stark gesprungen?“; Zusammenschau, keine neue Messung)
+
+- **Trainingsverlust (attenuiert) springt unter festem TF nicht.** ZZ-TF1 1,40 / 0,86 / 1,33 / 1,59 / 1,64 / 1,59 / 1,43 … 1,47 (ab Ep. 4 ±0,1;
+  das Stehen ist laut 11-17 die GradNorm-Zusammensetzung), (c)-TF1 −0,73 → −4,24 glatt, RCT-Basis −1,46 → −5,33 glatt, Basis simv3
+  −1,14 → −4,70 glatt, v3zsg (warm) −3,549 … −3,558 praktisch konstant; wp150 nach LR-Senkung (Ep. 22) ±0,05, ein Ausreißer Ep. 45 (−1,98).
+  Große Sprünge nur Ep. 1 → 2 und in Abfall-Läufen beim Übergang (ZZ Ep. 3 → 5: 1,52 / −0,14 / −2,36) – dort ändert sich das Ziel, kein
+  Instabilitätszeichen; attenuierte Verluste sind über TF-Stufen nicht vergleichbar.
+- **Auffällig ist der Validierungsverlust** (Korrektur: er läuft immer frei mit argmax, nicht bei der TF-Quote – siehe Eintrag darüber): in jedem TF1-Lauf steigt der Standard-Validierungsverlust ab Ep. 1
+  (bzw. Ep. 5 bei wp150) monoton: ZZ-TF1 9,48 → 12,87, (c)-TF1 9,59 → 13,13, RCT-Basis 9,52 → 12,58, Basis simv3 9,81 → 12,27, wp150 9,02 (Ep. 5)
+  → 11,30, ED25 12,19 → 12,74; der attenuierte Val-Verlust steigt mit (ZZ-TF1 323 → 402). Der Trainer speichert die **letzte** Epoche
+  (trainer.py ~350–357), der Plateau-Scheduler (patience 15) greift in 15 Epochen nicht → alle fertigen TF1-Modelle stammen aus der Epoche mit
+  dem schlechtesten Val-Verlust.
+- **Korrektur zur Deutung vom 11-18 („Artefakt der Verlustzusammensetzung“):** der Standard-Val-Verlust ist die ungewichtete Summe aus CE und MSE der
+  Mittelwerte je Ausgabe (validation_epoch, keine GradNorm-Gewichte). Die Verlust-je-Ausgabe-Diagnose vom 11-17 verglich Modelle bei Ep. 6,
+  nicht Epochen. Der Anstieg ist also nicht erklärt – möglich: Zeit-μ driftet, weil σ den Fehler aufnimmt, oder echte Überanpassung.
+  Prüfung (nicht gestartet): verlust_je_ausgabe.py auf ZZ-TF1 Ep. 3/6/9/12/15 → welche Ausgabe steigt.
+- Für die TF-Sweep-Idee des Nutzers (Abfall 1 → Untergrenze, beste Epoche wählen): Sprünge sind kein Problem für die Checkpoint-Wahl, die
+  Epochenzahl aber schon (Val-Verlust steigt je Epoche) → Läufe mit fester Untergrenze und TF1-Kontrolle bei gleicher Epochenzahl statt langem
+  Abfall. Vorwissen 11-17 11:08: ZZ-Zwischenstände 0,73 … 0,20 und Piloten 0 / 0,5 / 0,8 / 1,0 ohne günstigen Zwischenwert; offen ist nur der
+  Bereich 0,9–0,95, ausgelernt, volle Daten, mit Prüfstand-Wahrheit in v3.
+
+## 2026-12-03 18:45: ZZ mit TF-Stufen – Ep. 13 / 14 (TF 0,76 / 0,74)
+
+- Gezogen Δ Nachfass-Schritte +1,07 / +0,75 (echt +1,11), Δ O_Sent +1,24 / +0,76 (+1,06), Δ Restzeit +0,85 / +0,90 (+3,30); Restzeit-Effekt
+  steigt seit Ep. 10 stetig (0,13 / 0,36 / 0,59 / 0,85 / 0,90). Ungültig 4,8 / 5,0 je 100 (innerhalb 3,5 / 3,8), ohne Ende 16 / 19 %.
+- Event-TF-Probe: O_Cancelled 132 / 22 % (schwankt weiter stark), neues Angebot 18 / 13 %, Abbruch 55 / 46 %, zweites O_Sent 84 / 73 %.
+
+## 2026-12-03 16:30: ZZ mit TF-Stufen – Zwischenstand Ep. 8–12 (TF 0,86 → 0,78): gezogene Effekte wachsen deutlich, Gültigkeit sinkt mit
+
+- Gezogen (extra − senden, echt +1,11 / +1,06 / +3,30) Ep. 8 / 9 / 10 / 11 / 12: Nachfass-Schritte +0,27 / +0,36 / +0,16 / +0,28 / **+0,69**,
+  O_Sent +0,55 / +0,96 / +0,67 / +0,69 / **+0,97**, Restzeit +0,16 / +0,05 / +0,13 / +0,36 / **+0,59** – ZZ-TF1 erreichte bei keiner Epoche mehr als
+  +0,25 / +0,72 / −0,10. Ungültig je 100 2,8 / 3,0 / 3,3 / 3,6 / 4,4 (innerhalb 2,0 … 3,2), ohne Ende 6 / 11 / 11 / 10 / 16 % (ZZ-TF1 0,7 / 2 %).
+- Event-TF-Probe: zweites O_Sent 57–84 %, Abbruch 31 → 46 %, neues Angebot 8 → 18 % (ZZ-TF1 nie > 13 %), O_Cancelled springt 84 / 11 / 10 / 61 %
+  (instabil).
+- Deutung (vorläufig): Bei TF ~0,8 entsteht der Zielkonflikt wie erwartet, aber die Effekte wachsen früher und stärker als bei den
+  ZZ-Zwischenständen. Offen, ob der Restzeit-Effekt über gültige Pfade entsteht oder über ungültige Schritte / fehlende Enden (bei ZZ trugen
+  ungültige Schritte bis 43 % der Restzeit) – prüfbar durch freies Ziehen mit Kennzahlen nur über gültige Ziehungen.
+
+## 2026-12-03 10:30: ZZ mit TF-Stufen – Zwischenstand Ep. 1–7 (TF 1,00 → 0,88) + Vergleichswerte der Gültigkeit (`zz_tfstufen_20261202/verlauf.md`, `batch_besetzung_20261202/freies_ziehen_gueltig_basis_*`)
+
+- Vergleich (gleiches freies Ziehen, 650 / 1.300 Testprefixe, neue Gültigkeits-Kennzahl): echt 0,0 / 0,0 ungültig je 100, 0 % ohne Ende;
+  ZZ-TF1 Ep. 6 0,7 / 0,4, 1 % ohne Ende; ZZ-TF1 final 0,7 / 0,5, 2 %; **ZZ Ep. 9 (TF 0) 37,1 / 20,9, 47 % ohne Ende, aber Δ Nachfass-Schritte
+  +3,39 (echt +1,11), Δ O_Sent +1,13 (+1,06), Δ Restzeit +4,89 (+3,30)** – Effekte da, überzeichnet, bei ungültigen Abläufen.
+- TF-Stufen Ep. 1 / 2 / 3 / 4 / 5 / 6 / 7: ungültig zwischen 11,7 / 3,4 / 2,2 / 2,0 / 1,9 / 2,0 / 2,5 je 100 (innerhalb 6,8 … 1,2 … 1,7), ohne Ende
+  17 / 5 / 4 / 4 / 4 / 5 / 6 % → schon bei TF 0,90–0,88 rund dreimal so viele ungültige Übergänge wie ZZ-TF1 nach gleich vielen Epochen (0,7),
+  Tiefpunkt Ep. 5, danach steigend.
+- Gezogene Effekte Ep. 6 / 7: Δ Nachfass-Schritte +0,08 / +0,12, Δ O_Sent +0,33 / +0,37, Δ Restzeit +0,02 / +0,13 ≈ ZZ-TF1 Ep. 6 (+0,09 / +0,31 / −0,10).
+  Event-TF-Probe Ep. 6: zweites O_Sent 60 % (ZZ-TF1 Ep. 6 53 %), Abbruch 11 % (16 %), O_Cancelled 3 % (4 %), neues Angebot 4 % (8 %) → lernt bisher
+  im Tempo von ZZ-TF1. Noch kein Unterschied außer der früh steigenden Ungültigkeit; aussagekräftig wird der Bereich TF 0,7–0,5 (Ep. 16–26).
+
+## 2026-12-03 02:05: ZZ mit TF-Stufen vorbereitet und getestet – **Teil 1 gestartet 02:04 (tmux psp_tfstufen, 51 Epochen, kalt; Nutzer: „ja“)** (Nutzer: „ZZ, TF und 1e-4, jede Epoche mit 0,02 TF weniger, Rest auf 0; wenn es anhält, kann ich nachtrainieren“)
+
+- Neu im Code (abwärtskompatibel): trainer.py `tf_step` / `epoch_offset` (TF = max(Untergrenze, 1 − 0,02 · (Gesamtepoche − 1))) und je Epoche
+  voller Stand `resume.pt` (Gewichte, AdamW, Scheduler, GradNorm-Gewichte + Optimierer + Anfangsverluste l0, Zufallszustände, Gesamtepoche;
+  wird jetzt in jedem Training geschrieben); psp_model `_resume_trainer` (resume_from), `lr_plateau` False = feste Lernrate;
+  train_psp_real.py `--tf-step`, `--resume-from`, `--constant-lr`.
+- Rauchtest (300 Fälle, CPU): TF 1,00 / 0,98 / 0,96 mit „Gesamtepoche“-Zeilen; 2 Epochen + 1 Epoche weiter mit --resume-from ist **bitgleich**
+  zu 3 Epochen am Stück (max. Gewichtsdifferenz 0,0, GradNorm-Gewichte gleich, Validierung 8,3144 = 8,3144). Testordner gelöscht.
+- Lauf: `data/bpic17_psp_zz_tfstufen.sh <teil> <epochen> [resume_ep<N>.pt]`, Tag ..._zaehler_zeit_tfstufen_teil<k>, kalt (wie ZZ / ZZ-TF1),
+  LR 1e-4 fest, TF 0 ab Ep. 51. Begleiter `zz_tfstufen_20261202/begleiter_tfstufen.py`: je Epoche Checkpoint + resume_ep<N>.pt + Modell
+  (~156 MB), Event-Probe, freies Ziehen mit Gültigkeit (neu in freies_ziehen_nachfassen.py: ungültige Übergänge zwischen / innerhalb je 100
+  gegen die Übergänge aller Nicht-Testfälle) → verlauf.md.
+- Prognose vorab (12-02 abends): ähnlich ZZ-TF1 bis TF ~0,7, dann steigende Ungültigkeit, Fernsignal erst nahe TF 0 mit ~40 + 25 ungültigen
+  je 100; überraschend wäre eine Epoche mit < 2 ungültigen je 100 bei gezogenen Nachfass-Schritten ≥ +0,5 (echt +1,1) und O_Sent ≈ +1,0.
+
+## 2026-12-02 22:05: Zwischenstand „länger trainieren“ (Ep. 16–18, A / B Ep. 19) – O_Cancelled verdoppelt sich, neues Angebot bleibt flach (`zztf1_weiter_20261202/event_probe_lernkurve.md`)
+
+Event-TF-Probe, Anteil der echten Differenz extra − senden, ZZ-TF1 Ep. 15 → 16 / 17 / 18 → A (1e-4) / B (1e-5) Ep. 19:
+- zweites O_Sent: 91 → 93 / 96 / 89 → 96 / 94 % (gesättigt).
+- Abbruch nach suspend: 78 → 81 / 93 / 90 → 90 / 87 % (jetzt ~gesättigt).
+- **O_Cancelled nach A_Complete: 23 → 21 / 41 / 44 → 45 / 49 %** (+0,012 → +0,022–0,024; Kriterium „deutlich über ~12 %“ erfüllt).
+- **neues Angebot nach suspend: 2 → 6 / 4 / 5 → 10 / 5 %** (kein Wachstum).
+- Deutung: Der Nutzer hatte für O_Cancelled recht – weiteres Training bringt dort noch etwas (Sprung bei Ep. 17). Einschränkung: Der Warmstart
+  setzt AdamW-Momente und GradNorm-Gewichte zurück; ob der Sprung von der Länge oder vom Neustart kommt, trennt dieser Aufbau nicht. Das neue
+  Angebot während des Nachfassens bleibt auch nach 3–4 Zusatz-Epochen bei ~5 %. A vs. B nach einer Epoche noch gleich. Offen: A / B Ep. 20 / 21
+  und das freie Ziehen am Ende (~00:30).
+
+## 2026-12-02 16:20: ZZ-TF1 länger trainieren gestartet (Plan des Nutzers; `data/bpic17_psp_zztf1_weiter.sh`, tmux psp_weiter)
+
+- Abschnitt 1: warm vom fertigen ZZ-TF1 (= Netz nach Ep. 15, kein Bestwert-Stand) 3 Epochen mit 1e-4 → Ep. 16–18 (TAG ..._tf1_weiter18).
+- Abschnitt 2 ab Ep. 18 parallel: Lauf A 3 Epochen 1e-4 (..._weiter21_lr1e4, Kontrolle, insgesamt 6 Zusatz-Epochen), Lauf B 3 Epochen 1e-5
+  (..._weiter21_lr1e5, Lernratenvergleich bei gleicher Dauer). Sonst wie ZZ-TF1; Plateau-Scheduler greift in 3 Epochen nicht.
+- Einschränkung: Warmstart setzt AdamW-Momente und GradNorm-Gewichte zurück (last.pt hat nur Gewichte) – betrifft Abschnitt 1 und beide Äste gleich.
+- Begleiter `zztf1_weiter_20261202/begleiter_weiter.py`: je Epoche Checkpoint + Event-TF-Probe (Labels „ZZ-TF1 ep16–18“, „A (1e-4) ep19–21“,
+  „B (1e-5) ep19–21“) → `event_probe_lernkurve.md` (dort und in batch_besetzung_20261202/); am Ende freies Ziehen für Ep. 18 / A ep21 / B ep21
+  (`batch_besetzung_20261202/freies_ziehen_weiter_auswertung.md`). Dauer ~3,5 h Abschnitt 1 + ~4 h Abschnitt 2 (parallel zu v3zsgb).
+- Erfolgskriterium (vorab): O_Cancelled nach A_Complete (Ep. 15: 23 %, SE der echten Differenz 0,006 ≈ 12 %) und neues Angebot nach suspend
+  (2 %, SE ≈ 18 %) wachsen deutlich über diese Unsicherheit; dazu mehr gezogene Nachfass-Schritte (Ep. 15 +0,16, echt +1,11).
+
+## 2026-12-02 16:30: Event-TF-Probe als Lernkurve – häufige Abhängigkeit sättigt bei Ep. 9, seltene bleiben ab Ep. 9 stehen (`batch_besetzung_20261202/event_probe_lernkurve.md`; Nutzer: „Es sieht doch viel mehr so aus, als müsste man einfach länger trainieren?“)
+
+Nachgerechnet ZZ-TF1 ep6 / ep9 und der Parallellauf ZZU-TF1 ep3 … final (gleiche Probe, 1.500 / 1.500 Trainingsfälle). Anteil der echten
+Differenz extra − senden, ZZ-TF1 ep3 / 6 / 9 / 12 / 15 | ZZU-TF1 ep3 / 6 / 9 / 12 / 15 | T-Learner:
+- zweites O_Sent (echt +0,118 ± 0,018): 3 / 53 / 94 / 87 / 91 % | 5 / 64 / 87 / 89 / 96 % | 93 % → bei Ep. 9 gesättigt.
+- Abbruch nach suspend (−0,050 ± 0,013): −12 / 16 / 56 / 59 / 78 % | −12 / 19 / 42 / 34 / 37 % | 86 % → bei ZZ-TF1 bis Ep. 15 steigend, bei ZZU ab Ep. 9 flach.
+- O_Cancelled nach A_Complete (+0,049 ± 0,006): 0 / 4 / 23 / 17 / 23 % | 0 / 2 / 13 / 7 / 9 % | 67 % → ab Ep. 9 flach.
+- neues Angebot nach suspend (+0,038 ± 0,007): 2 / 8 / 11 / 5 / 2 % | 2 / 8 / 13 / 12 / 9 % | 27 % → Höhepunkt Ep. 9, danach wieder weniger.
+- Deutung: Lernen in Ep. 3 → 9 deutlich (Nutzer hat recht, dass Epochen dort viel bringen); von Ep. 9 bis 15 (~22.000 Updates, LR 1e-4 konstant)
+  wachsen die beiden seltenen Übergänge in beiden Läufen nicht weiter, nur „Abbruch“ in ZZ-TF1. Der T-Learner-Gewinn (67 / 27 %) kommt
+  vermutlich aus der Aufteilung (Aktions-Arm sieht nur Aktions-Fälle, braucht kein Fernsignal), nicht aus der Länge – ungeprüft.
+  Sauberer Test für „länger trainieren“: ZZ-TF1 ab Ep. 15 weiter (z. B. 6 Ep. 1e-4, dann 3 Ep. 1e-5), Event-Probe je Epoche (~5 min je Stand).
+
+## 2026-12-02 16:00: Event-TF-Probe Nachfassen – häufige Abhängigkeiten werden über die Epochen gelernt, seltene (neues Angebot im Nachfassen, O_Cancelled) nicht (`batch_besetzung_20261202/event_probe_nachfassen.py/.md`; Nutzer: „ja, halte beide an und mach die Event-Probe“)
+
+L2-Test und tlsvk-Kette ab Ep. 6 um ~15:35 angehalten (tmux psp_l2 / psp_tl6 beendet, Prozesse beendet; Ordner psp_training_..._ep3_l2null /
+_l2kontrolle bleiben liegen). Probe: unter TF 1 an jeder Entscheidungs-Stelle der Nachfass-Phase die vorhergesagte Verteilung des nächsten
+Events (Logit-Rauschen wie beim Ziehen, 8 MC-Durchläufe) vs. echte Häufigkeit an denselben Stellen; 1.500 / 1.500 Nicht-Testfälle (Training)
+und die 413 / 1.200 Testfälle der TF-Probe (gleiches Bild). Werte Training, Differenz extra − senden (echt | ZZ-TF1 ep3 / ep12 / final | T-Learner | tlsvk):
+- nach W_Call after offers|suspend: **O_Create Offer +0,038** | +0,001 / +0,002 / +0,001 | +0,010 | +0,020 → von ZZ-TF1 nie gelernt;
+  ate_abort −0,050 | +0,006 / −0,029 / −0,039 | −0,043 | +0,010 → über die Epochen gelernt (bis ~80 %).
+- nach A_Complete: **O_Cancelled +0,049** | 0,000 / +0,009 / +0,012 | +0,033 | +0,009; suspend −0,049 | 0,000 / −0,008 / −0,006 | −0,039.
+- nach O_Sent in der Phase: **zweites O_Sent +0,118** | +0,004 / +0,103 / +0,108 | +0,109 | +0,097 → bei Ep. 3 noch nicht, ab Ep. 12 ~90 %;
+  ate_abort −0,071 | −0,020 / −0,062 / −0,069.
+- ZZ final (freier Lauf) unter TF verzerrt (resume nach suspend 0,23 / 0,40, suspend nach resume 0,70–0,76) – passt zu den ungültigen Übergängen.
+- Deutung: Der Event-Decoder lernt die Abhängigkeit „zwei Angebote“ dort, wo sie häufig vorkommt (zweites O_Sent, weniger Abbrüche), und
+  zwar mit mehr Epochen (Ep. 3 → 12); die seltenen Übergänge (neues Angebot während des Nachfassens, ~4 pp; O_Cancelled nach A_Complete,
+  ~5 pp) lernt ZZ-TF1 nicht, der T-Learner-Arm O_Cancelled zu ~⅔, neues Angebot zu ~¼. Gleiches Muster wie die v3-TF-Proben K1–K4
+  („in Reihenfolge der Häufigkeit gelernt“). Passt zum freien Ziehen: ZZ-TF1 ep12 +0,25 Nachfass-Schritte / O_Sent +0,72, T-Learner +0,35 / +0,99
+  (echt +1,11 / +1,06). Für die Event-Seite hat längeres Training bis Ep. 12 also geholfen – Gegenteil der (falschen) Lesart der Zeit-Probe.
+
+## 2026-12-02 15:25: Freies Ziehen auf denselben Testprefixen – der Nachfass-Effekt steckt im Event-Pfad (mehr Nachfass-Schleifen), nicht in der Zeit je Schritt; **Korrektur der TF-Probe-Deutung von 15:00** (`batch_besetzung_20261202/freies_ziehen_auswertung.md`)
+
+650 extra + 1.300 senden echte Testfälle (Nachlegen-Entscheidung, ohne Auswahl nach der Zukunft), beide Optionen je 20 Ziehungen.
+Korrektur im Skript (15:30): gezogene Suffixe beginnen mit dem Options-Event (option_as encoder), die echten Verläufe zuerst erst danach →
+echte Seite neu ab dem Options-Event; Phasen-Größen davon unberührt.
+- **Echt** (beobachtet, extra − senden): Nachfass-Dauer +1,82 ± 0,47 d (Fälle mit Phase +2,32), Phasen-Schritte +1,11 ± 0,17, O_Sent +1,06
+  (Simulator 1,07), Validierung erreicht −0,09, Restzeit +3,30 ± 0,64. **Zerlegung echt: Dauer = 1,07 + 1,16·Schritte + 0,22·extra** → der Effekt
+  ist fast ganz „mehr Nachfass-Schleifen“ (je ~1,2 d), bei gleicher Schrittzahl nur +0,22 d.
+- **Gezogen** (beobachtete Option, extra − senden): Nachfass-Dauer ZZ-TF1 ep3 / ep6 / ep12 / final −0,00 / +0,04 / +0,34 / +0,03, T-Learner +0,02,
+  tlsvk −1,97; Phasen-Schritte +0,00 / +0,09 / +0,25 / +0,16, T-Learner +0,35 (echt +1,11); O_Sent +0,26 / +0,31 / +0,72 / +0,54, T-Learner +0,99
+  (richtig!), tlsvk +0,53; Restzeit −0,27 / −0,10 / −0,15 / −0,32, T-Learner +0,02, tlsvk +1,83. Gegenfaktisch je Fall (beide Optionen) gleich.
+  → Selbst wenn das zweite Angebot richtig verschickt wird (T-Learner), zieht kein Netz nach dem Extra-Angebot mehr Nachfass-Schleifen:
+  der Effekt geht im **Event-Decoder** verloren (Fortsetzungswahrscheinlichkeit der Schleife hängt nicht an der Option / den zwei Angeboten).
+- **tlsvk**: Extra-Arm erreicht nur in 10 % der Ziehungen das Nachfassen und in 7 % die Validierung (senden 100 / 73 %), Zeit bis Nachfassen
+  12,2 d → die Restzeit-Differenz +1,83 entsteht über unrealistische Pfade (verdeckte Kalibrierung, vgl. olsv-Realismus 23.11.).
+- **Korrektur TF-Probe (15:00):** Unter TF bekommt das Netz die echten Phasen-Events, also auch die zusätzlichen Schleifen. Zerlegung der
+  TF-Vorhersage: ZZ-TF1 ep3 gez = −3,07 + 1,65·Schritte − 0,23·extra, final −0,41 + 1,32·Schritte − 0,39·extra, T-Learner 1,36 / −0,50,
+  tlsvk 1,56 / −0,25 (echt 1,16 / +0,22). → Die TF-Probe misst vor allem die Zeit je Schleifen-Schritt mal die echte Schrittzahl, **nicht**
+  Optionswissen; der Options-Anteil ist bei allen Netzen negativ. Der „Abbau über die Epochen“ (Ep. 3 − 15 = 0,49 d) ist zu ~⅔ die Steigung je
+  Schritt, die sich der echten nähert (1,65 → 1,32, echt 1,16), zu ~⅓ der Options-Anteil (−0,23 → −0,39). Die Schlüsse „früh gelernt, später
+  verloren“ und „frühere Basis behält den Effekt“ sind damit hinfällig; das freie Ziehen zeigt auch keinen Vorteil von ep3 / ep6.
+- Folge für die 15:10 gestarteten Läufe: L2-Test und tlsvk-Kette ab Ep. 6 beruhen auf der falschen Deutung (Empfehlung an den Nutzer: anhalten).
+  Passende Messung stattdessen: Event-TF-Probe – unter TF je Schleifen-Schritt die vorhergesagte Fortsetzungswahrscheinlichkeit
+  (z. B. nach W_Call after offers|suspend: resume vs. Validierung / Ende) extra vs. senden gegen die echten Häufigkeiten.
+
+## 2026-12-02 15:10: Drei Folgeschritte gestartet (Nutzer: freies Ziehen auf denselben Testprefixen, frühere Checkpoints als Basis, L2-Test)
+
+- **Freies Ziehen** (`batch_besetzung_20261202/freies_ziehen_nachfassen.py`, tmux psp_freies_ziehen, CPU 12 Prozesse): 650 extra + 1.300
+  senden echte Testfälle mit Nachlegen-Entscheidung (ohne Auswahl nach der Zukunft; 684 davon in der TF-Probe), beide Optionen je 20
+  Ziehungen, Modelle ZZ-TF1 ep3 / ep6 / ep12 / final, T-Learner (ZZ-TF1), tlsvk. Auswertung `freies_ziehen_auswerten.py` (beobachtete Option
+  echt vs. gezogen, TF-Fälle, gegenfaktisch je Fall, kumulierte Zeit nach k Schritten).
+- **L2-Test** (`data/bpic17_psp_l2_test.sh`, tmux psp_l2; Begleiter `l2_test_20261202/begleiter_l2.py`): zwei Läufe warm vom ZZ-TF1 Ep. 3,
+  6 Epochen, sonst wie ZZ-TF1 – l2null (`--regularization 0`, neuer Schalter in train_psp_real.py → params regularization_term) und
+  l2kontrolle (1e-4; Kontrolle für den Neustart von Optimierer/GradNorm). Je Epoche Checkpoint + TF-Probe → `l2_test_20261202/tf_probe_l2.md`.
+- **tlsvk-Kette ab Ep. 6** (`data/bpic17_psp_tl_ep6.sh`, tmux psp_tl6, startet nach dem Laden der L2-Läufe): T-Learner-Arme (40/20 Ep.) →
+  Suffix-Verlust (10/5) → Kalibrierung c = 3 (10/5), Rezept unverändert, nur Basis ZZ-TF1 Ep. 6; Hülle `t_learner_ep6_svk(_crn).pkl`; danach
+  TF-Probe, freies Ziehen, Prüfreihe (Label „T-Learner ep6 Suffix-Verlust + Kalibrierung (Zufallszahlen je Event)“) und online Arm
+  `tlsvk6_fest300` (12 Seeds, gegen tlsvk_fest300 in f_zwoelf_auswerten). Fortschritt `tl_ep6_20261202/fortschritt.log`.
+- Hilfen: tf_probe_nachfassen.py mit PROBE_NAME (Ausgabename) und festen Fällen aus tf_probe_faelle.pkl; freies_ziehen mit ZIEH_NAME.
+
+## 2026-12-02 15:00: TF-Probe Nachfassen nach Extra-Angebot je Checkpoint – ZZ-TF1 kennt den Effekt nach Ep. 3 fast ganz und verliert ihn mit jeder weiteren Epoche (`batch_besetzung_20261202/tf_probe_nachfassen.py/.md/.csv`; Nutzer: „ja, mach die TF-Probe auf den Checkpoints“)
+
+Feste echte Testfälle (kein Modell hat sie gesehen): 413 extra, 1.200 senden (zufällig); Prefix bis Options-Event, Decoder mit den echten
+Events (TF 1), Summe der vorhergesagten Abstände von W_Call after offers|start bis W_Validate application|start, 4 MC-Durchläufe;
+„mu“ = Summe der Mittel, „gez.“ = Erwartung mit Abschneiden bei 0 wie beim Ziehen. Prüfsumme der echten Abstände exakt (0,0000 d).
+Echt auf diesen Fällen: extra 11,25, senden 9,84 → **+1,41 d**.
+- ZZ-TF1 Ep. 3 / 6 / 9 / 12 / 15: gez. +1,46 / +1,34 / +1,26 / +1,18 / +0,97 (104 / 95 / 90 / 84 / 69 %), mu +1,12 / 1,09 / 0,96 / 0,85 / 0,62
+  (SE je Wert 0,17–0,29). Gepaart auf denselben Fällen: Ep. 3 − Ep. 15 = +0,49 ± 0,11 (gez.), +0,50 ± 0,10 (mu); Ep. 12 − 15 +0,21 ± 0,06.
+  → **Der Effekt ist unter TF früh gelernt und wird mit mehr Epochen systematisch kleiner** – längeres TF1-Training würde ihn nicht
+  deutlicher machen, sondern weiter abbauen. Vermutung (ungeprüft): der L2-Term im Verlust (regularization_term 1e-4, dropout-skaliert auf
+  die LSTM-Zellen, trainer.py:607; AdamW selbst mit weight_decay 0 laut Log) und lokale Eingaben (Event, Zähler) verdrängen das schwache
+  Fernsignal, sobald der Datenverlust flach ist.
+- ZZU-TF1 final +1,13 (80 %), + Restzeit-Hilfsziel +0,93, ZZ-TF1 (RCT) +1,27 (90 %), T-Learner (ZZ-TF1) +0,89 (63 %), tlsv +1,32, tlsvk +1,35
+  (96 %; tlsvk − T-Learner gepaart +0,46 ± 0,09 → der Suffix-Verlust holt den TF-Effekt zurück).
+- ZZ (freier Lauf): mu ≈ 0 (Zeit steckt fast ganz in σ, unter TF nicht ihr Arbeitsbereich); gez. +0,83 … +1,38, final +2,19 (156 %, aufgebläht wie in der Prüfreihe).
+- Vergleich mit dem Ziehen (Prüfreihe, Simulatorzustände, Wahrheit 1,92): ZZ-TF1 gezogen 0,37 / 0,29 / 0,50 / 0,53 / 0,49 gegen TF 1,46 … 0,97
+  → der größte Teil des Effekts geht erst beim freien Ziehen verloren (Event-Pfad: zweites Angebot verschicken, Schleifen, Exposure), nicht
+  im Zeitwissen. Einschränkung: andere Fälle (echte Testprefixe vs. Simulatorzustände); sauber wäre freies Ziehen auf denselben Testprefixen.
+
+## 2026-12-02 14:55: online konformanz_v3zsgk (12 Seeds) – 74,1 % konform, = v3zsg (+0,5 ± 1,1 pp n.s.); nachlegen besser getrennt, konzept ≥ 11k schlechter
+
+Fertig 14:48 (`zeitklassen_20261201/online_konformanz_v3zsgk.log`, Wahlen `zeitklassen_20261201/wahlen_v3zsgk.md`). konformanz_v3zsgk 0,590 Abweichungen,
+74,1 % konform, DLZ 20,53 d. Gepaart (konform, positiv = v3zsgk besser): gegen v3zsg +0,5 ± 1,1 pp (n.s.), Regel +2,1 ± 1,0 (knapp sig.), Orakel +1,0 ± 0,6,
+Bank +8,7 ± 1,1; v3ztl vorn 1,0 ± 1,0 (n.s.), cf_rueckwaerts vorn 2,3 ± 0,9 (sig.), **sw0sv vorn 2,7 ± 0,8 (sig.)**. Abweichungen gegen Regel −0,005 ± 0,026 n.s.
+DLZ gegen Regel 0,30 ± 0,43 d kürzer (n.s.).
+Wahlen je Teilgruppe (Anteil „andere“; Ziel = beste Konformitäts-Kombination; v3zsgk / v3zsg / sw0sv / Forest rückwärts):
+nachlegen 0,84–1,71 d 0,25 / 0,36 / 0,03 / 0,00 (Ziel Regel) besser; ≥ 1,71 d 0,85 / 0,80 / 0,55 / 0,88 (Ziel andere) besser; < 0,84 d 0,01 / 0,03 (Ziel Regel);
+**konzept ≥ 11k 0,51 / 0,69 / 0,65 / 0,67 (Ziel andere) schlechter**; < 11k 0,00; nach V. keine 0,20 / 0,24 und Car 0,11 / 0,16 (Ziel andere) etwas schlechter;
+leads < 11k 1,00 / 0,99 / 0,46 / 0,00 (Ziel Regel) unverändert falsch; leads keine 0,16 / 0,10. Anteil wie Konformitäts-Ziel 0,598 (v3zsg 0,619, sw0sv 0,746,
+Forest 0,838, Regel 0,773).
+Deutung: Die Konformitäts-Bewertung zählt nur Events; der neue Zeit-Decoder wirkt hier nur über die Rückkopplung der gezogenen Zeiten (Uhren/Zähler)
+in den Event-Decoder. Er verschiebt Gewinne (nachlegen) und Verluste (konzept ≥ 11k, K1-Gewinn aus Hebel 2 halb weg) – netto gleich. Bemerkenswert:
+nach Konformität trennt dasselbe Modell die nachlegen-Teilgruppen gut (< 0,84 d: 1 % Zusatzangebot), nach Durchlaufzeit nicht (83 %) → die
+Event-Seite kennt K4 in der Richtung, die Restzeit-Wirkung des Zusatzangebots (Abbruch-Senkung überall) überdeckt das.
+Ausgleichs-Kette: Training v3zsgb läuft seit 14:49.
+
+## 2026-12-02 14:30: Batch-Besetzung „Nachfassen nach Extra-Angebot“ – Batches nicht einseitig, Daten enthalten den Effekt klar (`batch_besetzung_20261202/`)
+
+Anregung des Nutzers: je Batch zählen, wie viele verschiedene Fälle mit / ohne Extra-Angebot vorkommen (Prefixe desselben Falls sind
+kaum unabhängig); bei einseitigen Batches Batchgröße verdoppeln. Nachbau der ZZ-TF1-Proben (Prefixe k = 1 … n, Fenster 60, nachlegen-
+Wahlpunkt ×3, Gesamtzahl wie im Training; Trainingsfälle zufällig statt Loader-Saat; Grundproben 783.882 vs. echt 782.630).
+- Fälle mit Phase (erstes W_Call after offers|start → erstes W_Validate application|start nach der Entscheidung): extra 1.306, senden
+  12.525 (1 : 9,6); ohne Phase extra 823, senden 5.199. Jeder Fall steckt in ~23 (senden) bzw. ~28 (extra) Proben je Epoche.
+- Batch 256: je Batch 9,8 verschiedene Extra-Fälle (5–95 %: 5–15), 79 senden-Fälle; 0 % Batches ohne Extra-Fall, 0,3 % mit ≤ 2;
+  doppelte Fälle im selben Batch 0,4 % (gemischt über 935k Proben). Batch 512: 19,6 / 158. → **nicht einseitig**; die Wiederholung
+  desselben Falls passiert über die Epoche (~28× je Epoche), nicht im Batch.
+- Echter Log (Trainingsfälle): Nachfassen bis Validierung extra 11,32 d, senden 9,69 d → **+1,63 ± 0,22 d** (Simulator-RCT +1,92;
+  nicht randomisiert). Gezogen ZZ-TF1 0,29–0,53 d je Epoche. → Die 1.306 Extra-Fälle reichen für den Gruppenunterschied (7 SE);
+  Datenmenge und Batch-Besetzung sind nicht der Engpass.
+- Batch verdoppeln senkt nur das Gradientenrauschen je Update (≈ wie Lernrate halbieren, lineare Skalierungsregel) – also derselbe Test
+  wie „Lernrate am Ende senken“. Vorschlag zum Verfolgen auf festen Validierungsfällen: TF-Probe der Phase (Summe der vorhergesagten
+  Abstände unter TF 1, extra − senden gegen +1,63) je Checkpoint – trennt Zeitseite vom Event-Pfad (ob das 2. Angebot verschickt wird).
+
+## 2026-12-02 14:05: Effekte je Epoche ZZ (TF fällt) vs. ZZ-TF1 (Zusammenschau aus register.csv, keine neue Messung; Nutzer: „Kannst du pro Epoche gucken, wie gut Effekte gelernt werden?“)
+
+Simulator-Vorteil der Regel-Option (Tage; Wahrheit konzept 2,79 / nach V. 2,40 / nachlegen 1. 2,11 / später 0,42 / leads 1,32), Lead-Gedächtnis
+(echt 2,83), Nachfassen nach Extra-Angebot (Simulator 1,92), ungültige Übergänge zwischen Events je 100:
+- ZZ Ep. 3/4/5/6/7 (TF 0,73…0,20) → 9/11/13/15 (TF 0): konzept 1,30/0,61/0,79/0,06/0,05 → 3,61/3,54/3,79/4,24; nach V. 2,45/3,13/1,84/0,95/1,21 →
+  6,71/8,67/6,71/6,07; nachlegen 1. 0,30/0,69/1,01/−0,22/0,15 → 3,76/3,81/1,43/2,74; später immer falsch (−0,06 … −7,60); leads −0,37/−0,38/0,44/
+  1,48/1,22 → 3,52/2,75/2,17/3,40; Lead-Gedächtnis 0,51 … 1,49 → 3,70/2,77/2,78/2,19; Nachfassen 0,24 … −1,18 → 2,37/1,27/1,25/2,63; ungültig
+  7 … 23 → 42 … 47; MC-SE je Entscheidung 1,6–2,7 → 4,1–5,0.
+- ZZ-TF1 Ep. 3/6/9/12/15: konzept 1,77/1,74/2,02/1,61/1,36; nach V. 2,92/3,43/2,86/3,04/2,29; nachlegen 1. −0,36/−0,27/−0,30/−0,13/0,12; später
+  −1,64/−0,10/0,35/1,44/0,54; leads −1,02/−0,96/−0,27/0,32/−0,03; Lead-Gedächtnis 0,44/0,65/0,53/0,45/0,21; Nachfassen 0,37/0,29/0,50/0,53/0,49;
+  ungültig 0,6–1,2; MC-SE 1,7–1,8.
+- Lesart: unter TF 1 sind die Nahpunkte nach Ep. 3 auf ~60–120 % der Wahrheit und wachsen nicht mehr; Fernpunkte und Gedächtnis bleiben bei
+  0–25 % (leads/nachlegen später nur kurz Ep. 9–12). In ZZ schrumpfen die Nahpunkt-Effekte während des Abfalls, alle Fernwirkungen erscheinen
+  zusammen zwischen Ep. 7 und Ep. 9 (~7.300 Updates, Ep. 8 nicht gemessen) – 1,3–3-fach zu groß (aufgeblähte Zeitskala, Wartezeit auf
+  ungültigen Schritten) und zusammen mit dem Sprung der Ungültigkeit; nach Ep. 9 kein Fortschritt. Offene Frage für den Vorschlag des Nutzers
+  (fertiges ZZ-TF1 → TF 0 mit kleiner LR, Zwischenstände alle paar hundert Updates): kommt das Fernsignal auf diesem Weg vor der Ungültigkeit?
+- Nachtrag 14:30 (Nutzer: Zwischendaten von OE-TF1?): OE-TF1 hat nur zwei Checkpoints (best_val.pt = Ep. 1, last.pt = Ep. 26, je Epoche
+  überschrieben) → Effekte nur für Ep. 1 und 26 messbar; je Epoche nur Verluste (`verlustkurven.csv`, tag oe_tf1_100). Korrektur zu „LR nie
+  gesenkt“: gilt für ZZ-TF1; bei OE-TF1 senkte der Plateau-Scheduler die LR ab Ep. 18 auf 1e-5 (ausgelöst vom steigenden Val-Verlust im
+  freien Lauf), 9 Epochen mit 1e-5 → Ep. 26 trotzdem nachlegen 1. 0,19, leads −0,43, Lead-Gedächtnis 0,31 (Ep. 1: −0,14 / −0,10 / −0,22).
+  Einschränkung: OE ohne Zähler / Zeit je Event, also kein sauberer Test für ZZ-TF1.
+
+## 2026-12-02 12:45: Einordnung 8-Netz-Modell (sw0sv) als Vorbild für v3zsgb – volle Trennung der Optionen hat K4 nur zu etwa einem Drittel gelernt (Zusammenschau, keine neue Messung; Nutzer: „und das Modell mit 8 Netzen? Das hat mit TF rein auf den Effekten nachtrainiert, oder?“)
+
+- sw0sv: je (Wahlpunkt, Option) ein Netz, Teacher Forcing 1, nur Wahlpunkt-Suffixe der eigenen Option (`--only-points --point --option`), warm aus den
+  T-Learner-Armen; sw0 = Statik-Abbildung im Decoder nur mit Event-Verlust; sv = Suffix-CRPS auf frei gezogenen Zeiten (Events ohne Gradient).
+  Damit 100 % des Verlusts im Effektbereich und Optionen vollständig getrennt – v3zsgb macht dasselbe weich in einem Netz (b = 6,17 für Zusatzangebot).
+- TF-Proben (11-30): K4 P(O_Created direkt) < 0,84 / 0,84–1,71 / ≥ 1,71 d: Log 0,37 / 1,00 / 1,00; sw0sv 0,66 / 0,86 / 0,92 (Lücke ≈ 0,23),
+  v3zsg 0,78 / 0,89 / 0,92 (Lücke ≈ 0,11), v3zdms 0,73 / 0,83 / 0,92. K1 auch bei sw0sv nicht gelernt (−0,04 statt −0,37), K2 / K3 schlechter als Einzelnetz.
+- Online: konformanz_sw0sv 76,8 % (bestes PSP), aber dlz_sw0sv 20,89 d = Regel, nachlegen ohne Trennung der Teilgruppen (55 / 54 % andere);
+  Prüfstand v3 Korrelation 0,43 (v3zsgk 0,75). Sein Konformitäts-Vorsprung kommt aus getrennten Niveaus je Netz beim Ziehen, nicht aus besser
+  gelernten Effekten (Eintrag 11-30 10:25).
+- Folgerung für v3zsgb: volle Optionsbalance hat die K4-Lücke etwa verdoppelt, aber nur auf ~1/3 der wahren 0,63 gebracht. Unterschied zu sw0sv:
+  Basis v3zsgk mit Zeitklassen und C50-Gewichten, ein Netz (geteilte Darstellung). Messlatte für die K4-Probe nach v3zsgb: Lücke deutlich über 0,23.
+
+## 2026-12-02 12:20: online dlz_v3zsgk (12 Seeds) – Durchlaufzeit genau wie v3zsg (20,70 d), Wahlen wie DLZ-Ziel schlechter (56 statt 63 %)
+
+Fertig 12:17 (`zeitklassen_20261201/online_dlz_v3zsgk.log`, Wahlen `zeitklassen_20261201/wahlen_dlz_v3zsgk.md`). dlz_v3zsgk 20,697 d, 0,418 konform,
+1,393 Abweichungen. Gepaart DLZ (positiv = v3zsgk kürzer): gegen dlz_v3zsg −0,00 ± 0,24, Regel +0,14 ± 0,37, v3zdms +0,14 ± 0,35, sw0sv +0,19 ± 0,34,
+Bank −0,25 ± 0,41 (alle n.s.); orakel_dlz vorn 1,43 ± 0,45 (sig.). Der Zeit-Decoder allein bringt online in der DLZ nichts.
+Wahlen je Teilgruppe (Anteil „andere“, erste Besuche; Ziel nach DLZ-Wahrheit; v3zsgk / v3zsg / orakel_dlz):
+nachlegen 0,84–1,71 d 0,85 / 0,38 / 0,99 (Ziel andere, n 487) und ≥ 1,71 d 0,76 / 0,23 / 0,95 (Ziel andere, n 162) – besser;
+**nachlegen < 0,84 d 0,83 / 0,45 / 0,00 (Ziel Regel, n 1679, größte Gruppe)** – viel schlechter; nach V. keine 0,42 / 0,16 (Ziel Regel) schlechter,
+Car 0,99 / 0,75 (Ziel andere) besser; leads < 11k 0,79 / 0,69 und keine 0,45 / 0,23 (Ziel Regel) schlechter; konzept ≥ 11k 0,69 / 0,71, < 11k 0,02 / 0,09.
+Anteil wie DLZ-Ziel 0,557 (v3zsg 0,631, sw0sv 0,615, Regel 0,763, orakel_dlz 0,970). Deutung: Mit den Zeitklassen wählt das Modell in fast allen
+Zellen öfter die andere Option; richtig in den ≥ 0,84-Zellen und Car, falsch in der großen Gruppe nachlegen < 0,84 d (K4) und bei leads / nach V. keine.
+Gewinne und Verluste heben sich in der DLZ auf. konformanz_v3zsgk läuft seit 12:17 (Ende ~15:10), danach startet die Ausgleichs-Kette.
+
+## 2026-12-02 11:50: Zwischenstand online dlz_v3zsgk (2 von 12 Seeds) – Zeit-Decoder verschiebt die Wahlen stark zum Zusatzangebot (Nutzer: „gibt es Zwischenergebnisse?“)
+
+Seeds 1 und 3 fertig (je ~2,8 h, übrige 10 laufen, Start 08:52). DLZ (d) Seed 1 / 3: dlz_v3zsgk 19,88 / 20,70 (Mittel 20,29), dlz_v3zsg 19,60 / 22,00
+(20,80), Regel 21,32 / 21,19 (21,26), Bank 20,39 / 19,67 (20,03), orakel_dlz 20,29 / 18,48 (19,39). Bei ~1 d Streuung je Seed nicht deutbar.
+Wahlen (Summe beider Seeds, Anteil „andere“): nachlegen Zusatzangebot **84 %** (422/501; v3zsg 50 %, orakel_dlz 29 %, Regel 0);
+nach V. resume 78 % (v3zsg 54 %, orakel_dlz 77 %); konzept W_Complete 38 % (v3zsg 41 %, orakel_dlz 54 %); leads start 52 % (v3zsg 37 %, orakel_dlz 0).
+Abweichungen 1,39–1,61 (v3zsg 0,93–1,02) – folgt aus den vielen Zusatzangeboten. Einziger Unterschied zu v3zsg ist der Zeit-Decoder:
+die Zeitklassen machen das Zusatzangebot in den gezogenen Restzeiten günstiger, fast überall statt nur in der Gruppe ≥ 0,84 d (passt zum
+Prüfstand 08:55: nachlegen < 0,84 d mit falschem Vorzeichen). Endauswertung nach allen 12 Seeds.
+
+**12:05 Zerlegung am Prüfstand (Nutzer: „Liegt also der höhere Fehler an den neu gezogenen Zeiten?“):** Event-Seite in v3zsg und v3zsgk gleich
+(Zusatzangebot: +1,21 O_Create Offer, Abbruch-Ende −0,10 in ALLEN nachlegen-Zellen; wahr −0,22 bei ≥ 0,84 d, +0,04 bei < 0,84 d, ~0 ab 2. Besuch –
+dieser Event-Fehler steckt schon in v3zsg). Unterschied nur in den Zeiten: (1) Abbruch jetzt richtig spät (t:A_Cancelled v3zsgk 27–30 d, wahr
+28–31, v3zsg 21–24) → die (zu gleichmäßig) gelernte Abbruch-Senkung ist mehr wert; (2) die Verzögerung durch das Zusatzangebot bis Annahme/Validierung
+geht teils verloren (t:O_Accepted andere − Regel: wahr +0,9 … +2,4 d, v3zsg +0,8 … +1,5, v3zsgk 0,0 … +0,8). Restzeit-Wirkung nachlegen
+(wahr / v3zsg / v3zsgk): ≥ 0,84 −1,35 / +0,12 / −1,06; ≥ 1,71 −1,58 / +0,39 / −0,75; < 0,84 +1,81 / +0,11 / −0,80; ab 2. Besuch +1,10 / +0,80 / −0,20.
+|Fehler| damit besser in den ≥-Zellen (1,47 → 0,29, 1,97 → 0,83), schlechter in < 0,84 (1,70 → 2,61) und ab 2. (0,30 → 1,30); über alle Zellen
+1,73 gegen 1,79 d. Deutung: Die Zeiten sind nicht schlechter, sie machen aus einer flachen Wirkung (Münzwurf-Wahlen 50 %) eine gleichgerichtete
+(84 %); falsch ist das dort, wo schon die Event-Seite die Untergruppen nicht trennt (K4, spätere Besuche).
+
+## 2026-12-02 11:00: Masken beim Ziehen – Encoder je Suffix, Decoder je Suffix UND je Schritt neu (Nutzer: „Wird pro Suffix eines Arms eine neue Maske gezogen oder einmal für alle?“)
+
+Code: draw_cases verwirft das z des ersten inference-Aufrufs (psp_model.py:2065) und ruft danach inference(last_event, hx) ohne z auf
+(2224) → z=None → DropoutUncertaintyLSTMCell zieht in jedem Decoder-Schritt neue Masken für jede Zeile; zwei_decoder leitet die Masken des
+Zeit-Decoders je Schritt aus denen des Event-Decoders ab. Encoder: eine Maske je Zeile, über den Prefix gehalten. Nicht eine Maske für alle
+Suffixe. Arme/Optionen: gleiche torch-Saat je Option → Suffix k bekommt in Schritt t in beiden Armen dieselben Zufallszahlen (gepaart,
+solange der Strom gleich läuft). Training dagegen hält die Decoder-Maske über die ganze Sequenz (dropout_uncertainty_model.py:671/690 z=z);
+das Original hat dafür den Schalter variational_dropout_sampling (Standard False = je Schritt neu), das PSP folgt dem Standard.
+Formal: θ ist entlang eines Suffix nicht konstant; die Decoder-Masken wirken wie zusätzliches Schritt-Rauschen (aleatorisch verbucht),
+systematische Abweichungen eines Netzes summieren sich nicht über die Schritte → unterschätzt W strukturell; erklärt mit, warum an/aus
+(11-19) ≈ 0 war. Für die M × K-Zerlegung muss die Decoder-Maske je Suffix gehalten werden (z durchreichen wie im Training).
+Meine Aussage in 10:40 bzw. im Chat („Maske je Ziehung für den ganzen Verlauf“, auch im Docstring von dropout_anteil.py) war falsch.
+
+## 2026-12-02 10:40: Wissensunsicherheit der Masken ist nicht gemessen, nur nach oben grob begrenzt (Nutzer: „und bei mir gibt es keine Unsicherheit durch die Maske derzeit?“)
+
+Formale Nachlese von 11-19 10:00 (dropout_anteil/): Ziehung mit je eigener Maske (K = 1) → Var_an = E_θ v(θ) + W, „aus“ (Masken = 1) misst
+v(θ̄). Der Anteil 1 − Var_aus/Var_an = [W + (E v(θ) − v(θ̄))]/Var_an mischt W mit der Änderung der Datenstreuung durch die Masken; gemessen
+−10 … +1,5 %, meist negativ → der zweite Term überwiegt, W ist so nicht bestimmbar. Für den Effekt: Rauschen je Entscheidung bei 100 Ziehungen
+an/aus 1,70–1,93 / 1,70–1,98 d; Differenzen der SE² (×100) ergeben W_τ ≈ −13 d² im Mittel, Streuung je Gruppe ±20–30 d² → eine
+Wissens-SD des Effekts von einigen Tagen (W_τ ≲ 10–30 d²) wäre unsichtbar geblieben, obwohl die Effekte selbst 0–2,5 d groß sind (A_D je
+gepaarter Differenz ≈ 300–370 d²). Auch v3 (Zeit-Sonde 11-30: Effekte mit/ohne Dropout ≤ 0,1 d gleich) vergleicht nur E_θ τ(θ) mit τ(θ̄),
+nicht Var_θ τ(θ). Heute steckt W_τ unerkannt im Entscheidungsrauschen ((W_τ + A_D)/n). Messbar mit verschachtelten Ziehungen M × K
+(Schätzer Ŵ = B̂ − Â/K): 20 × 15 je Zustand, 60 Zustände je Gruppe → W_τ auf etwa ±1–2 d² (rechnerisch, nicht gelaufen).
+
+## 2026-12-02 10:05: Unsicherheit im PSP – Nachmessung am Zeitklassen-Kopf (Nutzer: „In welcher Form liegt Unsicherheit vor beim PSP?“)
+
+v3zk, TF auf 100 Bank-Fällen: log-Varianz der Klassen-Logits bei 100 % der Schritte an der Klemme −6 (σ 0,05) → wie bei den Aktivitäten keine
+Abschwächung (gleiche Form der attenuierten Kreuzentropie, Mittel von −log p über verrauschte Logits; siehe 11-26 10:10). σ_k in der Klasse
+(u-Einheiten) Median 1,24 (10/90 % 0,16 / 2,58) → dort wirkt die Abschwächung (Normal-NLL, Kendall-Form). Zusammen mit 11-19 10:00 (MC-Dropout
+−10 … +2 % der Varianz eines Verlaufs): die Streuung der gezogenen Suffixe ist fast ganz aleatorisch (Softmax-Ziehung der Events/Klassen,
+Zeit-Rauschen), epistemische Unsicherheit trägt praktisch nichts bei.
+
+## 2026-12-02 09:50: Ausbalancieren der Optionen vorbereitet und eingeplant (v3zsgb + Kontrolle v3zsgc) – dabei Skalierer-Falle der Zeitklassen gefunden (Nutzer: „ja, mach das Ausbalancieren nach den Online-Läufen“)
+
+- Tabelle `hebel3_20261202/gewichte_C50_ausgeglichen.csv` (`ausgleich_tabelle.py/.md`): Gewicht = C50 × b(Punkt, Option), b = 0,5 / Anteil der Option
+  (nachlegen Zusatzangebot 6,17 / senden 0,54; konzept annehmen 1,46 / vervollständigen 0,76; nach V. annehmen 1,79 / 0,69; leads start 2,45 /
+  withdraw 0,63), über alle vorigen Token (488 Zeilen, 0,27 … 52,6). Faktoren C50 → C50 × b: K1 10,4 → 14,6, K2 6,2 → 4,5, K3 0,80 → 0,42,
+  **K4 1,35 → 7,97**, alle Schritte nach Zusatzangebot 1,10 → 6,54 (Anteil am Verlust 3,0 → 17,7 %).
+- **Skalierer-Falle:** Der Zeitklassen-Kopf speichert die Grenzen auch kodiert (edges_scaled, Skalierer des Lauf-Logs von v3zk). Ein Warmstart auf
+  anderen Daten kodiert die Ziele mit eigenem Skalierer; die Grenze 0 s / 1 min ist kodiert nur 0,0004 breit → schon ~1 % Unterschied schiebt kurze
+  Abstände in falsche Klassen. Rauchtest (300 Fälle, 1 Ep.) damit: Klassen-Kreuzentropie 3,16, Klasse richtig 0,35; mit umgerechneten Grenzen
+  (`quelle_umskalieren.py`) 0,54 / 0,78. Ziehen nutzt edges_seconds → nicht betroffen. v3zsgk (v3zsg-Skalierer, Abstand 0,1 % anders): TF-Sonde
+  Klasse richtig 0,773 wie v3zk 0,775 → online-Läufe unberührt. Offen (nach den Online-Läufen, psp_model.py wird von ihnen importiert): edges_scaled
+  im fit beim Warmstart aus edges_seconds mit dem Skalierer des Laufs neu rechnen.
+- Rauchtest frozen + Gewichte: läuft; der Sprung der frei laufenden Validierung (7,37 → 9,47 nach 5 Batches, 69 Fälle) ist kein Schaden: unter TF
+  P(echtes nächstes Event) 0,837 → 0,832.
+- Kette `prescriptive/data/bpic17_psp_v3_ausgleich.sh` (tmux psp_v3ausgleich, Start 09:49, Log `hebel3_20261202/fortschritt.log`): wartet auf das Ende
+  der v3zsgk-Kette, dann v3zsgb (C50 × b) und v3zsgc (nur C50) je warm aus v3zsgk (Startdatei mit v3zsg-Skalierer), Wahlpunkt-Proben 4-facher Log,
+  two_decoders frozen (Event-LSTM lernt), 4 Ep.; Skalierer-Prüfung, keyed-Kopien; TF-Proben K1–K4, Prüfstand, Suffixgüte; kein Online.
+
+## 2026-12-02 09:30: Hebel 3 Schritt 1 – Zeitbedingung in den Schrittgewichten hebt K4 kaum (Faktor 1,35 → 2,13), K1 halbiert sich → nicht trainieren (Nutzer: „ja, mach Schritt 1 schon parallel“)
+
+`hebel3_20261202/gewichte_zeit.py/.md`, `gewichte_C50T.csv` (4-facher v3-Log, 486.210 Proben, 15,1 Mio. Decoder-Schritte; Zeitklasse = Zeit seit
+Fallbeginn am Eingabe-Event, 8 Quantilklassen je Kontext, Miller-Madow; Gegenprobe C50 = gewichte_C50.csv von Hebel 2 auf 1,8e-15 genau).
+- MI je Effekt-Kontext Fallmerkmale / Zeitklasse (nats): K1 0,178 / 0,363, K2 0,103 / 0,098, K3 0,005 / 0,157, K4 0,015 / 0,173.
+- Faktor C50 → C50T: K1 10,4 → 5,2, K2 6,2 → 2,2, K3 0,80 → 1,90, **K4 1,35 → 2,13**; Anteil am Verlust K4 0,03 → 0,05 %, K1 0,87 → 0,44 %.
+- Grund: Die Zeit seit Fallbeginn verrät in fast allen Kontexten viel über das nächste Event (normaler Prozesstakt: nach O_Sent MI 0,43 – Warten,
+  Annahme oder Storno nach Frist), also ist die Zeit-Information nicht spezifisch für eingebaute Effekte; die Normierung verdünnt dann K1/K2.
+  Der K4-Kontext (nachlegen, weiteres Angebot, erster Schritt) liegt mit 0,17 unter vielen gewöhnlichen Kontexten.
+- Prüfschwelle aus der Planung („bekommt K4 kein deutlich größeres Gewicht, abbrechen“) verfehlt → C50T nicht trainieren.
+- Nebenbefund für eine Alternative: Das zusätzliche Angebot ist selten – 8,1 % der nachlegen-Proben (erster Besuch < 0,84 d 7,9 %, ≥ 0,84 d 9,7 %);
+  annehmen bei konzept 34 %, nach V. 28 %, leads start 20 %. Optionen je Wahlpunkt auszubalancieren (Gewicht ∝ 1 / Anteil der Option, hängt nur
+  von Punkt und Option ab → weiter zulässig) gäbe allen Schritten nach einem Zusatzangebot ≈ Faktor 6, leads start ≈ 2,5 (nicht gerechnet: Wirkung).
+
+## 2026-12-02 09:10: Warum nachlegen < 0,84 d falsch liegt – das Modell lernt EINE mittlere Wirkung des Zusatzangebots, wahr sind zwei entgegengesetzte (Nutzer: „Wieso werden Effekte falsch gelernt?“)
+
+Prüfstand-Merkmale (`pruefstand_v3_merkmale_mit_v3zsgk.csv`, Wirkung andere − Regel), nachlegen 1. Besuch < 0,84 d / ≥ 0,84 d, wahr gegen v3zsgk:
+- Position des ersten A_Pending / O_Accepted: wahr **+5,7 / −4,7** Events, Modell +1,1 / +1,5 (v3zsg +1,2 / +1,2); Zeit bis A_Pending wahr +2,4 d (< 0,84), Modell +0,02.
+- Ereignisse insgesamt (≥ 0,84 d): wahr +1,8, Modell +5,2; Position O_Cancelled wahr +2,2, Modell +6,3 / +7,3.
+→ Das Modell zieht nach dem Zusatzangebot in beiden Gruppen denselben „+1 Angebotsrunde“-Ablauf; im Simulator verschiebt K4 (< 0,84 d: O_Created
+vertauscht) die Annahme weit nach hinten, ab 0,84 d kommt sie früher. Mit gestauchten Zeiten (v3zsg) war diese Mittelung ≈ 0 d und fiel kaum auf;
+mit richtigen Zeiten wird sie zu −0,8 … −1,1 d überall.
+Warum K4 nicht gelernt wird: (1) selten – 3.843 von 15,1 Mio. Decoder-Schritten im 4-fachen v3-Log (0,025 %, gewichte_analyse.md); (2) unter TF 1
+liefern die echten Folge-Events den abweichenden Verlauf als Eingabe, zu lernen ist nur der eine vertauschte Schritt (TF-Probe: P(O_Created direkt)
+< 0,84 d 0,73–0,78 gegen Log 0,37, 0,84–1,71 d 0,83–0,88 gegen 1,0 → Lücke 0,08–0,11 von 0,63 in allen Varianten); (3) die Bedingung ist eine Schwelle
+auf der Falldauer (Option × Zeit seit Fallbeginn), kein Fallmerkmal – die Schrittgewichte C50 (Hebel 2) messen nur Information über Fallmerkmale und
+geben K4 deshalb nur Faktor 1,35 (K1 10,4).
+
+## 2026-12-02 08:55: v3zsgk Prüfstand + Suffixgüte – bester Prüfstand bisher (Korrelation 0,75, Ziel-Zellen 1,65 d), nachlegen ≥ 0,84 d jetzt richtig, aber < 0,84 d kippt
+
+Prüfstand v3 (`zeitklassen_20261201/pruefstand_v3_mit_v3zsgk.md`), Restzeit-Wirkung |Fehler| alle / Ziel-Zellen, Korrelation, Vorzeichen, mittlere |Wirkung|
+(wahr 2,14): v3zsg 1,79 / 2,23, 0,59, 8/10, 0,72 → **v3zsgk 1,73 / 1,65, 0,75, 8/10, 0,90** (sw0sv 1,72 / 1,97, 0,43; v3ztl Korrelation 0,68).
+Je Zelle (sw0sv / v3zsg / v3zsgk / wahr, Tage):
+- nachlegen ≥ 0,84 d: −0,09 / +0,12 / **−1,06** / −1,35; ≥ 0,84 | ≥ 1,71: 0,13 / 0,39 / **−0,75** / −1,58 → Vorzeichen jetzt richtig (Storno-Zeitpunkt).
+- nach V. Car/Übernahme: −2,72 / −0,51 / **−2,04** / −2,78; konzept < 11k: 0,21 / 0,48 / 1,11 / 4,12 (besser).
+- aber nachlegen < 0,84 d: 0,00 / 0,11 / **−0,80** / +1,81 und nachlegen ab 2.: 0,21 / 0,80 / −0,20 / 1,10 → falsche Richtung; das Modell gibt dem
+  zusätzlichen Angebot jetzt überall ≈ −0,8 … −1,1 d, ohne Unterschied nach Falldauer (K4 ist auf der Event-Seite nicht gelernt). nach V. keine 1,43 → 0,20
+  (2,75), leads keine 0,47 → 0,19 (2,16), leads < 11k −0,88 → −0,51 (−3,08), konzept ≥ 11k −2,00 → −2,10 (−0,65).
+Suffixgüte (`suffixguete_v3_20261130/v3zsgk/`, 1.000 Zustände, 50 Ziehungen) v3zsg → v3zsgk: Länge 33,7 → **32,5** (echt 32,3), DLS 0,386 → 0,389,
+Restzeit-Fehler +1,03 → **+0,60**, MAE 11,30 → 11,16, CRPS 7,42 → **7,24**, Abdeckung 0,81 → 0,76, Abstand Schritt 1 0,26 → 0,12 h, Verstöße je 100
+0,44 → **0,17**. Gleicher Event-Decoder → Länge und Gültigkeit bessern sich allein durch die zurückgeführten Zeiten (wie v3zd/v3zdb1).
+Erwartung online (keine Vorhersage des Gewinns): bei nachlegen < 0,84 d (größte Gruppe, 1.742 erste Besuche) droht jetzt häufiger das zusätzliche Angebot.
+
+## 2026-12-02 08:38: v3zsgk gestartet – Event-Seite v3zsg + Zeit-Decoder v3zk, Prüfstand, Suffixgüte, online dlz + konformanz (Nutzer: „ja, starte das“)
+
+Modell `models/psp_model_durchlaufzeit_simv3_zaehler_zeit_tf1_v3zsgk_crn.pkl` (kein Training): Encoder + Event-Decoder von v3zsg (gleicher Encoder wie v3zk,
+74/74 Tensoren geprüft), Zeit-Decoder (mit Klassenkopf) von v3zk; keyed_noise; Kurzprüfung Ziehen wiederholbar, Abstände in den Klassengrenzen.
+Arme dlz_v3zsgk / konformanz_v3zsgk in `kuenstliche_effekte_20261120/online_konformanz.py` (Sicherung `zeitklassen_20261201/sicherung/online_konformanz.py.vor_v3zsgk.bak`), Paare gegen bank/regel/orakel(_dlz)/v3zsg/v3ztl/v3zdms/sw0sv/cf_rueckwaerts.
+Kette `prescriptive/data/bpic17_psp_v3_zsgk_online.sh` (tmux psp_v3zsgk, Start 08:37, Log `zeitklassen_20261201/fortschritt_zsgk.log`):
+Prüfstand v3 (→ `pruefstand_v3_mit_v3zsgk.md`), Suffixgüte v3zsg/v3zsgk (→ `suffixguete_v3_20261130/v3zsgk/`), online dlz_v3zsgk, dann
+konformanz_v3zsgk (je 12 Seeds, ≈ 2,5 h), Wahlen (`wahlen_v3zsgk.md`). Einziger Unterschied zu v3zsg = Zeit-Decoder. Erwartetes Ende ≈ 14:30.
+
+## 2026-12-02 08:36: Hybrid Event-Decoder v3zd + Zeit-Decoder v3zk – frei gezogene Restzeit +0,29 d, Länge richtig: die +2 Events kamen vom Event-Decoder
+
+`zeitklassen_20261201/hybrid_v3zd_ereignis_v3zk_zeit_crn.pkl` (Encoder identisch, Event-Decoder von v3zd eingesetzt; Statik-Abbildung muss danach auf den
+Encoder des Netzes zeigen: `decoder.input_proj.__dict__["encoder"] = net.encoder`, sonst fehlen die Fallmerkmale). Suffixgüte gleiche 1.000 Zustände /
+50 Ziehungen (`suffixguete_v3_20261130/zeitklassen_hybrid/`), v3zd / v3zdb1 / v3zk / **Hybrid**:
+- Länge 32,7 / 31,9 / 34,3 / **31,8** (echt 32,3); DLS 0,389 / 0,389 / 0,381 / 0,391; Verstöße je 100 0,37 / 0,19 / 0,13 / 0,16.
+- Restzeit-Fehler −0,73 / +5,18 / +1,32 / **+0,29 d**; MAE 11,05 / 12,53 / 11,39 / 11,16; CRPS 7,46 / 8,01 / 7,40 / **7,28**; Abdeckung 0,78 / 0,62 / 0,76 / 0,76;
+  Abstand Schritt 1 MAE 0,28 / 2,27 / 0,14 / 0,14 h.
+Folge: Mit den Zeitklassen ist die Zeitseite gelöst (TF Σ +0,62 d, frei +0,29 d). Die überlangen Suffixe von v3zk sind Trainingsrauschen des Event-Decoders
+(gleiches Rezept, anderer Zufallsstrom): Event-Decoder gleichen Rezepts streuen in der gezogenen Länge um ≈ 2 Events.
+
+## 2026-12-02 08:35: Zeitklassen v3zk – Zeiten unter TF fast exakt, frei gezogene Restzeit +1,3 statt +5,2 d; Suffixe aber 2 Events zu lang
+
+Training 22:55–01:45 (Kreuzentropie 0,58, NLL in der Klasse −3,60, Klasse richtig 0,754 im Training). TF-Sonde `bnll_v3_20261201/zeit_je_event.md`
+(1.500 Bank-Fälle, gleiche Fälle wie simv3/v3zd/v3zdb1/v3zdms), v3zd → v3zdb1 → **v3zk** (Tage):
+- gezogenes Mittel je Schritt −0,04 → +0,18 → **+0,03**; Σ gezogen über den echten Pfad −1,06 → +3,44 → **+0,62** (echt 13,92); Σ MAE 7,01 → 6,83 → **4,60**.
+- CRPS je Schritt 0,377 → 0,372 → **0,242**; Abdeckung 80 % 97,5 → 89,5 → **83,3 %**; μ-MAE 0,57 → 0,58 → 0,39.
+- Streuung der Event-Mittel 0,83 → 2,38 → **2,50** (echt 2,44), Korrelation 1,000. A_Cancelled gezogen 10,2 → 18,8 → **19,6** (echt 19,2), CRPS 9,05 → 6,05 → 3,43.
+- Je Klasse vorhergesagte = echte Häufigkeit (z. B. 0,584/0,579, 0,227/0,232, …, 26,1–27,7 d 0,005/0,005); Klasse richtig 77 %, P(echte Klasse) 0,70.
+Frei gezogen (`suffixguete_v3_20261130/zeitklassen/`, 1.000 Zustände, 50 Ziehungen): Restzeit-Fehler −0,73 / +5,18 / **+1,32** (je Punkt +0,9 … +1,6),
+MAE 11,05 / 12,53 / 11,39, CRPS 7,46 / 8,01 / **7,40**, Abdeckung 0,78 / 0,62 / 0,76; Abstand Schritt 1 MAE 0,28 / 2,27 / **0,14 h**;
+Verstöße zwischen Events je 100: 0,368 / 0,192 / **0,128**. Aber Suffixlänge gezogen 32,7 / 31,9 / **34,3** (echt 32,3), DLS 0,389 / 0,389 / 0,381.
+- Nebenbefund: Event-Decoder von v3zd und v3zdb1 sind bitgleich (frozen-Modus, gleicher Zufallsstrom) → deren Unterschiede beim Ziehen (Länge 32,7 /
+  31,9, Verstöße 0,37 / 0,19) kommen nur von den zurückgeführten Zeiten. Der Event-Decoder von v3zk weicht ab (76/93 Tensoren; der Klassenverlust zieht
+  T = 30 Rauschwerte und verschiebt den Zufallsstrom) → ob die +2 Events vom Event-Decoder (Trainingsrauschen) oder von den Zeiten kommen, ist offen.
+
+## 2026-12-02 08:35: v3-Kontrolle Eingabe-Dropout – mehr Dropout hilft in v3 nicht; ohne Dropout lernt der Event-Decoder K1/K2 am besten
+
+Trainings v3ze0 01:55–04:39, v3ze75 04:39–07:23 (v3zd-Rezept, nur Dropout-Anteil 0 / 0,5 / 0,75 verschieden).
+- K1 (annehmen ≥ 11k → Prüfung in 40 % ausgelassen, P(Validate) wahr ≈ 0,6 × Wert bei < 11k), `zwei_decoder_20261126/tf_sonde_ed.md`: P(Validate) bei
+  annehmen 11–15k / 15–25k / ≥ 25k: **v3ze0 0,93 / 0,85 / 0,76**, v3zd 0,97 / 0,94 / 0,93, v3ze75 0,98 / 0,95 / 0,96 (bei < 11k alle ≈ 0,95–0,99).
+- K2 (vervollständigen < 11k → zweites A_Complete, Log 0,25 / 0,28 / 0,34): v3ze0 0,29 / 0,38 / 0,29, v3zd 0,25 / 0,29 / 0,23, v3ze75 0,21 / 0,24 / 0,19;
+  Durchsickern bei 11–15k (wahr 0): 0,17 / 0,11 / 0,13. P(wahres nächstes Event) 0,817 / 0,817 / 0,811.
+- K3 (senden ≥ 1,71 d → W_Call in 50 % fehlt, Log 0,54): 0,59 / 0,55 / 0,52 – alle gelernt. K4 (weiteres Angebot < 0,84 d → O_Created vertauscht,
+  Log 0,37 gegen 1,0): 0,77 / 0,73 / 0,78 gegen 0,88 / 0,83 / 0,86 → Lücke 0,11 / 0,11 / 0,08 von 0,63, bei keinem gelernt (`tf_sonde_nachlegen_ed.md`).
+- Prüfstand v3 (`eingabe_dropout_v3_20261201/pruefstand_v3_mit_ed.md`), Restzeit-Wirkung |Fehler| alle / Ziel-Zellen, Korrelation, Vorzeichen, mittlere
+  |Wirkung| (wahr 2,14): v3ze0 1,96 / 3,06, 0,41, 5/10, 0,71; v3zd 2,05 / 3,35, 0,24, 6/10, 0,65; v3ze75 2,09 / 3,04, 0,25, 5/10, 0,76 – alle drei ähnlich und
+  schwächer als v3zdms 1,84 / 2,52 (gleicher Event-Decoder wie v3zd, Zeit-Decoder mit Suffix-/Meilenstein-Verlust), v3zsg 1,79 / 2,23, sw0sv 1,72 / 1,97.
+Folge: anders als in BPIC17 (Angebots-Gedächtnis kam vom Dropout) bringt mehr Dropout in v3 keine Wirkung auf die Event-Seite; die fallmerkmalsabhängigen
+Effekte (K1/K2) lernt der Event-Decoder ohne Dropout sogar am deutlichsten.
+Suffixgüte (08:30, `suffixguete_v3_20261130/eingabe_dropout/`, gleiche Zustände/Ziehungen wie die übrigen v3-Läufe; v3zd-Werte identisch reproduziert)
+v3ze0 / v3zd / v3ze75: DLS 0,392 / 0,389 / 0,378, Länge 32,5 / 32,7 / 33,2 (echt 32,3), Verstöße zwischen / innerhalb je 100 0,48 / 0,37 / 0,42 und
+0,11 / 0,09 / 0,17, Restzeit-Fehler −0,15 / −0,73 / −0,12, CRPS 7,49 / 7,46 / 7,43, Abdeckung 0,80 / 0,78 / 0,82 → praktisch gleich, 0,75 bei Gültigkeit
+und DLS etwas schlechter.
+
+## 2026-12-01 23:45: v3-Kontrolle Eingabe-Dropout eingeplant – v3ze0 (aus) und v3ze75 (0,75) gegen v3zd (0,5) (Nutzer: „ja, mach danach die v3-Kontrolle ohne Dropout und mit 0,75“)
+
+Anlass: Eingabe-Dropout ist der einzige Hebel, der unter TF 1 nachweislich Gedächtnis/Optionswirkung auf die Event-Seite bringt (BPIC17:
+ED0-Kontrolle +0,03, ED25 +0,21, ED50 +0,82 Angebots-Gedächtnis; nachlegen 0,82 von 2,11), aber alle v3-Netze laufen mit 0,5 ohne v3-Kontrolle.
+`prescriptive/data/bpic17_psp_v3_eingabe_dropout.sh` (tmux psp_v3ed, Start 23:43, Log `eingabe_dropout_v3_20261201/fortschritt.log`):
+wartet auf das Ende der v3zk-Kette, dann nacheinander v3ze0 / v3ze75 = genau v3zd-Stufe 1 (warm simv3, zwei Decoder frozen, Statik im
+Event-Decoder LR 1e-2, 4 Ep., LR 1e-4, TF 1, ohne β/Klassen), nur der Dropout-Anteil anders; keyed-Kopien; TF-Proben K1/K2
+(`zwei_decoder_20261126/tf_sonde_ed.md`) und K3/K4 (`tf_sonde_nachlegen_ed.md`); Prüfstand v3 für v3zd/v3ze0/v3ze75 (`pruefstand_v3_mit_ed.md`,
+kanonische pruefstand_v3.md dann mit allen neun Modellen); Suffixgüte (`suffixguete_v3_20261130/eingabe_dropout/`). Erwartetes Ende ≈ 08:30.
+
+## 2026-12-01 23:40: Fallänge zum Nachschlagen (Nutzer: „Was ist die durchschnittliche Fallänge eigentlich?“)
+
+Events je Fall (Mittel / Median / 10–90 %) und Durchlaufzeit (Mittel / Median / 10–90 %):
+- BPIC17 echt (31.509 Fälle, nach Preprocessing): 38,2 / 35 / 21–60 Events (max 180); 21,9 / 19,1 / 7,9–35,1 d.
+- Simulator v3, Trainingslog (32.000): 40,1 / 35 / 19–66 (max 200); 21,9 / 18,5 / 7,7–36,9 d.
+- Simulator v3, Bank-Läufe (2.400 Testfälle): 40,0 / 36 / 20–65 (max 176); 20,4 / 15,7 / 7,1–37,0 d.
+Ab der ersten Wahl (Suffixgüte v3): im Mittel 32,3 Events und 20,1 d Rest. Decoder-Fenster im Training 60 Schritte (≈ 90-%-Quantil der Fallänge).
+
+## 2026-12-01 22:55: Zeitklassen im Zeit-Decoder gebaut und gestartet – v3zk = v3zdb1 + Klassenkopf (Nutzer: „ja, bau die Zeitklassen so um und starte“)
+
+Code (Sicherungen `zeitklassen_20261201/sicherung/*.vor_zeitklassen.bak`): `zwei_decoder.py` gap_class_edges / GapClassHead /
+gap_class_loss / draw_gap_class_seconds, TwoDecoderNet sammelt je Schritt die Kopf-Ausgaben, Trainer ersetzt den MSE des Abstands durch
+gap_class_loss; `psp_model.py` Parameter gap_class_head (Grenzen aus den Abständen der Trainingsfälle, Kopf anlegen), draw_cases-Zweig
+(_head_class_gaps, auch keyed_noise mit Schlüsseln 4/5/6); `train_psp_real.py` --gap-class-head (--gap-long-classes, --gap-top-quantile);
+TF-Sonde `bnll_v3_20261201/zeit_je_event_v3.py` rechnet Klassenmodelle (Mischungsmittel, Abdeckung/CRPS aus 64 Zügen, je_klasse_<name>.csv).
+- Grenzen (v3-Log): 0 | 1 min | 1 h | 1 d | 2,18 | 3,79 | 4,87 | 7,80 | 14,54 | 26,13 | 27,67 | **30,38 d** (99,9-%-Quantil, oben geschlossen); 11 Klassen,
+  Anteile 0,586 / 0,238 / 0,083 / 0,026 / 0,023 / 0,017 / 0,012 / 0,0065 / 0,0034 / 0,0026 / 0,0023.
+- Kopf: [Zustand Zeit-Decoder, Einbettung 32 des Events desselben Schritts] → ReLU(128) → je Klasse Logit, Logit-log-Varianz, μ_k, log σ²_k
+  (u-Koordinaten); Ausgang mit 0 begonnen (Start = Klassenhäufigkeiten). Verlust = attenuierte Kreuzentropie + beschnittene Normal-NLL
+  (β 1). Kopf der Zeit seit Fallbeginn unverändert; zurück ins Netz geht beim Ziehen die Summe der Abstände.
+- Prüfungen `zeitklassen_20261201/test_zeitklassen.py` 22/22 (NLL = scipy truncnorm, Gradienten endlich im Schwanz, Ziehen = Softmax/
+  Klassenmittel, Gradient nur im Zeit-Decoder, draw_cases mit/ohne keyed, Speichern/Laden, attach_matching); alte Zwei-Decoder-Tests
+  68/68 (test_zwei_decoder 24, suffixverlust 8, meilensteine 6, anschluesse 5, interaktion 6, statik_zwei 6, zeit_statik 7, gewichte 6).
+  Rauchtest 300 Fälle / 1 Ep. (`rauchtest.log`): läuft, Kreuzentropie 1,28, Klasse richtig 0,55; Sonde und Suffixgüte (keyed) laufen; Rauchdateien gelöscht.
+- Lauf: `prescriptive/data/bpic17_psp_v3_zeitklassen.sh` (tmux psp_v3zk, Start 22:55, Log `zeitklassen_20261201/fortschritt.log`):
+  Training 4 Ep. (≈ 2¾ h, Ende ≈ 01:45), keyed-Kopie, TF-Sonde 1.500 Bank-Fälle (→ bnll_v3_20261201/zeit_je_event.md neben simv3/v3zd/v3zdb1/
+  v3zdms), Suffixgüte v3 für v3zd / v3zdb1 / v3zk (→ suffixguete_v3_20261130/zeitklassen/). Einziger Unterschied zu v3zdb1: die Zeitklassen.
+
+## 2026-12-01 22:45: Abstände im v3-Trainingslog – Klassen müssen nach Zeitmasse geschnitten werden, nicht nach Anzahl (Nutzer: „wie würdest du die Zeitklasse erstellen?“)
+
+log_effekte_v3/log_raw.pkl, 1,25 Mio. Abstände (32.000 Fälle): ≤ 1 s 37 %, ≤ 1 min 59 %, ≤ 1 h 82 %, ≤ 1 d 91 %. Anteil an der Zeitsumme:
+≤ 1 h 0,3 %, 1 h–1 d 5 %, 1–7 d 42 %, 7–20 d 20 %, > 20 d 32 %. Dezile nach Anzahl (Abstände > 1 min) liegen alle unter 4 d (7 von 9 unter
+1 h) → Anzahl-Quantile treffen die Summe nicht. Grenzen nach gleicher Zeitmasse (8 Klassen über > 1 min): 2,2 / 3,8 / 4,9 / 7,8 / 14,5 /
+26,1 / 27,7 d; die Spitze der 30-Tage-Frist erscheint von selbst als eigene Klasse 26,1–27,7 d (SD 0,39 d). A_Cancelled Quantile 10/25/50/75/90 %:
+0,02 / 5,1 / 26,7 / 27,7 / 30,5 d. (d) hatte feste Grenzen 0 s/10 min/4 h/1 d/3 d/7 d/14 d/30 d (aus BPIC17), eine Normalverteilung für
+alle Klassen und die Klasse unabhängig vom Event gezogen.
+Rolle von β bei Klassen (22:55, Nutzer: „Spielt β-NLL dann noch eine Rolle?“): schlimmster Fall, σ schluckt innerhalb jeder Klasse alles
+(gezogen ≈ gleichverteilt über die Klasse): Verzerrung je Schritt +0,117 d, davon fast alles aus der offenen obersten Klasse 27,7–109 d
+(Mitte 68,6 statt echt 30,2 d); ohne sie +0,027 d je Schritt (≈ 0,8 d über 30 Schritte; heute v3zdb1 +0,18 / +5,2 d). β wird damit Nebensache,
+wichtiger: oberste Klasse schließen (Obergrenze bei einem hohen Quantil).
+
+## 2026-12-01 22:20: Tobit (bei 0 abgeschnittene Normal-Likelihood) behebt die Abschneide-Verzerrung nur zu ~40 % – Kern ist Schiefe/Zweigipfligkeit (Nutzer: „Erkläre das genauer: … Tobit-artig“)
+
+`bnll_v3_20261201/tobit_pruefung.py/.md`, ohne Netz an den echten Abständen der TF-Sonde (30.559 Schritte; ≤ 1 min 58 %, ≤ 1 h 81 %).
+Verzerrung gezogen − echt je Schritt: je Event Normal +0,193 (≈ v3zdb1 +0,184 → das Netz nutzt für die Abstandsgröße kaum mehr als das Event),
+Tobit +0,118; je (vorheriges Event, Event) Normal +0,083, Tobit +0,065. Tobit behebt nur Events, die wirklich fast immer 0 sind
+(W_Validate schedule 97 % ≤ 1 min: Normal 0,75 / Tobit 0,23 / echt 0,24); bei schiefen, zweigipfligen Abständen kaum (O_Create Offer Median
+4 min, q90 6 d: echt 1,74 / Normal 2,86 / Tobit 2,75; A_Accepted 0,25 / 0,68 / 0,67). Log-Normal sprengt A_Cancelled (Mittel 803 d bei echt 19,
+zweigipflig: frühe Stornos + 30-Tage-Frist) → erklärt die verdoppelte Durchlaufzeit von loggaps (BPIC17 11-09). Folge: Tobit wäre ein Teilschritt
+(~3,5 statt ~5,8 d über 30 Schritte); die eigentliche Form ist „sofort oder Warten“ (Mischung, nahe an den Abstandsklassen (d) real_alle_s60_klassen, BPIC17 11-11; online als D in F +0,82 gegen (c) +1,78 d).
+
+## 2026-12-01 22:00: Freie Suffixgüte v3zdb1 – Restzeit +5,2 d zu lang (v3zd −0,7), Events gleich, Gültigkeit besser
+
+`suffixguete_v3_20261130/bnll_v3/suffixguete_v3.md` (1.000 Zustände, erste Wahl je Punkt in den Bank-Läufen, 50 Ziehungen, keyed-Kopien).
+v3zd → v3zdb1: DLS 0,389 = 0,389, Länge 32,7 / 31,9 (echt 32,3) → Events unverändert. Restzeit gezogen 19,43 → **25,31 d** (echt 20,13),
+Fehler −0,70 → **+5,19** (je Punkt +4,4 … +5,7), MAE 11,09 → 12,57, CRPS 7,50 → 8,07, Abdeckung 80 % 0,78 → 0,62; Abstand Schritt 1 MAE
+0,28 → 2,20 h. Verstöße zwischen Events je 100: 0,375 → 0,182 (innerhalb 0,091 → 0,063).
+Deutung: Das passt zum Abschneiden aus der TF-Sonde (+0,18 d je Schritt, über ~30 gezogene Schritte ≈ +5 d; auf dem echten Pfad Σ μ +0,37,
+Σ gezogen +3,44 → ~90 % der Verzerrung kommt vom max(0, ·)). v3zds gute freie Restzeit war Ausgleich zweier Fehler (μ zu klein + Abschneiden).
+Gleiches Muster wie BPIC17 tlkb 11-19 (β 1: Restzeit +3,2 d). Kein Online-Lauf; Gewinn daraus nicht vorhersagbar.
+
+## 2026-12-01 21:55: β-NLL 1 in v3 (v3zdb1) – μ je Event unter TF fast exakt (Storno 18,7 statt 3,5 d), jetzt verzerrt das Abschneiden bei 0 nach oben
+
+v3zdb1 = v3zd + `--beta-nll 1.0` (sonst gleich, 4 Ep., 19:10–21:52). TF-Sonde `bnll_v3_20261201/zeit_je_event.md` (1.500 Bank-Fälle, 30.559
+Schritte, gleiche Fälle wie die Basis 18:35), Gewichte `eventzeit_20261201/eventzeit_simv3_zaehler_zeit_tf1_v3zdb1.md`.
+v3zd → v3zdb1 (Tage):
+- μ-Fehler je Schritt −0,27 → **+0,02**; Σ μ über den echten Pfad −5,64 → **+0,37** (echt 13,92).
+- Streuung der Event-Mittel von μ 0,83 → **2,38** (echt 2,44), Korrelation 0,76 → **0,999**.
+- A_Cancelled: μ 3,53 → **18,65** (echt 19,23), σ 20,8 → 9,7, Abdeckung 0,97 → 0,79, CRPS 9,05 → 6,05. O_Create Offer μ 0,94 → 1,65 (echt 1,74).
+- Abdeckung 80 % gesamt 97,5 → 89,5 %; σ-Median 0,08 → 0,23; CRPS 0,377 → 0,372; μ-MAE 0,569 → 0,581 (≈ gleich).
+- **Aber:** gezogenes Mittel max(0, μ+σz) jetzt zu hoch: je Schritt −0,04 → +0,18, Σ gezogen −1,06 → **+3,44** (MAE 7,01 → 6,83). Ursache: μ stimmt
+  jetzt, σ ist bei kurzen Abständen aber größer als μ (A_Denied μ 0,45 / σ 0,96 → gezogen 0,74, echt 0,28), das Abschneiden hebt sie an.
+  Vorher hat genau dieses Abschneiden das zu kleine μ ausgeglichen.
+- Gewichte: SD des Mittel-Versatzes je Event 0,05 → 2,59 d (wahr 1,94); Validierung „event_elapsed_time“ 2,21 → 3,39 (NLL-Seite, erwartbar bei β 1).
+Folge: β-NLL behebt den Kern (σ schluckt den Fehler, μ zur Mitte gestaucht). Offener Rest ist die Verteilungsform bei 0 (Normal + Abschneiden).
+Freie Suffixgüte v3zd/v3zdb1 läuft (suffixguete_v3_20261130/bnll_v3).
+
+## 2026-12-01 19:45: Online konformanz_v3zsg 73,6 % – konzept online jetzt richtig, aber = Regel/v3zsi (n.s.); sw0sv bleibt 3,2 pp besser
+
+12 Seeds, 300 Ziehungen, Aufbau F (`hebel2_20261201/online_konformanz_v3zsg.log`, Wahlen `hebel2_20261201/wahlen_v3zsg.md`).
+konformanz_v3zsg 73,6 % konform, 0,578 Abweichungen, 20,79 d. Gepaart (v3zsg − andere, pp konform): Regel +1,6 ± 1,1 (n.s.), Orakel
++0,5 ± 0,8, v3zsi +0,3 ± 0,8, v3zdms +0,3 ± 1,1 (alle n.s.), v3ztl −1,5 ± 0,8 (Grenze), cf_rueckwaerts −2,8 ± 1,1, **sw0sv −3,2 ± 1,1** (sig.).
+Wahlen wie das Konformitätsziel 61,9 % (v3zsi 52,8, v3zdms 47,0, sw0sv 74,6, Regel 77,3, cf_rueckwaerts 83,8):
+- konzept ≥ 11k: 69 % andere Option (Ziel ja; v3zsi 16 %, sw0sv 65 %) → der Hebel-2-Gewinn kommt online an.
+- handle_leads < 11k: 99 % start (Ziel = Regel withdraw; v3zsi 96 %, sw0sv 46 %, cf 0 %) → größter Verlust, unverändert.
+- nachlegen ≥ 0,84 (nur erste Gruppe): 36 % zusätzliches Angebot (Ziel nein; v3zsi 10 %, sw0sv 3 %) → schlechter als v3zsi.
+- nach Vervollst. Car/Übernahme: 16 % (Ziel ja; sw0sv 35 %), keine: 24 % (Ziel ja; sw0sv 20 %).
+Folge: konzept ist behoben, aber leads und nachlegen fressen den Gewinn; netto = v3zsi/v3zdms. Für Konformität bleibt sw0sv das beste PSP.
+
+## 2026-12-01 19:35: Obergrenze am echten BPIC17-Log – etwas mehr Struktur als im Simulator, aber Länge/Restzeit je Fall bleiben kaum vorhersagbar (Nutzer: „ja, miss die Obergrenze am echten BPIC17-Log“)
+
+`laenge_diagnose_20261201/obergrenze_bpic17.py/.md/.csv` (Log load_dataset + preprocess mit Lifecycles, 31.509 Fälle, 91.734 Zustände
+erster Besuch je Punkt; GB auf den Trainingsfällen, Test = 6.301 Testfälle der PSP-Trainings, 18.358 Zustände).
+- Identische Token-Folgen: R² max Länge 0,2–1,9 %, Restzeit 0,3–4,4 % (nach V. 4,4 %).
+- GB A+B: Länge r 0,27, R² 6,9 %, innerhalb Punkt × Option r 0,18 (Simulator 0,12); Restzeit r 0,22, R² 4,5 %, innerhalb 0,195 (Simulator 0,12);
+  MAE Restzeit 10,30 gegen naiv 10,64 d (passt zu „alle Modelle ≈ naiv“). Angebot/Monat bringen wenig (Länge innerhalb 0,16 → 0,18).
+- Dieselben zwei Schleifen tragen die Streuung (Incomplete Files 0,40–0,43, Validate 0,35–0,37 der Varianz innerhalb Punkt × Option); auch echt
+  nahezu gedächtnislos (P(weitere Validate-Sitzung | k) 0,67–0,74 für alle k). Ob Incomplete Files kommt: AUC 0,58 (Simulator 0,55); Anzahl
+  Validate innerhalb r 0,22 (Simulator 0,125), Incomplete Files 0,19 (Simulator 0,035).
+- Nebenbefund Simulator-Treue: zu viele Validate-Sitzungen je Fall (3,46 ± 4,58 gegen echt 2,33 ± 2,71; Weiter-Wahrscheinlichkeit 0,76–0,81 statt
+  0,67–0,74); Incomplete-Files-Runden passen (2,13 gegen 1,98).
+- Folge: Auch echt ist die fallgenaue Länge zu ≥ 93 % Zufall; die Simulatorschlüsse von 19:15 gelten sinngemäß. Der kleine vorhersagbare Teil ist
+  echt etwas größer (vor allem Restzeit), ein PSP auf echten Daten könnte also bestenfalls r ≈ 0,2 innerhalb Punkt × Option erreichen.
+  Noch nicht gemessen: wie nah ein PSP auf echten Daten an diese Grenze kommt.
+
+## 2026-12-01 19:15: Fallgenaue Länge ist im Simulator v3 kaum vorhersagbar – v3zsg liegt an der Obergrenze, kein PSP-Fehler (Nutzer: „prüfe lieber, warum das Bestimmen der fallgenauen Länge so schlecht ist“)
+
+Ordner `scripts/results_100k/laenge_diagnose_20261201/` (zustaende.py, vorhersagbarkeit.py/.md, ziehungen_split.py, auswertung_split.py/.md,
+schleifen_gb.py/.md). Zustände = erster Besuch je Wahlpunkt; Training 372k aus dem 4-fachen v3-Log (Trainingslog v3zsg), Test Bank-Läufe
+(Auswahl 1600 wie suffixguete_v3, dazu alle 6.865).
+- Obergrenze ohne Modellannahme: Zustände mit identischer Token-Folge bis zur Option (98–100 % liegen in Gruppen ≥ 2) erklären
+  höchstens 0,2–2,4 % der Varianz der Länge (r max 0,04–0,16), der Restzeit 0–1,6 %.
+- Gradient Boosting auf allen Merkmalen, auch denen nur des Simulators (Angebotsattribute, Monat): Länge r 0,19 (alle Test 0,23), R² 0,03–0,05,
+  innerhalb Punkt × Option r 0,11–0,12; naiv (Mittel je Punkt × Option) r 0,16. Simulator-Merkmale bringen nichts dazu.
+- v3zsg: r 0,185 / innerhalb 0,111 (suffixguete-Lauf, 50 Ziehungen); Neuziehung 2×50: innerhalb 0,047, ohne Ziehungsrauschen 0,063
+  (Split-Half-Reliabilität der Fallmittel innerhalb nur 0,55 bei 100 Ziehungen). Gezogene Fallmittel korrelieren mit GB r 0,72. Streuung der
+  Ziehungen je Zustand 19,6 Events ≈ echte Streuung innerhalb Punkt × Option 18,7 → Verteilung richtig breit.
+- Ursache: ≈ 80 % der Varianz der Länge nach dem Wahlpunkt stammen aus zwei Schleifen, W_Validate application (≈ 0,41–0,44) und W_Call
+  incomplete files (≈ 0,37–0,38). Im Simulator sind sie gedächtnislos: P(weitere Validate-Sitzung | k) 0,76–0,81 für jedes k (geometrisch), ob
+  Incomplete Files überhaupt kommt, ist am Wahlpunkt Zufall (GB-AUC 0,55, Anzahl r 0,05; PSP r ≈ 0). Jede Runde zieht das Simulator-LSTM neu
+  aus dem Zufallsstrom des Falls; im Prefix steht dazu nichts.
+- Restzeit: GB innerhalb r 0,11 (R² ≈ 1,5 %), v3zsg ≈ 0 (−0,01 … 0,03) bei zu breiten Ziehungen (SD 16,6 d gegen echt 13,3) → kleiner
+  vorhersagbarer Rest, den der PSP nicht trifft (passt zu 17:13: Event verschiebt Abstand nur in der Streuung).
+- Folge: Fallgenaue Länge/Restzeit ist kein brauchbarer Gütemaßstab in v3 (jedes Modell ≈ naiv); Maßstab bleiben Verteilungen je Option und
+  Effekte (Prüfstand). Offen: Obergrenze am echten BPIC17-Log (dort könnte mehr fallbezogene Struktur sein als im Simulator-LSTM).
+
+## 2026-12-01 18:20: β-NLL in v3 gestartet – v3zdb1 = v3zd + β 1 (Nutzer: „trenne simv3 auf zwei Decoder, einen für Event-, einen für Zeitverlust, dann β-NLL und sieh nach, wie gut die Zeiten vorhergesagt werden“)
+
+- Bisher lief β-NLL nur in BPIC17 (β 0,5 allein: Storno-Kopf 3,6 → 6,8 d nach 3 Ep., abgebrochen; β 1 nur mit Steigung je Event). In der
+  ganzen v3-Kette (simv3, v3zd, v3zdms, v3zsi, v3zsi2, v3zsg, simv3x2) nie gesetzt. In v3zsg (static_map) würde β nichts tun: dort lernt
+  kein Zeit-Teil (zwei_decoder.py:490), der Zeit-Decoder kommt eingefroren aus v3zdms.
+- Aufbau: `data/bpic17_psp_v3_zwei_decoder_bnll.sh` (tmux psp_v3zdb1) = genau v3zd (warm aus simv3, --two-decoders frozen, Eingabe-
+  Dropout 0,5 + Statik nur im Event-Decoder, 4 Ep., LR 1e-4, TF 1) plus `--beta-nll 1.0`. v3zd ist die Kontrolle ohne β (Zeit-Decoder
+  lernt unter TF nur aus echten Events und Zeitverlust). Rauchtest 300 Fälle ok (Zeitverlust → 541.736 Gewichte des Zeit-Decoders).
+  Wartet auf ≥ 36 GB frei (Online konformanz_v3zsg läuft bis ~19 Uhr), Training ~2¾ h.
+- Messung neu: `bnll_v3_20261201/zeit_je_event_v3.py` – Teacher Forcing auf 1.500 Bank-Fällen v3 (zufälliger Schnitt), je echtem Schritt
+  μ, σ, gezogenes Mittel max(0, μ+σz), Abdeckung 80 %, CRPS, je Event; Streuung der Event-Mittel; Summe über den echten Pfad
+  (Restzeitfehler ohne Pfadfehler). Basis simv3 / v3zd / v3zdms läuft schon (tmux bnll_v3_basis). Nach dem Training: eventzeit.py,
+  zeit_je_event für v3zdb1, Suffixgüte v3 (frei gezogen) für v3zd und v3zdb1 → suffixguete_v3_20261130/bnll_v3/.
+- **Basis gemessen (18:35, 1.500 Bank-Fälle, 30.559 TF-Schritte; simv3 / v3zd / v3zdms):** μ je Schritt zu klein (Fehler −0,26 / −0,27 /
+  −0,28 d, MAE 0,57 / 0,57 / 0,56), das gezogene Mittel max(0, μ+σz) aber fast unverzerrt (−0,02 / −0,04 / −0,01) → **das Abschneiden bei 0
+  gleicht das zu kleine μ aus**; Abdeckung 80 %: 97,5 / 97,5 / 97,7 % (zu breit); CRPS 0,378 / 0,377 / 0,370. Event-Mittel: Streuung echt
+  2,44 d, μ 0,82 / 0,83 / 0,87 (Korrelation 0,76–0,78; mehr als der reine Event-Versatz 0,05, weil h den nächsten Abstand aus dem Kontext
+  mitliest). Über den echten Pfad (1.460 Fälle, Σ echt 13,9 d): Σμ −5,6 / −5,6 / −5,9 d, Σ gezogen −0,79 / −1,06 / −0,47 d, MAE 7,1 / 7,0 /
+  6,6. A_Cancelled (n 463, echt 19,2 d, Median 26,5): μ 3,5 / 3,5 / 3,8 d, σ 21 / 21 / 25, gezogen 10,4 / 10,2 / 12,0, Abdeckung 98–99 %.
+  → Aufteilen allein (v3zd) ändert an den Zeiten nichts; der Suffix-Verlust (v3zdms) hebt Σ gezogen über breiteres σ, nicht über μ.
+  Datei `bnll_v3_20261201/zeit_je_event.md`.
+
+## 2026-12-01 17:13: Das gezogene Event verschiebt seinen Abstand nur in der Streuung, nicht im Mittel (Nutzer: „zieht der Zeit-Decoder in Abhängigkeit vom Event-Decoder? ein spezifisches Event hat ja tendenziell andere Zeit“)
+
+`eventzeit_20261201/eventzeit.py` (nur Gewichte, kein Ziehen) + `eventzeit_<netz>.md/.csv`. Aufbau (zwei_decoder.py, decoder.numeric_prediction): Der
+Zeit-Decoder sieht als LSTM-Eingabe das zuletzt gezogene Event (Schritt t−1); das Event von Schritt t kommt nur über einen additiven Term
+emb(Event)·w + b in die Zeitköpfe, getrennt für μ und log σ². Den Zustand des Event-Decoders sieht er nicht.
+- v3zsg = v3zdms (Zeit-Decoder seit v3zdms eingefroren): Versatz von μ über die Events mit > 1.000 Vorkommen −0,14 … +0,17 d, SD **0,05 d**; σ-Faktor **0,02 … 5,8**.
+  Wahre Abstands-Mittel je Event im v3-Log: SD **1,94 d** (Gesamt-SD 2,65 d). Korrelation wahres Mittel ~ μ-Versatz 0,16.
+- Beispiele (wahr Mittel / Median → Modell μ-Versatz, σ-Faktor): A_Cancelled 19,9 / 26,7 d → −0,03 d, ×2,6; O_Accepted 0,97 / 0,04 d → −0,09 d, ×2,6;
+  O_Sent 0,002 d → −0,09 d, ×0,02. Ob Storno oder Annahme gezogen wird, ändert das Mittel des Abstands also nicht, nur die Breite.
+- Einzel-Decoder simv3-Basis (ZZ-TF1): gleiches Bild (μ-Versatz SD 0,04 d, σ-Faktor 0,03 … 4,5) → nicht durch die zwei Decoder entstanden;
+  wie BPIC17 18.11. (Kopf-Mittel vor A_Cancelled 3,6 statt 20,6 d).
+- Deutung: Das ereignisspezifische Mittel kann nur über h_t kommen, also über das Vorhersehen des nächsten Events aus dem Kontext. Wo das
+  offen ist (Storno gegen Annahme), wird μ ein Mittel über die Kandidaten, und die genauen kurzen Abstände ziehen es nach unten. Passt zur
+  Stauchung des Abstands Storno ↔ Annahme (wahr 10–11 d, Modell ≈ 3 d, Eintrag 14:05). Mechanismus wie bekannt: Unter der abgeschwächten
+  Normal-NLL ist es billiger, σ je Event zu vergrößern, als μ zu verschieben (der μ-Gradient wird durch σ² geteilt).
+- Bisher dagegen versucht nur in BPIC17 mit einem Decoder (18./19.11.): Kopf je Event mit Versatz und Steigung (Steigung trifft das Storno-Mittel,
+  online kein Gewinn), β-NLL. `--time-event-head` hängt die Parameter an net.decoder, nicht an den Zeit-Decoder → für v3zsg nicht nutzbar ohne Anpassung.
+
+## 2026-12-01 17:05: Zwei Decoder gegen einen – Belege (Zusammenschau, keine neue Messung) (Nutzer: „gibt es denn überhaupt einen Hinweis darauf, dass zwei Decoder besser sind als einer?“)
+
+- Sauberer Vergleich (nur die Decoder-Zahl verschieden) gibt es nicht. Am nächsten: ED50 gegen ZD50 (BPIC17, beide warm aus ZZ-TF1,
+  Eingabe-Dropout 0,5, 4 Epochen TF1; ZD50 mit eigenem Zeit-Decoder **ohne** Dropout → zwei Dinge zugleich verändert). Keiner von beiden
+  ist mit einem Ein-Decoder-Zwilling online getestet; ED50 gar nicht online.
+- Für zwei Decoder: gezogene Restzeit −1,94 → −0,20 d (ZZ-TF1 +0,35), Übergangsverstöße 0,50 / 0,47 → 0,34 / 0,30 je 100 Events, leads
+  Tage bis O_Accepted 0,44 → 1,31 (wahr 1,30), Prüfstand Restzeit-Wirkung |Fehler| 1,38 → 1,16 (ZZ-TF1 1,30; SE der Wahrheit je Zelle 0,23–0,32).
+- Gegen: Angebotsgedächtnis +0,5–0,7 → +0,15, Restzeit-Wirkung nachlegen 1. Besuch 0,77 → 0,12 (wahr 1,78) – genau die Wirkung, an der die
+  Durchlaufzeit-Policy online verliert. Erst Zeit-Dropout + Suffix-Verlust (ZDSVTD) holt sie teilweise zurück (0,50–0,68).
+- v3: v3zdms gegen simv3-Basis besser (DLS +0,012 ± 0,001, Verstöße 0,61 → 0,42, Restzeit-Verzerrung 0,77 → 0,55, Prüfstand 2,08 → 1,84,
+  Korrelation 0,21 → 0,48), aber v3zdms bringt zugleich Statik im Decoder, Eingabe-Dropout, Suffix- und Meilenstein-Verlust mit.
+  sw0sv (ein Decoder je Option-Netz) ist auf dem Prüfstand v3 besser (1,72) und online in der Konformität (76,8 gegen 73,3 %).
+- Online: ZZ-TF1 −0,08 gegen ZD50 +2,01 verzerrt (100 Ziehungen ohne keyed gegen 300 keyed). Bester Zwei-Decoder-PSP BPIC17 ZDSVTD +2,31
+  (tlsvk, ein Decoder + Kalibrierung, 0,30 ± 0,14 schneller); v3 Durchlaufzeit v3zdms 20,83 = sw0sv 20,89 = Regel.
+- Schluss: Belegt ist nur, dass der eigene Zeit-Decoder die **Abläufe gültiger und die Zeitlage richtiger** macht (Ziel „ein Modell“, kein
+  Kalibrieren). Für bessere **Optionswirkungen auf die Zeit** oder bessere Entscheidungen gibt es keinen Beleg; der einzige nahe Vergleich
+  verliert die nachlegen-Wirkung. Fehlender Versuch: Ein-Decoder-Zwilling von v3zdms mit gleichem Rezept (gleicher Warmstart, Dropout,
+  Statik, Suffix-/Meilenstein-Verlust – Meilenstein-Verlust läuft bisher nur im Zwei-Decoder-Trainer) → Prüfstand v3 + Suffixgüte + online.
+
+## 2026-12-01 16:10: Prefix → Restzeit je Fall – alle v3-Netze ≈ naiv (r 0,04–0,07, innerhalb Punkt × Option ≈ 0) (Nutzer: „die Modelle stellen keinen Zusammenhang zwischen Prefix und Suffixverlauf her?“)
+
+`suffixguete_v3_20261130/praefix_zusammenhang.py/.md` (keine neuen Ziehungen; dieselben 1.600 Zustände × 50 Ziehungen wie die Suffixgüte v3, Option der Bank):
+- Korrelation gezogenes Fallmittel ↔ echte Restzeit 0,04–0,07 bei allen 10 Netzen (sw0sv 0,036, v3zdms 0,054); innerhalb Punkt × Option −0,01 … 0,06.
+- MAE Modell 11,18–11,45 d, naives Mittel je Punkt 11,01 d → kein Netz schlägt das Punktmittel.
+- Streuung der gezogenen Fallmittel 2,3–2,8 d gegen echte Restzeit SD 12,7–14,4 d → jeder Fall bekommt fast dieselbe Restzeit.
+- Suffixlänge: r 0,13–0,18 (innerhalb Punkt × Option 0,02–0,11) – etwas Fallbezug auf der Event-Seite, kaum auf der Zeitseite.
+- Deutung: Der Prefix steuert die nächsten Schritte (Schritt 1/2/3 richtig 85/74/68 %, unter TF gelernte Merkmalsabhängigkeiten K2/K3), aber nicht den
+  weiteren Verlauf bis zum Fallende. Ein Teil ist echter Zufall (30-Tage-Frist, BPIC17 alle Modelle ≈ naiv), aber der Prüfstand zeigt systematische
+  Teilgruppen-Unterschiede von 2–5 d, die ein Modell zumindest teilweise treffen könnte. Gleiche Ursache wie die flachen Optionswirkungen.
+
+## 2026-12-01 13:49: Suffixgüte v3 für v3zsg – gezogene Restzeit-Verzerrung halbiert (+0,71 statt +1,37 d), DLS 0,381 statt 0,374
+
+`suffixguete_v3_20261130/v3zsg/suffixguete_v3.md` (1.600 Zustände, 50 Ziehungen, gleiche Zustände für beide): DLS v3zsi2 0,374 / v3zsg 0,381; Suffixlänge
+gezogen 34,3 / 33,7 (echt 32,7); Restzeit gezogen 21,86 / 21,20 d (echt 20,48), MAE 11,33 / 11,26, CRPS 7,44 / 7,46, Abdeckung 80 % 0,83 / 0,83.
+Online dlz_v3zsg läuft seit 13:49.
+
+## 2026-12-01 16:35: Online dlz_v3zsg 20,70 d – bester Durchlaufzeit-PSP in v3, aber = Regel (n.s.); v3zsi −1,11 ± 0,34 d geschlagen
+
+12 Seeds, 300 Ziehungen, Aufbau F (`hebel2_20261201/online_dlz_v3zsg.log`, Tabelle `kuenstliche_effekte_20261120/online_konformanz.md`).
+dlz_v3zsg 20,696 d, 0,971 Abweichungen, 56,2 % konform. Gepaart (andere − dlz_v3zsg, Tage): Regel +0,14 ± 0,41 (n.s.), Bank −0,25 ± 0,43,
+orakel_dlz −1,42 ± 0,49, dlz_v3zsi +1,11 ± 0,34 (sig.), dlz_v3zdms +0,14 ± 0,23, dlz_v3ztl +0,36 ± 0,35, dlz_sw0sv +0,19 ± 0,39.
+
+Wahlen je Teilgruppe (`hebel2_20261201/wahlen_v3zsg_dlz.md`, Anteil „andere“ = nicht Regel; Ziel nach dlz_wahrheit, Regel an den übrigen Punkten):
+konzept ab 11k 0,71 (Ziel andere; v3zsi 0,47, orakel_dlz 0,81), nach V. Car 0,75 (Ziel andere; v3zsi 0,52), konzept unter 11k 0,09 (Ziel Regel),
+nach V. ohne 0,16 (Ziel Regel; v3zsi 0,01); nachlegen ab 0,84 d 0,38 / ab 1,71 d 0,23 (Ziel andere), unter 0,84 d 0,45 (Ziel Regel, n = 1.724);
+leads unter 11k 0,69 / ohne 0,23 (Ziel Regel). Anteil wie dlz-Ziel 0,631 (v3zsi 0,594, v3ztl 0,617, Regel 0,763, orakel_dlz 0,970).
+Gewinn kommt aus den merkmalsabhängigen Zellen (konzept ab 11k, nach V. Car); Verluste bei nachlegen (dauerabhängig, Vorzeichen im Prüfstand falsch)
+und leads.
+
+**Korrektur Begriff bei leads:** Regel-Option bei handle_leads ist **withdraw** (online_konformanz PUNKTE, d_ohne_ziehungen.RULE), „andere“ = start.
+Nachgezählt in choices.csv: cf_rueckwaerts withdraw 1.439 / start 20, konformanz_v3zdms start 1.262 / withdraw 190, dlz_v3zsg start 641 / withdraw 818.
+Der Forest bleibt also bei withdraw (Regel), die PSP-Arme wählen start. Frühere Angaben „withdraw 0,1 % / 100 %“ (z. B. Eintrag 2026-11-24 zu
+cf_rueckwaerts) meinen den Anteil start. Wahrheit leads unter 11k je nach späterer Entscheiderin verschieden: Prüfstand (Bank an den übrigen Punkten)
+Restzeit start − withdraw −3,08 d; dlz_wahrheit (Regel an den übrigen Punkten) +2,03 ± 1,43 d, Abweichungen +0,15 ± 0,08.
+
+## 2026-12-01 14:05: Wo die Zeitseite verliert – Abstand Storno ↔ Annahme gestaucht (Nutzer: „Wo ist das Problem bei der zeit eigentlich?“)
+
+Aus `hebel2_20261201/pruefstand_v3_merkmale_mit_v3zsg.csv` (v3zsg, Regel-Option, Tage ab dem Options-Event bis zum ersten Auftreten):
+- A_Cancelled wahr 25–34 d (30-Tage-Frist), Modell 21–27 d → 3–8 d zu früh in allen Zellen.
+- O_Accepted wahr 16–21 d, Modell 18–23 d → 1–5 d zu spät.
+- Abstand Storno − Annahme also wahr ≈ 10–11 d, im Modell ≈ 3 d. Jede Verschiebung des Ausgangs (D1, D3) ist im Modell nur ≈ ein Drittel wert.
+- Die Verschiebung selbst ist nur halb gelernt: nachlegen ab 0,84 d Storno-Anteil wahr 0,30 → 0,08 (−22 pp), Modell 0,30 → 0,19 (−11 pp).
+- Zusammen ≈ ein Sechstel des Ablauf-Effekts; die zusätzlichen Schritte des weiteren Angebots bleiben → Vorzeichen kippt
+  (nachlegen ab 0,84 d wahr −1,35 / −1,58, v3zsg +0,12 / +0,39; grobe Rechnung −0,11 × 3 d + Mehrschritte ≈ +0,2 … +0,4 passt).
+- Gleiches Muster wie BPIC17 am 18.11. (Kopf-Mittel vor A_Cancelled 3,6 statt 20,6 d, σ schluckt den Fehler). In v3 bisher keine Zeitverteilungs-Variante
+  erprobt (alle v3-Netze: Normal-NLL mit Abschwächung). β-NLL / Kopf je Event halfen in BPIC17 beim Storno-Mittel, aber nicht online.
+
+## 2026-12-01 13:50: Prüfstand v3 für v3zsg – Zielzellen besser (2,23 statt 2,74 d), konzept ab 11k richtig, nachlegen weiter falsch
+
+Pipeline `prescriptive/data/bpic17_psp_v3_hebel2_online.sh` (tmux psp_v3zsg_online, Nutzer: „Ja aber was ist mit der durchlaufzeit“), Prüfstand v3
+(pruefstand_v3_20261130, 300 Zustände je Zelle, 50 Ziehungen) für v3zsi2 und v3zsg. Kopie `hebel2_20261201/pruefstand_v3_mit_v3zsg.md` / `..._merkmale_mit_v3zsg.csv`.
+
+| Modell | Restzeit-Wirkung \|Fehler\| alle Zellen | Zielzellen (nach V. Car, leads < 11k) | Korrelation | Vorzeichen | mittlere \|Wirkung\| (wahr 2,14) |
+|---|---|---|---|---|---|
+| v3zdms | 1,84 | 2,52 | 0,48 | 5/10 | 0,75 |
+| v3zsi2 (ohne Gewichte) | 1,82 | 2,74 | 0,45 | 7/10 | 0,61 |
+| **v3zsg** | **1,79** | **2,23** | 0,59 | **8/10** | 0,72 |
+| sw0sv | 1,72 | 1,97 | 0,43 | 7/10 | 0,60 |
+| v3ztl | 1,83 | 2,67 | 0,68 | 8/10 | 0,44 |
+
+Restzeit-Wirkung (andere − Regel, Tage) je Zelle, wahr / v3zsi2 / v3zsg:
+- konzept ab 11k −0,65 / −0,24 / **−2,00** (Richtung richtig, zu groß); Ablauf A_Pending am Ende +0,57 / 0,13 / **0,29** (D1 halb, sw0sv 0,28).
+- konzept unter 11k +4,12 / 0,28 / 0,48 (alle Modelle weit zu klein).
+- leads unter 11k −3,08 / −0,79 / −0,88 (Verlust über eigene Zeiten, unverändert); leads ohne +2,16 / 0,07 / 0,47.
+- nach V. Car −2,78 / +0,41 / **−0,51** (Vorzeichen jetzt richtig, klein; sw0sv −2,72); nach V. ohne +2,75 / 1,89 / 1,43.
+- nachlegen ab 0,84 d −1,35 und −1,58 / +0,53, +0,51 / **+0,12, +0,39** (weiter falsches Vorzeichen); unter 0,84 d +1,81 / 0,31 / 0,11; ab 2. Besuch +1,10 / 1,05 / 0,80.
+
+Lesart: Die Gewichte verbessern die von Fallmerkmalen abhängigen Zellen (konzept ab 11k, nach V. Car), nicht die dauerabhängigen (nachlegen) und nicht
+den Zeitverlust bei leads. Wirkungen bleiben im Mittel ein Drittel der wahren. Online dlz_v3zsg läuft (≈ 16:30), danach konformanz_v3zsg.
+
+## 2026-12-01 13:05: Hebel 2 (v3zsg) fertig – K1 zur Hälfte gelernt, K2 fast richtig, K3 gleich, K4 unverändert; Wahl bei konzept 61 → 76 % richtig
+
+Lauf v3zsg (10 Epochen, v3zsi2-Rezept + Schrittgewichte C50; einziger Unterschied zu v3zsi2 = Gewichte), fertig 12:58.
+Modelle `psp_model_durchlaufzeit_simv3_zaehler_zeit_tf1_v3zsg.pkl` / `_v3zsg_crn.pkl`. Dateien: `zwei_decoder_20261126/tf_sonde_sg_verlauf.md`,
+`sonde_v3_zsg.md`, `tf_sonde_nachlegen_sg.md`.
+
+**Teacher-Forcing-Probe K1/K2 (Epoche 10)**
+
+| | v3zsi | v3zsi2 Ep. 10 | **v3zsg Ep. 10** | wahr |
+|---|---|---|---|---|
+| V annehmen < 5k / 5–8k / 8–11k | 0,979 / 0,962 / 0,942 | 0,969 / 0,961 / 0,944 | 0,976 / 0,976 / 0,961 | ≈ 0,99 |
+| V annehmen 11–15k / 15–25k / ≥ 25k | 0,961 / 0,925 / 0,911 | 0,960 / 0,933 / 0,937 | **0,818 / 0,766 / 0,729** | 0,60 |
+| Lücke unter − ab 11k | 0,03 | 0,01 | **0,20** | 0,39 |
+| A vervollst. < 5k / 5–8k / 8–11k (Log 0,25 / 0,28 / 0,34) | 0,236 / 0,268 / 0,193 | 0,264 / 0,321 / 0,235 | 0,218 / 0,328 / 0,312 | |
+| A vervollst. 11–15k / 15–25k / ≥ 25k (wahr 0) | 0,095 / 0,038 / 0,010 | 0,127 / 0,048 / 0,009 | **0,021 / 0,007 / 0,006** | 0 |
+| P(wahr) | 0,818 | 0,816 | 0,818 | |
+
+- Verlauf der Lücke über die Epochen: 0,11 / 0,11 / 0,16 / 0,16 / 0,17 / 0,14 / 0,15 / 0,08 / 0,11 / 0,20. Schwankt (LR 1e-2), Richtung aber stetig;
+  unter 11k bleibt V in allen Epochen bei 0,96–0,99 (kein Gleichtakt mehr wie bei v3zsi2). K1 ist zur Hälfte gelernt und hatte am Ende noch kein Plateau.
+- Ungewichtete Validierung concept:name je Epoche 9,49 / 9,38 / 9,32 / 9,56 / 9,43 / 9,60 / 9,43 / 9,59 / 9,47 (Warmstart 9,42; v3zsi2 9,38–9,59, Ende 9,53): keine Verschlechterung.
+
+**K3 / K4 (Teacher-Forcing-Probe nachlegen)**: K3 (senden ≥ 1,71 d, P(W_Call) Log 0,54): v3zsg 0,565, v3zsi2 0,507; Mittelgruppe 0,84–1,71 d (Log 1,0)
+0,79 statt 0,74, also leicht besser. K4 (weiteres < 0,84 d, P(O_Created) Log 0,37): v3zsg 0,78, v3zsi2 0,74, andere Gruppen 0,89 / 0,92 (Log 1,0):
+Lücke 0,11 wie vorher, K4 weiter nur angedeutet (Gewicht nur ×1,35). Mittlere P(wahr) dort 0,873 statt 0,866.
+
+**Gezogene Suffixe bei konzept (sonde_v3_zsg)**: W_Validate fehlt unter annehmen ≥ 11k 0,39 / 0,41 / 0,38 (v3zsi2 0,29 / 0,29 / 0,27; < 11k beide ≈ 0,25;
+Trainings-Log 0,25–0,30 bzw. 0,67–0,70): in den Ziehungen etwa ein Drittel des Effekts. Zweites A_Complete unter vervollständigen ≥ 11k 0,025 / 0,012 / 0,015
+(v3zsi2 0,129 / 0,046 / 0,015), 8–11k 0,27 (v3zsi2 0,19, Log 0,31).
+Wahl (weniger gezogene Abweichungen) bei konzept, kurzsichtig richtig = unter 11k annehmen, ab 11k vervollständigen:
+v3zsg unter 11k 89 %, ab 11k 64 % (53 / 80 / 56 %), gesamt **76 %**; v3zsi2 96 % / 27 %, gesamt 61 %.
+Bei leads (keine eigenen Konformitätseffekte, nur nachgelagerte) verschieben sich die Unterschiede ab 11k um 0,3–0,4 Abweichungen; ohne Wahrheit hier nicht beurteilt.
+
+**Schranke** (K1 V ab 11k deutlich unter 0,91, K2–K4 / P(wahr) nicht schlechter): erfüllt. Kein Online-Lauf ohne OK
+(online konformanz + dlz mit 12 Seeds dauerte bei v3zsi ≈ 4,5 h).
+
+## 2026-12-01 11:35: Hebel 2 (v3zsg) nach Epoche 1 – K1 beginnt sich zu trennen, ohne Gleichtakt
+
+Lauf v3zsg (v3zsi2-Rezept + Schrittgewichte C50, einziger Unterschied zu v3zsi2), Teacher-Forcing-Probe nach Epoche 1
+(`zwei_decoder_20261126/tf_sonde_sg_verlauf.md`). V = P(W_Validate) an der ersten Prüfung nach konzept annehmen (wahr: < 11k ≈ 0,99, ≥ 11k 0,60).
+
+| | v3zsi (Start) | v3zsi2 Ep. 1 | v3zsi2 bestes Ep. (4) | **v3zsg Ep. 1** |
+|---|---|---|---|---|
+| V < 5k / 5–8k / 8–11k | 0,979 / 0,962 / 0,942 | 0,978 / 0,973 / 0,950 | 0,947 / 0,920 / 0,882 | **0,975 / 0,981 / 0,966** |
+| V 11–15k / 15–25k / ≥ 25k | 0,961 / 0,925 / 0,911 | 0,965 / 0,915 / 0,876 | 0,911 / 0,888 / 0,845 | **0,935 / 0,832 / 0,823** |
+| Lücke (Mittel < 11k − Mittel ≥ 11k) | 0,03 | 0,05 | 0,04 | **0,11** |
+| A (2. A_Complete) < 5k / 5–8k / 8–11k (Log 0,25 / 0,28 / 0,34) | 0,236 / 0,268 / 0,193 | 0,255 / 0,282 / 0,201 | | 0,179 / 0,270 / 0,196 |
+| A 11–15k / 15–25k / ≥ 25k (wahr 0) | 0,095 / 0,038 / 0,010 | 0,085 / 0,028 / 0,006 | | **0,020 / 0,004 / 0,004** |
+| P(wahres nächstes Event) | 0,818 | 0,815 | 0,819 | 0,818 |
+| Validierung concept:name (ungewichtet) | 9,42 (Warmstart) | 9,40 | 9,38 | 9,49 |
+
+- K1: Zum ersten Mal sinkt V nur über 11k (bis 0,82), unter 11k bleibt es bei 0,97–0,98. Bei v3zsi2 bewegten sich alle Klassen gemeinsam (Gleichtakt).
+  Die Lücke ist nach einer Epoche etwa doppelt so groß wie je bei v3zsi2, aber noch weit von 0,60 entfernt; 11–15k (0,935) hinkt nach.
+- K2: Über 11k fast richtig (0,02 / 0,004 statt 0,10 / 0,04). Unter 11k unverändert zu niedrig, < 5k etwas schlechter (0,18 statt 0,24).
+- P(wahr) unverändert. Die ungewichtete Validierung steigt um 0,07, liegt aber im Bereich, in dem v3zsi2 zwischen den Epochen schwankte (9,38–9,59).
+- Validierung läuft über die ursprüngliche (ungewichtete) Verlustfunktion (`validation_epoch` → super()), daher vergleichbar.
+- Stand: nur Epoche 1 von 10. Bei LR 1e-2 schwankte v3zsi2 stark zwischen den Epochen; erst der Verlauf zeigt, ob die Trennung bleibt.
+  Ende ≈ 12:45, danach gezogene Probe (sonde_v3_zsg) und K3/K4 (tf_sonde_nachlegen_sg). Kein Online-Lauf ohne OK.
+
+## 2026-12-01 11:25: Drei Konformitäts-Bilder in EXTRAZWISCHENERGEBNISSE/2017/conformance (Nutzer: „oky und mein bestes conformance modell?“)
+
+- `psp_register/konformanz_bilder.py` (nur vorhandene Daten, 8 s): online_konformanz_v3.png (alle 28 Arme, gepaart gegen Regel),
+  wahlen_konformanz_v3.png (Gegenstück zum AIPW-Richtungsbild: je Teilgruppe der Effekte v3 Anteil Wahlen wie das Konformitäts-Ziel,
+  Kopfzeile wahre Wirkung aus wahrheit_f_regel.csv), suffix_vorhersage_v3.png (suffixguete_v3_20261130 inkl. v3ztl / v3zts).
+- Bestes PSP sw0sv: 76,8 % konform, gegen Regel +4,8 ± 0,9 pp, zugleich 0,64 ± 0,36 d schneller; Wahlen wie Ziel 75 % (Regel 77 %,
+  Forest rückwärts 84 %). sw0sv trifft Konzept < 11k (90 %), Nachlegen < 1,71 d (98–100 %), Leads ≥ 11k (97 %), verfehlt aber nach V.
+  (Car 35 %, übrige 20 % – Ziel „andere“), Konzept ≥ 11k nur 65 %, Nachlegen ≥ 1,71 d 55 % und Leads < 11k 54 %. Gegen die Regel (dort
+  0 %) gewinnt sw0sv an Konzept ≥ 11k, Nachlegen ≥ 1,71 d und nach V.; es verliert an Leads < 11k (54 gegen 100 %) und Konzept < 11k
+  (90 gegen 100 %). Über alle Wahlen 75 gegen 77 % wie Ziel, trotzdem +4,8 pp konform, weil die gewonnenen Teilgruppen größere Wirkung haben.
+- Suffixgüte v3: sw0sv DLS 0,384 (= v3zdms), Restzeit-Bias +0,45 d, ungültig 0,78 je 100 (v3zdms 0,50, v3ztl 0,42).
+
+## 2026-12-01 11:30: olsv / olsvcf in den drei BPIC17-Bildern (Nutzer: „hast du von olsvcf diese Daten und kannst die dort eintragen?“)
+
+- Bilder liegen jetzt in `EXTRAZWISCHENERGEBNISSE/2017/durchlaufzeit/` (vom Nutzer verschoben); Ziel-Pfade in aipw_richtung_bild.py,
+  suffix_tabelle_bild.py, online_tabelle_bild.py angepasst. Online-Bild hatte olsvcf schon (Abschnitt L, +2,64 ± 0,35).
+- **AIPW-Richtung** (psp_rauschen.py auf der Hülle option_learner_sv_crn, 200 Testentscheidungen je Punkt, 100 Ziehungen; neu
+  `option_learner_20261122/rauschen_ol_sv_crn`): olsv 94 / 98 / 94 / 98 % in AIPW-Richtung, Effekt +2,2 / +2,8 / −2,1 / −2,2 d
+  (AIPW +5,2 / +3,0 / −1,4 / −2,2), SE je Entscheidung 1,1–1,2 d, ρ 0,68, |z| > 2 bei 41–65 %. Neben tlsvk (97/98/88/95 %) das
+  richtungstreueste PSP, an nachlegen und leads klar vorn.
+- **olsvcf** (`psp_cf_20261123/olsvcf_richtung.py`, dieselben Entscheidungen, Forest bei |Diff| < 1,96 SE): 100 % an allen vier Punkten;
+  der Forest entscheidet bei 100 Ziehungen 34–57 % der Fälle und wählt dort immer die AIPW-Richtung (online mit 300 Ziehungen nur 19 von
+  6.632 Wahlen geändert, weil olsv dort schon fast immer wie die Regel wählt). Effekt und Rauschen = olsv.
+- **Suffixgüte** (neuer Abschnitt C, `suffix_realismus_20261123/olsv_suffixguete.py` aus olsv_realismus.csv: 400 erste Besuche der
+  Wahlpunkte in Bank-Läufen Aufbau F, 30 Ziehungen, echt = Simulator): olsv gegen Semi-Markov Schritt 1 86/74 %, Schritt 5 55/41 %,
+  DLS 0,41/0,31, Restzeit-MAE 11,0/11,4 d, Bias +0,4/0,0, CRPS 7,6/7,8, Abdeckung 80 % 77/89 %, ungültig 0,7 je 100. In Aufbau A nicht
+  gemessen (Netze kennen nur Wahlpunkt-Proben); C nicht mit A/B vergleichbar.
+- Register: staende.json in option_learner_20261122 und psp_cf_20261123, Texte in register_erstellen.t_learner_staende; 74 Zeilen.
+
+## 2026-12-01 10:15: Basis auf dem doppelten v3-Log fertig – K1 auch mit doppelter Datenmenge nicht gelernt, K2 etwas stärker; Hebel 2 gestartet
+
+- Lauf simv3x2_s60_zaehler_zeit_tf1 fertig 08:03 (3 Epochen, 1,98 Mio. Proben, davon 157.929 am Wahlpunkt), TF-Probe 08:13
+  (`basis_x2_20261201/tf_sonde_basis_x2.md`, alte Basis simv3 gegen neue simv3x2, beide ohne Statik im Decoder). Validierung je Epoche
+  12,73 / 12,88 / 13,11 (steigt).
+- K1 (P(W_Validate) nach annehmen, wahr ≈ 0,99 / 0,60): alt 0,96 / 0,97 / 0,96 | 0,98 / 0,96 / 0,97, neu 0,94 / 0,95 / 0,94 | 0,97 / 0,95 / 0,96 –
+  kein Abstand zwischen unter und ab 11k, **nicht gelernt**. K2 (Log 0,25 / 0,28 / 0,34 | 0): alt 0,09 / 0,10 / 0,11 | 0,07 / 0,06 / 0,06, neu
+  0,10 / 0,13 / 0,14 | 0,07 / 0,06 / 0,06 – etwas stärker getrennt, weit unter dem Log (v3zdms mit Statik im Decoder 0,25 / 0,29 / 0,23).
+  P(wahr) 0,814 → 0,821.
+- Deutung: Mehr Daten erhöhen die Zahl der K1-Übergänge, nicht ihren Anteil am Verlust (weiter ≈ 0,1 % der Schritte) – passt dazu, dass
+  der Anteil entscheidet; genau den ändert Hebel 2. Für Hebel 2 bleibt der Ausgangspunkt daher v3zsi (alte Kette); ein Neuaufbau der Kette auf
+  der neuen Basis lohnt erst, wenn die Gewichte wirken.
+- Nutzer „ja“ (10:10): Lauf v3zsg (`data/bpic17_psp_v3_hebel2.sh`, tmux psp_v3zsg) seit 10:11, Laden ≈ 1 h, dann 10 Epochen à ≈ 8 min mit
+  TF-Probe je Epoche; Ende mit Proben ≈ 12:30.
+
+## 2026-12-01 06:30: Hebel 2 vorbereitet – Schrittgewichte nach Information der Fallmerkmale (C50), Code + Prüfungen, Lauf v3zsg bereit (Start braucht OK)
+
+- Nutzer „ja, fang mit der Vorbereitung an“. Schritt 1 `hebel2_20261201/gewichte_analyse.py` (`gewichte_analyse.md`): 486.210 Wahlpunkt-Proben
+  des 4-fachen v3-Logs, 15,1 Mio. Decoder-Schritte. Gewichte nur nach Kontext (Wahlpunkt, Option, voriges Event) – das Optimum je Schritt bleibt
+  die wahre Verteilung. Faktor, um den die Effekt-Schritte stärker zählen als heute (K1 / K2 / K3 / K4):
+  A H(nächstes | voriges) 1,04 / 1,55 / 0,95 / 0,12; B H(nächstes | Punkt, Option, voriges) 1,42 / 1,88 / 0,92 / 0,68 → Entropie hilft K1 nicht
+  (die echten Zufallsschritte bekommen das Gewicht); C Σ I(nächstes; Fallmerkmal | Kontext) 19,7 / 11,4 / 0,60 / 1,69; **C50 = 0,5 + 0,5 · C
+  10,4 / 6,2 / 0,80 / 1,35** (K1-Anteil am Event-Verlust 0,08 → 0,9 %, kein Schritt unter halbem Gewicht). Der K1-Kontext (annehmen nach
+  W_Call after offers|ate_abort) ist der Kontext mit dem höchsten Gewicht; C ist generisch (alle Fallmerkmale), K3 hängt an der Dauer, nicht an
+  Fallmerkmalen, und verliert etwas Gewicht (K3 ist schon gelernt).
+- Schritt 2 Code (Sicherungen `hebel2_20261201/sicherung/*.vor_hebel2.bak`): psp_model `step_weights` (Pfad der Tabelle `gewichte_C50.csv`,
+  `_step_weight_settings`), zwei_decoder `step_weight_grid` / `weighted_attenuated_ce` / `two_decoder_trainer(step_weights=)` (nur concept:name,
+  Zeitverlust und Validierung ungewichtet; Loss Attenuation und Dropout unverändert), train_psp_real `--step-weights CSV` (nur mit --two-decoders).
+  Prüfungen `hebel2_20261201/test_gewichte.py` 6/6 (w ≡ 1 bitgleich zum Original; Tabelle 408 Kontexte; Gewicht je Schritt nachgerechnet;
+  Gradient skaliert; Trainerschritt nur Statik + Interaktion, ohne Gewichte bitgleich zum alten Trainer; CLI-Prüfung). Regression:
+  test_zwei_decoder 24/24, test_interaktion 6/6, test_suffixverlust 8/8, test_meilensteine 6/6, test_statik_zwei 6/6, test_anschluesse 5/5.
+  Rauchtest 500 Fälle, 1 Epoche (`rauchtest.log`): Tabelle geladen, nur Statik-Abbildung + Interaktion geändert; Modell wieder gelöscht.
+- Lauf bereit, nicht gestartet: `data/bpic17_psp_v3_hebel2.sh` (Tag v3zsg) = Hebel-1-Rezept v3zsi2 + `--step-weights gewichte_C50.csv`, sonst
+  gleich → v3zsg gegen v3zsi2 trennt die Wirkung der Gewichte. Je Epoche TF-Probe K1/K2 (`tf_sonde_sg_verlauf.md`), am Ende sonde_v3 und
+  TF-Probe nachlegen K3/K4 (tf_sonde_nachlegen.py kann jetzt TF_SONDE_MODELLE). Wartet auf basis_x2 (fortschritt.fertig) und ≥ 30 GB frei.
+  Prüfkriterium: K1 V(≥ 11k) deutlich unter 0,91 Richtung 0,60, K2–K4 und P(wahr) nicht schlechter.
+
+## 2026-12-01 00:05: Basis auf dem doppelten v3-Log gestartet (simv3x2_s60_zaehler_zeit_tf1), neues Laden in Stücken mit allen Prefixen
+
+- Nutzer: „über Nacht … das Basismodell auf dem vierfachen Eventlog trainieren“; 4-fach mit allen Prefixen ≈ 3,4 Mio. Proben × Fenster 226
+  ≈ 40 GB Tensoren + Validierung, passt nicht unter 56 GB → Nutzer „dann mach halt doppelten“.
+- Log: Läufe K0–K15 des 4-fachen Logs (`basis_x2_20261201/log_x2_basisvokabular.pkl`, 63.997 Fälle, 2,56 Mio. Events; 1-fach-Basis
+  32.000 / 1,28 Mio.). Rezept wie die Basis simv3_s60_zaehler_zeit_tf1 (ZZ-TF1, point-weight 3, Katalog zuteilung_random), Warmstart aus
+  ihr, 3 Epochen (≈ 2,6 h je Epoche), Ende ≈ 9–10 Uhr.
+- Code (`basis_x2_20261201/anschluss.py`, Sicherungen in sicherung/): TRAIN load_share / `--load-share s` mit `--load-chunks N` ohne
+  only_points – je Stück alle Wahlpunkt-Proben (im Training gleich point_weight-mal) und Anteil s der übrigen Prefixe, Zusammenfügen
+  Tensor für Tensor (Spitze ≈ Datensatz + ein Tensor; vorher doppelt, und _weight_points legte noch eine Kopie an); `_point_hits` aus
+  `_weight_points` herausgezogen. Prüfung (400 Fälle): _weight_points unverändert, Stücke mit s = 1 / Gewicht 3 identisch zu ohne Stücke
+  bzw. _weight_points(…, 3), s = 0,25 hält alle Treffer – OK.
+- Pipeline `data/bpic17_psp_v3_basis_x2.sh` (tmux psp_basis_x2, Protokoll `basis_x2_20261201/fortschritt.log`): Prüfung → Rauchtest →
+  Training → TF-Probe alte vs. neue Basis (tf_sonde: K1 Prüfung auslassen nach annehmen ≥ 11k, K2 doppeltes A_Complete).
+
+## 2026-11-30 23:55: Online konformanz_v3ztl – 75,1 %, signifikant besser als Regel und v3zdms; zweitbestes PSP nach sw0sv
+
+- `kuenstliche_effekte_20261120/online_konformanz.md`, 12 Seeds × 200 Fälle, 300 Ziehungen. konformanz_v3ztl 75,1 % konform,
+  Abweichungen 0,542 (Regel 72,0 % / 0,586, v3zdms 73,3 / 0,608, sw0sv 76,8 / 0,517, Wald rückwärts 76,4 / 0,536, Orakel kurzsichtig
+  73,1). Gepaart konform: vs Regel +3,1 ± 0,9 pp, vs v3zdms +1,8 ± 0,7, vs Orakel +2,0 ± 0,9, vs sw0sv −1,7 ± 0,9 (n.s.), vs Wald −1,3 ± 0,9 (n.s.).
+- Wahlen (`t_learner_v3_20261130/wahlen_v3ztl.md`, Anteil andere Option, Ziel konf): konzept ≥ 11k 30 % (Ziel ja; v3zdms 8, sw0sv 65),
+  nachlegen ≥ 1,71 d 87 % (ja; v3zdms 66), leads ohne Effekt 24 % (nein; v3zdms 75), leads < 11k 78 % (nein; kurzsichtig richtig),
+  nach V. sonst 14 % (Ziel ja; sw0sv 20). Wie Konformitäts-Ziel 0,617 (v3zdms 0,470, sw0sv 0,746, Regel 0,773).
+- Zusammen mit dlz_v3ztl (21,05 d, kein Gewinn): T-Learner aus v3zdms (zwei Arm-Netze statt 8 Option-Netze) bringt bei Konformanz (Event-
+  Seite) einen klaren Gewinn gegenüber dem Einzelnetz, bei der Durchlaufzeit (Zeitseite) nicht – passt zur Zeit-Sonde.
+
+## 2026-11-30 23:45: hybrid_kum – stimmige Fallzeit beim Ziehen ändert nichts; (A) widerlegt, es ist (B)
+
+- `zeit_sonde_20261130/zeit_sonde_hybrid_kum.md` (zeit_sonde_hybrid.py --kumuliert): wie hybrid, aber case_elapsed = Fallzeit am
+  Options-Event + Summe der gezogenen Abstände. Ergebnis = hybrid: Steigung auf tf_mc 0,86 / 0,84 / 0,87 (hybrid 0,86 / 0,83 / 0,88),
+  leads < 11k −0,50 / −1,08 / −0,24 (hybrid −0,83 / −1,13 / −0,37, tf −2,46 / −2,71 / −1,82), nach V. Car 2,36 / 1,53 / 1,59 (hybrid
+  2,12 / 1,06 / 1,25). Die unabhängig gezogene Fallzeit in draw_cases ist nicht die Ursache – keine Änderung am Ziehen nötig.
+- Also (B): unter TF liest das Netz die über mehrere Abstände verteilte Verkürzung aus den wahren vorigen Zeiten ab (Autokorrelation der
+  Abstände); aus eigener Kraft trägt der Zeit-Decoder die Option × Teilgruppe nur bis zum Effekt-Spalt, nicht in die Folgeabstände.
+  Der Schritt-Verlust unter TF belohnt das Ablesen; der Suffix-Verlust (_sequence_draws: frei gezogene Events und Zeiten, CRPS der Restzeit,
+  Gradient über den Zeit-Decoder-Zustand) wäre der Verlust, der das Tragen verlangt – er steckt in v3zdms schon drin, reicht aber nicht.
+- Hebel (brauchen OK): Zeit (kleiner, sauber messbar, Zeit-Anteil Mittel 0,4–0,5 d, leads < 11k 1,6 d): (T1) Suffix-Verlust an den
+  Wahlpunkten höher gewichten, nur Zeit-Decoder, warm aus v3zdms; (T2) Scheduled Sampling der Zeit-Eingänge (eigene gezogene Zeiten statt
+  wahrer mit Anteil p, neuer Code). Event-Pfad (größer, Mittel ≈ 1,0 d je Zelle, v. a. konzept < 11k): Teilgruppen-Flüsse im Event-Decoder,
+  bisher nicht gelernt (TF-Proben K1–K4, Hebel 2 Entropie-Schrittgewichte offen).
+
+## 2026-11-30 23:20: Hybrid-Probe v3 – Verlust überwiegend im Event-Pfad; Zeit-Exposure kostet die eingebaute Verkürzung (leads < 11k, nach V. Car)
+
+- `zeit_sonde_20261130/zeit_sonde_hybrid.py/.md` (Nutzer „ja, mach die Hybrid-Probe“). Gleiche 3.000 Zustände; hybrid = wahre Events, aber
+  eigene gezogene Zeiten (case_elapsed und event_elapsed je aus ihrem Kopf, wie draw_cases) zurück ins Netz, MC-Dropout, 4 Durchläufe. 25 min CPU.
+- Gesamt: hybrid ≈ tf_mc (Steigung auf tf_mc 0,86 / 0,83 / 0,88, Korrelation 0,92–0,94; mittlere |Wirkung| 1,35 / 1,15 / 1,17 vs tf_mc
+  1,48 / 1,25 / 1,20), frei weit darunter (Steigung 0,28 / 0,22 / 0,23). Zerlegung tf_mc → frei, Mittel über Zellen: Zeit-Anteil
+  |tf − hybrid| 0,49 / 0,38 / 0,37 d (SE 0,2), Event-Anteil |hybrid − frei| 1,10 / 1,04 / 1,00 d (SE 1,0 je Zelle) – v3zdms / v3zts / v3ztl.
+- Event-Pfad: konzept < 11k +2,65 / +2,04 / +1,72 (SE 0,9; Fluss-/Abweichungseffekt wird frei nicht gezogen), nachlegen 0,84–1,71 d
+  −1,3 bis −1,9 (SE 1,05). Überlänge der freien Suffixe kommt vollständig aus dem Event-Pfad (Lage Regel-Option hybrid ≈ tf_mc, frei +1–2 d).
+- Zeit-Exposure, deutlich in genau den Zellen mit eingebauter Verkürzung: leads < 11k −1,63 / −1,58 / −1,45 (SE 0,28) – tf −2,46, hybrid
+  −0,83 ≈ frei −0,86, d. h. dort geht die ganze Wirkung schon mit wahren Events über die eigenen Zeiten verloren; nach V. Car −0,98 / −0,52 /
+  −0,53 (SE 0,29). Effekt-Spalt selbst unverändert (hybrid = tf); verloren geht die Verkürzung der Folgeabstände.
+- Zwei Erklärungen für den Zeit-Anteil: (A) Im freien Ziehen wird case_elapsed unabhängig aus dem eigenen Kopf gezogen und zurückgegeben,
+  nicht als Summe der gezogenen Abstände – die Fallzeit im Netz weiß nichts von der gezogenen Verkürzung (im Training unter TF ist sie
+  stimmig); (B) unter TF liest das Netz die Verkürzung aus den wahren Zeiten ab, aus eigener Kraft trägt es sie nicht über den Spalt hinaus.
+  Trennbar mit Variante hybrid_kum (case_elapsed = Summe der gezogenen Abstände).
+
+## 2026-11-30 21:35: Online dlz_v3ztl – 21,05 d, kein Gewinn (Regel 20,84, v3zdms 20,83; beide Unterschiede n.s.)
+
+- `kuenstliche_effekte_20261120/online_konformanz.md`, 12 Seeds × 200 Fälle, 300 Ziehungen (18:45–21:26, langsamer durch parallele Zeit-Sonde).
+  dlz_v3ztl Durchlaufzeit 21,05 d, Konformanz 57,0 %, Abweichungen 0,945. Gepaart (erste − zweite, negativ = erste kürzer):
+  Regel − v3ztl −0,21 ± 0,36, dlz_v3zdms − v3ztl −0,22 ± 0,33, dlz_sw0sv − v3ztl −0,17 ± 0,47, orakel_dlz − v3ztl −1,78 ± 0,48, bank − v3ztl
+  −0,60 ± 0,44. Die bessere Richtung im Prüfstand (Korrelation 0,68) reicht bei Wirkungen von 0,44 d nicht für bessere Entscheidungen.
+- konformanz_v3ztl läuft seit 21:26 (≈ 00:00), danach Wahlen je Teilgruppe (`t_learner_v3_20261130/wahlen_v3ztl.md`).
+
+## 2026-11-30 21:30: Zeit-Sonde v3 – Verzögerung am Effekt-Spalt sitzt richtig (auch frei gezogen), MC-Dropout unschuldig; verloren geht die Wirkung im späteren Verlauf
+
+- Ordner `zeit_sonde_20261130/` (zeit_sonde_v3.py/.md, spalt_zusammenfassung.py/.md). 3.000 Zustände aus dem Prüfstand v3 (300 je Zelle,
+  gleiche Auswahl), jeweils wahre gelöste Option mit wahrer Fortsetzung; v3zdms, v3zts, v3ztl je (a) Teacher Forcing mit MC-Dropout
+  (4 Durchläufe), (b) Teacher Forcing ohne Dropout (Masken = 1), (c) frei gezogen (30 Ziehungen). Gemessen: Restzeit ab Options-Event und
+  Effekt-Spalt = Abstand vor dem ersten W_* start/resume nach der Option (dort legt der Simulator die Verzögerung ab). Laufzeit 76 min (CPU).
+- **MC-Dropout verkleinert nichts:** (a) und (b) gleich in allen Modellen und Zellen (Abweichung ≤ 0,1 d; Spalt-Steigung 0,91 vs 0,95).
+- **Effekt-Spalt wird gelernt und überlebt das freie Ziehen:** Spalt-Wirkung |Fehler| TF 0,24–0,27 d, frei 0,21–0,23 d, Korrelation über
+  Zellen 0,91–0,95, Steigung 0,88–0,95 (wahre mittlere |Spalt-Wirkung| 0,63). Z. B. leads < 11k wahr −1,87, v3zdms frei −1,66;
+  nach V. Car −1,75, frei −1,33 / −1,48 / −1,68 (v3zdms / v3zts / v3ztl); nach V. sonst +0,22, frei +0,35. Teilgruppen-Trennung am Spalt
+  bei nach V. gelernt (frei 1,7 d, wahr 2,0), bei leads nicht (beide Zellen ≈ −1,65, wahr −0,98 / −1,87), bei konzept nicht.
+- **Restzeit-Wirkung frei zu klein:** Steigung frei 0,20 / 0,16 / 0,05, mittlere |Wirkung| 0,5–0,6 d (wahr hier 1,91, Prüfstand 2,14).
+  Der größere Teil der wahren Restzeit-Wirkung liegt nicht im ersten Spalt, sondern danach (negative Verzögerungen auf Folgeabstände
+  verteilt, Fluss-Effekte): leads < 11k Spalt frei −1,66, aber Restzeit nur −0,86 (Prüfstand wahr −3,08); nach V. Car Spalt −1,33, Restzeit
+  +0,58 (wahr −2,78); konzept < 11k Spalt klein, Restzeit wahr +4,12, frei ≈ 0. Event-Seite (Prüfstand n_events): Durchschnittswirkung der
+  Option getroffen, Teilgruppen-Unterschiede nicht (konzept < 11k wahr 0,3 mehr Events, Modelle 1,3–2,7; leads beide Zellen gleich).
+- Vorbehalt: Restzeit-Wirkung unter TF ist kein sauberer Test – sie folgt der wahren Fortsetzung (Zustandsebene corr 0,62–0,68 mit der
+  wahren Restzeit, SE 1,0 d je Zelle wie die Wahrheit hier 1,4–1,6), daher die hohen TF-Korrelationen (0,66–0,86) nur eingeschränkt
+  aussagekräftig. Sauber sind der Dropout-Vergleich (gepaart) und der Spalt (SE 0,05–0,16).
+- Lage: frei gezogene Restzeit unter der Regel-Option liegt 0,3–4 d über der Wahrheit und über TF (z. B. v3zdms konzept < 11k 21,5 / TF 18,3 /
+  wahr 17,4) – das bekannte Überlängen der freien Suffixe.
+- Folgerung: Hebel „Masken weg vom Statik-/Optionspfad“ entfällt. Die Zeitseite setzt die Verzögerung an der richtigen Stelle; verloren
+  geht der spätere Verlauf im freien Lauf. Offen, ob Event-Pfad (Teilgruppen-Flüsse nicht gelernt, vgl. TF-Proben K1–K4) oder Zeit-Exposure
+  (eigene gezogene Zeiten als Eingabe) – trennbar mit einer Hybrid-Probe (wahre Events, eigene gezogene Zeiten; gepaart zu TF, rauscharm).
+
+## 2026-11-30 19:50: v3ztl Prüfstand + Suffixgüte – Richtung der Zeitwirkungen am besten, Größe am kleinsten; gültigste Suffixe bisher
+
+- Training: Aktion 67.098 Proben, 3 Ep. (15:29–16:47), Validierung case_elapsed 1,440 → 1,399, event_elapsed 2,855 → 2,812, concept
+  7,459 → 7,449; Referenz 248.464 Proben, 2 Ep. (–18:31), case_elapsed 1,785 → 1,864 (schlechter), event_elapsed 3,064 → 3,035, concept
+  9,565 → 9,514. Gezogene Restzeit entlang echter Events +0,3 d (beide Arme). Encoder unverändert, je Arm 165 Tensoren geändert.
+- Prüfstand v3 (`t_learner_v3_20261130/pruefstand_v3_mit_v3ztl.md`), Restzeit-Wirkung: |Fehler| alle Zellen 1,83 (= v3zdms 1,84; sw0sv
+  1,72), Ziel-Zellen 2,67 (v3zdms 2,52, sw0sv 1,97); **Korrelation über Zellen 0,68** (v3zdms 0,48, sw0sv 0,43, bisher bestes),
+  **Vorzeichen richtig 8/10** (v3zdms 5, sw0sv 7), aber mittlere |Wirkung| 0,44 d (wahr 2,14; v3zdms 0,75) – Richtung stimmt öfter, die
+  Wirkungen sind noch kleiner. Lage Restzeit unter der Regel-Option |Fehler| 0,76 d (bestes; v3zdms 1,02).
+  Je Zelle wahr / v3zdms / v3ztl: nach V. Car −2,78 / +0,35 / −0,26, leads < 11k −3,08 / −1,17 / −0,27, leads sonst +2,16 / −0,41 / +0,23,
+  konzept < 11k +4,12 / 0,63 / 0,83, nachlegen ≥ 1,71 d −1,58 / +0,48 / −0,21, nachlegen ab 2. Besuch +1,10 / 1,27 / −0,46 (falsch).
+  Teilgruppen-Trennung: leads 0,5 d (wahr 5,2), nach V. 1,9 d (wahr 5,5; v3zdms 1,6).
+- Event-Seite: Ende A_Pending konzept ≥ 11k +0,16 (wahr 0,57; v3zdms 0,07, sw0sv 0,28); Events mehr konzept ≥ 11k 3,4 (wahr 4,2, v3zdms 1,4),
+  aber konzept < 11k 2,7 (wahr 0,3).
+- Suffixgüte v3 (`suffixguete_v3_20261130/v3ztl/`): DLS 0,387 (v3zdms 0,383), **Verstöße 0,36 / 0,06 je 100 Events** (v3zdms 0,41 / 0,09;
+  bisher gültigstes Netz), Suffixlänge 34,8 (echt 32,7, v3zdms 33,1), gezogene Restzeit +1,12 d (v3zdms +0,63), CRPS 7,43 (= 7,45).
+- Online dlz_v3ztl läuft seit 18:45, konformanz_v3ztl danach (≈ 23:30). Erwartung vorsichtig: Wirkungen 0,2–0,8 d liegen im Bereich des
+  Ziehungsrauschens bei 300 Ziehungen (≈ 0,6 d), zwei Netze koppeln schwächer.
+
+## 2026-11-30 15:30: T-Learner aus v3zdms (v3ztl) gestartet – zwei Arm-Netze über alle Wahlpunkte
+
+- Nutzer: „Mach mal aus v3zdms einen T-Learner. Aber nicht pro Option“ → zwei Netze wie der T-Learner vom 17.11. (t_learner_policy.ARME:
+  Aktion = A_Accepted an konzept und nach V., O_Create Offer, W_Handle leads|start; Referenz = W_Complete application start/resume,
+  O_Sent, W_Handle leads|withdraw), nicht die 8 Netze je Punkt × Option wie sw0sv.
+- Rezept je Arm: warm aus v3zdms, nur Proben am Options-Event des Arms (`--arm`), 4-facher v3-Log, `--two-decoders frozen` (Encoder fest;
+  Event-Decoder über Event-Verlust mit Eingabe-Dropout 0,5 wie v3zd; Zeit-Decoder über Zeit-, Suffix- und Meilenstein-Verlust mit
+  Zeit-Eingabe-Dropout 0,5 wie v3zdms; beide Stufen von v3zdms in einem Lauf, ohne Kalibrierung), LR 1e-4, Aktion 3 / Referenz 2 Epochen
+  (Aktion ≈ 21 % der Wahlpunkt-Proben). Rauchtest (3k Fälle) ok: Encoder unverändert, Event- und Zeit-Decoder sowie embeddings_dec ändern sich.
+- Hülle `models/psp_model_durchlaufzeit_t_learner_v3ztl_schlank_crn.pkl` (t_learner_policy.bauen, schlank, keyed_noise in beiden Netzen;
+  `t_learner_v3_20261130/huelle_bauen.py`). Behoben: suffixguete_v3.py rief `model_for(punkt, option)` auch für T-Learner-Hüllen auf
+  (dort `model_for(option)`).
+- Pipeline `data/bpic17_psp_v3_t_learner.sh` (tmux psp_v3ztl, 15:29): Arme → Hülle → Prüfstand v3 (ohne Tor) → Suffixgüte v3 → online
+  dlz_v3ztl, konformanz_v3ztl (Arme in online_konformanz.py, Sicherung in `t_learner_v3_20261130/sicherung/`) → Wahlen je Teilgruppe.
+  Protokoll `t_learner_v3_20261130/fortschritt.log`. Erwartung: Training ≈ 2,5–3 h, Prüfstand ≈ 18:45, online fertig ≈ 23:30.
+
+## 2026-11-30 14:50: v3zts (Statik im Zeit-Decoder) fällt durchs Tor – Wirkungen stehen klar im Trainings-Log, das Netz lernt sie nicht
+
+- Training (2 Ep., 12:39–14:31): Validierung case_elapsed 1,715 → 1,633, event_elapsed 3,023 → 3,004, concept:name unverändert (9,12;
+  Event-Seite eingefroren, Rest Dropout-Rauschen). Suffix-CRPS 7,40 d, gezogene Restzeit entlang echter Events 21,20 / echt 20,91 d.
+  Prüfung: nur `time_decoder.*` neu (7) oder geändert (86); |Zeit-Statik| 0,41, |Interaktion aus| 0,85 (klein).
+- **Tor nicht bestanden** (`zeit_statik_20261130/pruefstand_v3_mit_v3zts.md`): Restzeit-Wirkung |Fehler| in den Zielzellen 2,42 d
+  (v3zdms 2,52; nötig ≤ 2,22), über alle 10 Zellen 1,83 = v3zdms 1,84. Kein Online-Test (fortschritt.fertig = tor).
+  Je Zelle wahr / v3zdms / v3zts: nach V. Car/Ablösung −2,78 / +0,35 / −0,15 (Richtung um 0,5 d besser), leads < 11k −3,08 / −1,17 /
+  −0,87 (schlechter), konzept < 11k +4,12 / +0,63 / +0,39, leads sonst +2,16 / −0,41 / −0,38, nach V. sonst +2,75 / 1,97 / 2,00,
+  nachlegen ab 2. Besuch +1,10 / 1,27 / 0,29 (schlechter). Vorzeichen richtig 7/10 (v3zdms 5), Korrelation 0,53 (0,48), aber mittlere
+  |Modellwirkung| 0,52 d statt 0,75 (wahr 2,14): die Statik trennt die Teilgruppen kaum (leads: 0,5 d Abstand statt 5,2 d).
+- Lage: Restzeit-Lage unter der Regel-Option |Fehler| 1,28 d (v3zdms 1,02). Suffixgüte v3 (`suffixguete_v3_20261130/v3zts/`): DLS
+  0,383 = v3zdms 0,382, Verstöße 0,42 / 0,09 = v3zdms, aber gezogene Restzeit **+1,81 d** zu lang (v3zdms +0,61) – frei gezogen
+  verschiebt die Zeit-Statik die Restzeit um +1,2 d, entlang echter Events im Training nur +0,3 d.
+- **Gegenprobe Trainings-Log** (`zeit_statik_20261130/gruppenmittel_restzeit.py/.md`, 13 s): einfache Gruppenmittel der Restzeit je Zelle ×
+  Bank-Option im 4-fachen v3-Log (400.738 Entscheidungen, Tausende je Zelle und Option) treffen die Wahrheit in 8 von 10 Zellen:
+  leads < 11k −3,01 (wahr −3,08), nach V. Car −2,65 (−2,78), leads sonst +2,63 (+2,16), konzept < 11k +3,82 (+4,12), nachlegen
+  −1,22 / −1,62 / +2,26 (−1,35 / −1,58 / +1,81). Abweichend nur konzept ≥ 11k (−2,35 statt −0,65, Confounding der Bank) und nach V.
+  sonst (+1,61 statt +2,75).
+- Deutung: Wie bei Conformance (23.11.) liegt es nicht an den Daten – die Wirkung steht im Log als Gruppenunterschied von 3–5 d bei ±0,2 d
+  SE. Es liegt am Lernen der Zeitseite: Statik und Option kommen jetzt in jeden Schritt des Zeit-Decoders, die neuen Gewichte bleiben
+  aber klein und der Schrittverlust (Zeitabstand je Event, σ kann Fehler aufnehmen) zieht kaum an einer Verzögerung, die auf einem
+  einzigen Wartespalt liegt. Ein Netz, das die Gruppenmittel nicht trifft, kann online nicht besser entscheiden als die Regel.
+- Offen (braucht OK): Teacher-Forcing-Probe auf dem Effekt-Spalt (lernt der Zeit-Decoder die Verzögerung im Schritt, geht sie erst beim
+  freien Ziehen verloren?), dann gezielter Hebel auf der Verlustseite.
+
+## 2026-11-30 12:40: Statik im Zeit-Decoder (time_static) umgesetzt, geprüft, Lauf v3zts gestartet
+
+Nutzer: „ja, mach das mit der Statik im Zeit-Decoder“. Ordner `zeit_statik_20261130/` (Sicherungen in `sicherung/`).
+- Code: psp_model `time_static` (Statik-Abbildung vor dem Zeit-Decoder, _StaticProjection, mit 0 begonnen), `time_static_interaction` (Breite:
+  [Fallmerkmale, letztes Prefix-Event = Option] → tanh → Zeit-Decoder), `time_static_learning_rate`; gehört zum Zeit-Decoder und lernt damit nur
+  über den Zeitverlust; Warmstart / _load_net erkennen sie; Hooks nicht doppelt. CLI `--time-static`, `--time-static-interaction`,
+  `--time-static-learning-rate`. Generisch (alle Fallmerkmale, letztes Event jedes Prefix).
+- Prüfungen `test_zeit_statik.py/.log` 7 / 7 (u. a. Ausgänge 0 → bitgenau wie ohne; ≠ 0 → Event-Ausgaben unter TF und im ersten Ziehschritt
+  bitgenau, Zeiten anders – ab dem zweiten Ziehschritt ändern sich auch Events, weil die gezogenen Zeiten zurückgehen; nur Zeitverlust erreicht
+  die neuen Gewichte; Checkpoint / Speichern gleich; time_only ändert nur den Zeit-Decoder). Regression: zwei_decoder 24/24, statik_zwei 6/6,
+  interaktion 6/6, suffixverlust 8/8, meilensteine 6/6, anschluesse 5/5, test_rollout GLEICH. Rauchtest (3.000 Fälle, 1 Epoche) ok: 12.400 neue
+  Gewichte, Event-Seite und Encoder bitgenau wie v3zdms.
+- Lauf v3zts (`data/bpic17_psp_v3_zeit_statik.sh`, tmux psp_v3zts, seit 12:39, Protokoll `zeit_statik_20261130/fortschritt.log`): warm aus v3zdms,
+  time_only (nur Zeit-Decoder), Suffix- + Meilenstein-Verlust, Zeit-Eingabe-Dropout 0,5 (wie v3zdms Stufe 2), Zeit-Statik + Interaktion 64 (LR 1e-3,
+  Rest 1e-4), Wahlpunkt-Proben des 4-fachen v3-Logs, 2 Epochen. Danach Prüfung + keyed-Kopie, Prüfstand v3, Suffixgüte, **Tor**: Restzeit-Wirkung an
+  nach V. Car/Ablösung und leads < 11k im Mittel ≥ 0,3 d näher an der Wahrheit als v3zdms (v3zdms 2,52 d); nur dann online dlz_v3zts, danach
+  konformanz_v3zts (Arme in online_konformanz.py), Wahlen je Teilgruppe.
+
+## 2026-11-30 12:20: Prüfstand v3 – wahre Zeitwirkungen groß und je Teilgruppe gegenläufig; kein Netz trennt die Teilgruppen, v3zdms trifft nur die fallunabhängigen Wirkungen
+
+Nutzer: „Durchlaufzeit: an der Zeitseite ansetzen. Vorher sollte ein Prüfstand in v3 messen, wie groß die Zeitwirkungen je Option wirklich
+sind“. `pruefstand_v3_20261130/pruefstand_v3.py/.md` (+ csv, lauf.sh, tmux psp_pruefstand_v3, 11:43–12:19): Wahrheit 80 Läufe (16 Seeds × 5
+Gruppen, 3.000 Ankünfte, Effekte v3, je Fall eine geloste Entscheidung, Bank sonst) = 94.960 Zustände; Zelle = Gruppe / Teilgruppe der
+Effektregeln; Modelle je Zelle 300 Zustände × 2 Optionen × 50 Ziehungen.
+
+| Restzeit-Wirkung andere − Regel (Tage) | wahr ± SE | v3zdms | sw0sv | simv3 Basis | v3zsw0 |
+|---|---|---|---|---|---|
+| konzept ≥ 11k (Ablauf-Effekt: Storno ↔ Annahme) | −0,65 ± 0,31 | +0,24 | −0,47 | +0,64 | +0,20 |
+| konzept < 11k | +4,12 ± 0,31 | +0,63 | +0,21 | +0,53 | +0,80 |
+| leads < 11k (Verzögerung withdraw +0,6 / start −2,4 d) | −3,08 ± 0,29 | −1,17 | +0,79 | −0,39 | −0,82 |
+| leads ≥ 11k | +2,16 ± 0,28 | −0,41 | +1,12 | +0,15 | −0,14 |
+| nach V. Car / Ablösung (Verzögerung annehmen +2,9 / weiter −1,1 d) | −2,78 ± 0,29 | +0,35 | **−2,72** | +1,14 | +0,13 |
+| nach V. keine | +2,75 ± 0,30 | **+1,97** | +0,31 | +2,56 | +1,98 |
+| nachlegen 1. < 0,84 d | +1,81 ± 0,25 | +0,37 | −0,00 | −0,14 | +0,32 |
+| nachlegen 1. 0,84–1,71 d (Ablauf: weiteres → Annahme) | −1,35 ± 0,32 | +0,58 | −0,09 | +0,31 | +0,42 |
+| nachlegen 1. ≥ 1,71 d | −1,58 ± 0,29 | +0,48 | +0,13 | +0,53 | +0,55 |
+| nachlegen ab 2. | +1,10 ± 0,33 | +1,27 | +0,21 | −0,26 | +1,46 |
+
+- Zusammenfassung (Mittel über 10 Zellen): |Wirkung| wahr 2,14, Modelle 0,60–0,75 d; |Fehler| v3zdms 1,84 / sw0sv 1,72 / Basis 2,08 / v3zsw0 1,82;
+  Korrelation über Zellen 0,48 / 0,43 / 0,21 / 0,57; Vorzeichen (wahr |z| > 2) 5 / 7 / 4 / 5 von 10; Meilenstein-Wirkung |Fehler| 1,69 / 1,59 / 2,06 /
+  1,69; Lage Ereigniszeiten unter Regel 1,37 / 1,54 / 1,69 / 1,55; Lage Restzeit ≈ 1 d bei allen.
+- Endzustände (Ablauf-Effekte): konzept ≥ 11k andere → A_Pending +0,57 / A_Cancelled −0,55 (wahr); v3zdms +0,07 / −0,07, sw0sv +0,28 / −0,27,
+  Basis 0. nachlegen ≥ 0,84 d weiteres → A_Pending +0,24–0,25 (wahr), v3zdms +0,04–0,05, sw0sv +0,13–0,14, aber sw0sv auch +0,13 bei < 0,84 d (wahr −0,03).
+- Lage: A_Cancelled bei allen 4–8 d zu früh (Frist 30 d; v3zdms am nächsten), konzept A_Validating unter Regel 11–14 statt 8,4–10,5 d,
+  Restzeit konzept < 11k 2–3,7 d zu lang (Betrag ändert die Lage nicht).
+- Deutung: Die Zeitwirkungen in v3 sind groß und kippen an jedem Punkt mit der Teilgruppe das Vorzeichen; kein Netz trennt die Teilgruppen
+  (Trennung konzept / leads / nach V. / nachlegen wahr 4,8 / 5,2 / 5,5 / 3,2 d, v3zdms 0,4 / 0,8 / 1,6 / −0,2). Zwei Ursachen getrennt:
+  (1) Verzögerungs-Effekte abhängig von Fallmerkmalen (nach V. Ziel, leads Betrag): v3zdms trifft die fallunabhängige Wirkung (nach V. keine
+  1,97 von 2,75; ab 2. Besuch), nicht die merkmalsabhängige – sein Zeit-Decoder hat keine Statik-Abbildung (zwei_decoder: Statik nur im
+  Event-Decoder), sw0sv (Statik + Netz je Option + Suffix-Verlust) trifft nach V. Car genau, verliert dafür „keine“. (2) Ablauf-Effekte auf
+  den Endzustand (konzept ≥ 11k, nachlegen ≥ 0,84 d) sind ein Problem der Event-Seite weit hinten im Suffix: v3zdms 10–20 % der Wahrheit,
+  sw0sv ≈ 50 % ohne Teilgruppen-Trennung. (3) Abhängigkeit von der Falldauer (nachlegen) trifft kein Netz.
+- Nächster Hebel (braucht OK): Statik (und Option) in den Zeit-Decoder, nur über den Zeitverlust trainiert (sw0-Prinzip auf der Zeitseite,
+  allgemein), Erfolgsmaß dieser Prüfstand (nach V. Car, leads < 11k), dann online dlz.
+
+## 2026-11-30 11:30: Suffixgüte und Gültigkeit in v3 gemessen – v3zdms und sw0sv gleiche DLS, v3zdms deutlich gültiger; Erweiterungen verschieben die Restzeit
+
+Nutzer: „ja, miss DLS und Verstöße in v3“. `suffixguete_v3_20261130/suffixguete_v3.py/.md` (+ csv; tmux psp_suffix_v3, 11:13–11:27): erste Entscheidung je
+Wahlpunkt in den Bank-Läufen v3 (nicht im Training), Option der Bank, 400 Zustände je Punkt (1.600), 50 Ziehungen (option_suffixes wie online);
+Suffix ab dem Options-Event gegen die echte Fortsetzung. Gültigkeit gegen Übergänge aus 80 % des 4-fachen v3-Logs (Fehlalarm 0 auf den übrigen 20 %
+und auf den echten Fortsetzungen). Nur an Wahlpunkten → absolut nicht mit BPIC17 (zufällige Prefixe) vergleichbar.
+
+| Netz | DLS | Verstöße zwischen / innerhalb je 100 Events | Suffixlänge (echt 32,7) | Restzeit-Fehler (Tage) | CRPS | MAE |
+|---|---|---|---|---|---|---|
+| simv3 (Basis ZZ-TF1) | 0,373 | 0,61 / 0,16 | 34,7 | +0,77 | 7,42 | 11,21 |
+| **v3zdms** | 0,384 | **0,42 / 0,09** | **33,2** | +0,55 | 7,42 | 11,21 |
+| v3zsw0 | 0,385 | 0,42 / 0,09 | 34,4 | +1,27 | 7,45 | 11,40 |
+| v3zsi | 0,382 | 0,42 / 0,09 | 34,4 | +1,28 | 7,41 | 11,32 |
+| v3zsi2 | 0,376 | 0,50 / 0,12 | 34,3 | +1,27 | 7,43 | 11,37 |
+| sw0 (Option-Netze) | 0,373 | 0,67 / 0,17 | 34,8 | +0,44 | 7,44 | 11,18 |
+| sw0sv (Option-Netze) | 0,384 | 0,62 / 0,16 | 35,1 | +0,45 | 7,46 | 11,23 |
+
+- Gepaart (gleiche Zustände; Fall-IDs über Seeds zusammengefasst, n = 712): DLS v3zdms − sw0sv +0,001 ± 0,001 (gleich), v3zdms − Basis +0,012 ± 0,001,
+  sw0sv − sw0 +0,010 ± 0,001 (Suffix-Verlust verbessert die Events der Option-Netze), v3zdms − v3zsi2 +0,008 ± 0,001; CRPS / MAE alle innerhalb des
+  Rauschens, nur v3zsw0 / v3zsi2 MAE 0,13–0,17 ± 0,05 schlechter als v3zdms.
+- Deutung: (1) **Bei gleicher Event-Güte (DLS) ist v3zdms gültiger als sw0sv** (Verstöße −1/3 zwischen, −1/2 innerhalb; Suffixlänge näher) – die
+  zwei Decoder halten die Abläufe sauberer, Option-Netze sind auf Basis-Niveau. Mit den TF-Proben (Eintrag 11:05: K2 / K3 bei v3zdms besser, K4 bei
+  sw0sv) lernt v3zdms die Effekte bei gleicher Suffixgüte mindestens so gut; sw0sv gewinnt online über das Ziehen getrennter Netze. (2) Die
+  Erweiterungen v3zsw0 / v3zsi / v3zsi2 lassen DLS und Gültigkeit gleich (v3zsi2 schlechter), verschieben aber die gezogene Restzeit um +0,7 Tage
+  (Fehler 0,55 → 1,27) – passt zur schlechteren Durchlaufzeit online (20,83 → 21,40 / 21,81). Ursache: geänderte Event-Ziehungen füttern den
+  eingefrorenen Zeit-Decoder (Suffixe 1,2 Events länger). (3) Zeitgüte je Fall (CRPS, MAE) ist für alle gleich.
+- Weiter offen für die volle Tabelle: Optionswirkung auf Zeiten / Meilensteine gegen die Wahrheit (Prüfstand in v3, braucht Wahrheitsläufe).
+
+## 2026-11-30 11:05: v3 – Effekte je Netz aus den Teacher-Forcing-Proben zusammengefasst (nachgerechnet aus tf_sonde*.md, keine neue Messung)
+
+- In v3 nie gemessen: DLS, Übergangsverstöße, Prüfstand (Restzeit-/Meilenstein-Wirkung, Lage der Zeiten) – Prüfstand und Suffixgüte liefen nur
+  im BPIC17-Simulator. Vorhanden: TF-Proben K1–K4 (`zwei_decoder_20261126/tf_sonde.md`, `tf_sonde_sw0sv.md`, `tf_sonde_nachlegen.md`), online.
+- Mittlerer Betragsfehler der Wahrscheinlichkeit an der Effektstelle gegen den Log (K2 6 Betragsklassen, K3 / K4 3 Dauerklassen), K1 als Abstand
+  ≥ 11k − < 11k (wahr −0,37); v3zdms / v3zsw0 / v3zsi / sw0sv: K1 −0,02 / −0,03 / −0,03 / −0,04; **K2 0,048** / 0,064 / 0,052 / 0,081;
+  **K3 0,057** / 0,068 / 0,074 / 0,089; K4 0,201 / 0,200 / 0,198 / **0,170**. P(wahres nächstes Event) konzept 0,817 / 0,820 / 0,818 / 0,816,
+  nachlegen 0,875 / 0,881 / 0,878 / **0,906**.
+- Deutung: Unter wahrer Vorgeschichte lernt v3zdms (ZDMS-Rezept, Einzelnetz) K2 und K3 am besten, sw0sv nur K4 etwas besser; die Erweiterungen
+  v3zsw0 / v3zsi verschlechtern K2 / K3 leicht. Der Online-Vorsprung von sw0sv (76,8 gegen 73,3 %) kommt nicht aus besser gelernten Effekten.
+
+## 2026-11-30 11:00: Einschätzung (Zusammenschau, keine neue Messung) – welches Netz ist das beste, welches lernt Effekte bei gleicher Suffixgüte
+
+Nutzerfrage nach sw0sv-Schwächen: „Welches Netz ist das beste? Welches lernt die Effekte am besten bei gleicher Suffixgüte?“
+- Gleiche Suffixgüte: alle TF1-Netze liegen bei DLS 0,41–0,43 und 0,3–0,7 Übergangsverstößen je 100 Events (ZZ-TF1 0,68 / 0,47, ED50 0,50 / 0,47,
+  ZD50 0,34 / 0,30, ZDSV 0,36 / 0,29, ZDSVTD 0,41 / 0,32, ZDMS 0,39 / 0,30; OLSV ≈ 0,66 anders gemessen, Aufbau F online). ZD50 / ZDSV / ZDSVTD / ZDMS
+  teilen den Event-Decoder (time_only) → sauberer Vergleich der Zeitseite.
+- Prüfstand BPIC17 (Gruppenwirkungen gegen Simulator-Wahrheit): Restzeit-Wirkung |Fehler| OLSV 0,91 < ZDSV 1,13 ≈ ZDMS 1,15 ≈ ZD50 1,16 ≈ ZDSVTD 1,17
+  < ZZ-TF1 1,30 < ED50 1,38; Meilensteine ZD50 0,84 = OLSV 0,84 ≈ ZDMS 0,85 < ZDSVTD 1,04; Lage der Ereigniszeiten ZDMS 1,32 (Rest 1,66–1,86).
+  OLSVs Vorsprung sitzt an konzept / nachlegen 1. (Verschiebung je Netz = verdeckte Kalibrierung), dafür überschießt es an leads (2,28 statt 1,48) und
+  ab dem 2. Besuch (2,20 statt 0,85). Fallgenau schlägt kein Modell das Gruppenmittel.
+- v3 (fallabhängige Effekte): K1 lernt kein Netz; K2 unter TF trifft v3zdms besser als sw0sv; Suffixgüte von sw0sv in v3 nicht gemessen.
+- Einschätzung: Nach dem Ziel „ein Modell“ ist ZDMS das beste Netz (beste Suffixgüte, beste Lage der Zeiten, Wirkungen wie die besten Einzelnetze,
+  Meilensteine = OLSV, ohne Kalibrierung); Lücken nachlegen 1. (0,68 statt 1,78) und leads (0,88 statt 1,48); nicht online getestet (nächster Verwandter
+  zdsvtd +2,31, Regel n.s.). Bestes Online-Ergebnis: sw0sv (Konformität v3), tlsvk / olsv (Durchlaufzeit BPIC17) – beide über Aufteilen / Kalibrierung.
+
+## 2026-11-30 10:55: Teacher-Forcing-Probe nachlegen (K3 / K4) – K3 gelernt, K4 halb; Häufigkeit erklärt die Reihenfolge K1 < K4 < K2 ≈ K3
+
+- Neues Skript `zwei_decoder_20261126/tf_sonde_nachlegen.py` (wie tf_sonde.py, erste Besuche angebot_nachlegen der Bank-Läufe v3, Gruppe nach
+  dauer_tage aus effekte.csv, sw0sv mit Netz je Option), 2.330 Fälle (senden 1.075 / 637 / 417, weiteres 86 / 70 / 45 je < 0,84 / 0,84–1,71 /
+  ≥ 1,71 d). Ergebnis `tf_sonde_nachlegen.md/.csv`.
+- K3 (senden ≥ 1,71 d → W_Call after offers in 50 % ausgelassen): Übergang vom Vorgänger zu W_Call im Log 1,00 / 1,00 / **0,54** (angewandt 46,5 %);
+  Netze an der Stelle des W_Call v3zdms 0,98 / 0,85 / **0,55**, v3zsw0 0,99 / 0,91 / 0,64, v3zsi 0,98 / 0,86 / 0,61, sw0sv 0,97 / 0,88 / 0,66;
+  Kontrolle weiteres ≥ 1,71 d (kein Effekt, Log 1,00): 0,93–0,99 → **gelernt, optionsabhängig**, etwas Übertrag auf 0,84–1,71 d (0,85–0,91 statt
+  1,00). Vorgänger in der ≥ 1,71-Gruppe meist W_Complete application|ate_abort (sonst …|complete): die Gruppe ist auch an einem Event erkennbar.
+- K4 (weiteres < 0,84 d → O_Created in 60 % vertauscht): O_Created direkt nach der Option im Log **0,37** / 1,00 / 1,00; Netze v3zdms 0,73 / 0,83 /
+  0,92, v3zsi 0,76 / 0,87 / 0,93, sw0sv 0,66 / 0,86 / 0,92 → **halb gelernt**: Richtung stimmt, aber gleitend über die Dauer (zu hoch darunter,
+  zu niedrig darüber), wie K2 über den Betrag.
+- Häufigkeit in denselben Bank-Läufen (Fälle mit angewandtem Effekt): K1 36, K4 54, K2 154, K3 194 → gelernt wird in der Reihenfolge der
+  Häufigkeit (K1 nicht, K4 halb, K2 gleitend, K3 fast genau). Im Trainings-Log (4-fach) entsprechend etwa K1 1.800, K4 ≈ 2.700, K2 8.700,
+  K3 ≈ 9.700 (hochgerechnet). Zweiter möglicher Faktor: bei K3 kennzeichnet ein Event (ate_abort) die Gruppe, bei K1 nur der Betrag – mit vier
+  Effekten nicht zu trennen.
+- sw0sv (Option-Netze) ist auch hier nicht besser als das Einzelnetz (K3 0,66 gegen 0,55, K4 0,66 gegen 0,73); P(wahr) sw0sv 0,906,
+  Einzelnetze 0,875–0,881.
+
+## 2026-11-30 10:25: Teacher-Forcing-Probe auf sw0sv (Option-Netze) – K1 auch dort nicht gelernt, K2 flacher als im Einzelnetz
+
+- `tf_sonde.py` mit den beiden konzept-Netzen von sw0sv (`TF_SONDE_NAME=tf_sonde_sw0sv`, annehmen-Netz für annehmen-Fälle, vervollständigen-
+  Netz für vervollständigen-Fälle, wie beim Ziehen der Hülle), dieselben 1.681 Fälle; zusammengeführt mit tf_sonde.csv in `tf_sonde_mit_sw0sv.csv`.
+- K1 (P(W_Validate) an der ersten Prüfung nach annehmen; wahr ≈ 0,99 unter / 0,60 ab 11k): sw0sv 0,95 / 0,92 / 0,90 | 0,93 / 0,89 / 0,83 –
+  etwas steiler über den Betrag als die Einzelnetze (v3zdms 0,97 … 0,93, v3zsi 0,98 … 0,91), Abstand ab − unter 11k −0,04 (Einzelnetze −0,03,
+  wahr −0,37) → **auch die Option-Netze lernen das Auslassen nicht**. Vorbehalt: ab 11k nur 67 Fälle mit Prüfung (11–15k nur 5).
+- K2 (P(zweites A_Complete) nach vervollständigen; Log 0,25 / 0,28 / 0,34 | 0): sw0sv 0,23 / 0,19 / 0,16 | 0,09 / 0,07 / 0,04 – gleitend und
+  schwächer getrennt als im Einzelnetz v3zdms (0,25 / 0,29 / 0,23 | 0,11 / 0,05 / 0,01). Kontrolle A nach annehmen (wahr 0): sw0sv 0,001,
+  Einzelnetze 0,01–0,02 bei kleinen Beträgen (etwas Übertrag des Doppelns auf die falsche Option). P(wahr) 0,816 (Einzelnetze 0,817–0,820).
+- Deutung: Unter wahrer Vorgeschichte ist sw0sv bei K1 / K2 nicht besser als das Einzelnetz. Sein Vorsprung an konzept ≥ 11k (65 % gegen 16 %
+  andere) entsteht beim freien Ziehen: dort steigen beim annehmen-Netz die fehlenden Prüfungen mit dem Betrag (0,31 → 0,40), beim Einzelnetz
+  flach (0,20–0,28), und die Abweichungsdifferenz kreuzt zufällig nahe 11k (Eintrag 29.11.). Der Unterschied kommt also aus dem Ziehen getrennter
+  Netze (je eigenes Niveau), nicht aus besser gelerntem Effekt.
+- Korrektur zur Unterhaltung: v3 hat vier eingebaute Conformance-Effekte (K1/K2 an konzept, K3 Auslassen W_Call after offers bei nachlegen
+  ≥ 1,71 d nach senden, K4 Vertauschen O_Created bei nachlegen < 0,84 d nach weiterem Angebot) und Zeit-/Ablauf-Effekte an allen vier Punkten
+  (`process-simulation-engine/kuenstliche_effekte/effekte_v3.yaml`); geprobt sind bisher nur K1 / K2.
+
+## 2026-11-30 09:20: Hebel 1 (v3zsi2) gescheitert – auch 10 Epochen mit 10-facher Lernrate lernen das Auslassen der Prüfung nicht
+
+- Lauf fertig 01:50 (`zwei_decoder_20261126/v3/fortschritt_si2.log`). Warmstart geprüft (Validierung concept vor Epoche 1 9,4209, v3zsi 9,4238).
+  Validierung concept je Epoche 9,40 / 9,45 / 9,38 / 9,46 / 9,52 / 9,53 / 9,50 / 9,59 / 9,53 / 9,28 (unruhig, kein Trend). Gegenüber v3zsi nur
+  Statik-Abbildung und Interaktion geändert; |interaction_out| 0,017 → 0,087 (die Interaktion wird also genutzt).
+- Teacher-Forcing-Probe je Epoche (`tf_sonde_si2_verlauf.md`): V annehmen ≥ 11k 0,85–0,97 in allen 10 Epochen (v3zsi 0,91–0,96, richtig 0,60).
+  Die Werte schwanken von Epoche zu Epoche um ±0,05, aber in allen Betragsklassen gemeinsam; der Abstand V(≥ 11k) − V(< 11k) bleibt bei
+  −0,05 … 0,00 (v3zsi −0,03, v3zdms −0,03, Wahrheit −0,37), ohne Trend. A (Doppeln) schwankt um das Niveau von v3zsi (Ep. 10: 0,26 / 0,32 / 0,24
+  < 11k, Log 0,25 / 0,28 / 0,34), P(wahr) 0,815–0,820 unverändert.
+- Gezogene Probe (`sonde_v3_zsi2.md`, v3zsi2 gegen v3zsi): Prüfung fehlt nach annehmen 0,26–0,31 in allen Klassen (Wahrheit 0,25–0,30 / 0,67–0,70),
+  Abweichungen andere − Regel bei ≥ 11k weiter positiv (+0,10 … +0,29; richtig negativ); Doppeln gezogen etwas höher (0,13–0,28 < 11k, v3zsi
+  0,11–0,22, Wahrheit ≈ 0,3); Abweichungen je Fall insgesamt etwas höher (leads 1,06–1,47 gegen 0,95–1,37).
+- Deutung: nicht „lernbar, nur zu langsam“. Mehr Lernrate bewegt die Wahrscheinlichkeit an der Stelle sichtbar, aber nur gemeinsam für alle
+  Fälle; der fallabhängige Teil (≈ 1.800 Übergänge unter ≈ 19 Mio. Schritten) bekommt im Schritt-Mittel des Event-Verlusts zu wenig Gewicht.
+  Nächster Hebel ist die Gewichtung (Hebel 2) oder der Ausgleich der Proben (Hebel 3), beides braucht OK.
+- Zu Hebel 2 wichtig: Gewichte, die nur vom Kontext abhängen (z. B. bedingte Entropie des nächsten Events gegeben das vorige Token im
+  Trainings-Log), lassen das Optimum jedes Schritts bei der wahren Verteilung (gewichtete Summe echter Bewertungsregeln). Focal Loss hängt von
+  der vorhergesagten Wahrscheinlichkeit des wahren Events ab, ist keine echte Bewertungsregel und verzerrt die Wahrscheinlichkeiten – passt
+  nicht zum Ziel „richtige Events an den richtigen Positionen“. Daher Entropie-Gewichte vor Focal Loss.
+
+## 2026-11-29 23:25: Online v3zsi (Interaktion Statik × Option, 2 Epochen) – kein Gewinn bei Konformität, Durchlaufzeit schlechter
+
+- Simulator v3, Aufbau F, 12 × 200 (`kuenstliche_effekte_20261120/online_konformanz.md`, Wahlen `zwei_decoder_20261126/wahlen_v3.md`, Sicherung der
+  alten Fassung in `sicherung/wahlen_v3.*.vor_v3zsi.bak`):
+  - konformanz_v3zsi 73,3 % / 0,576 Abweichungen; gegen v3zsw0 +0,1 ± 0,8 pp (n.s.), v3zdms ±0,0 ± 1,0, Regel +1,3 ± 1,3 (n.s.); sw0sv 3,5 ± 0,9 pp
+    und cf_rueckwaerts 3,1 ± 1,0 pp besser.
+  - dlz_v3zsi 21,81 d; v3zsw0 0,41 ± 0,24 d kürzer, v3zdms 0,97 ± 0,35, Regel 0,97 ± 0,32 (signifikant), orakel_dlz 2,53 ± 0,31.
+- Wahlen je Teilgruppe (Anteil andere Option): annehmen_bei_konzept ≥ 11k 15,9 % (v3zsw0 17,3 %, Ziel 80 %) – der Hauptpunkt bewegt sich nicht,
+  passt zur Teacher-Forcing-Probe (Auslassen nicht gelernt). Etwas mehr bei nachlegen ≥ 1,71 d (74 % gegen 64 %, orakel 81 %). Im Durchlaufzeit-Arm
+  mehr Abweichungen ohne Grund: nachlegen < 0,84 d 62 % andere (Wahrheit Regel; v3zsw0 33 %), annehmen < 11k 17 % (8 %), handle_leads betrag < 11k
+  39 % (69 %). Anteil Wahlen wie Ziel: konformanz 52,8 % wie Konf.-Ziel (v3zsw0 51,1, Regel 77,3), dlz 59,4 % wie DLZ-Ziel (56,9, Regel 76,3).
+- Deutung: Die Interaktion ändert an den Konformitäts-Wahlen fast nichts (der Fehler liegt im Training, nicht im Ziehen); auf der Durchlaufzeit macht
+  sie die Optionsunterschiede unruhiger (mehr Wechsel ohne Wahrheit), vermutlich weil der Zeitdecoder die geänderten Eventfolgen nicht mitträgt
+  (Zeitseite unberührt). Kein Grund für weitere Online-Läufe mit diesem Rezept; Hebel 1 (v3zsi2) prüft nur noch, ob V mit mehr Training fällt.
+
+## 2026-11-29 21:05: Hebel 1 gestartet – Interaktion 10 Epochen mit LR 1e-2 (v3zsi2), Teacher-Forcing-Probe je Epoche
+
+- Nutzer „ja“ (21:00) zu Hebel 1. Lauf `data/bpic17_psp_v3_si2.sh` (tmux psp_v3zsi2, seit 21:04; wartet auf ≥ 30 GB frei, also bis online v3zsi fertig
+  ist): wie v3zsi, aber warm aus v3zsi (Interaktion mitgeladen, strict), Lernrate der Interaktion 1e-2 statt 1e-3 (`--learning-rate`; in static_map lernen
+  nur Statik-Abbildung und Interaktion), 10 statt 2 Epochen; Statik-Abbildung weiter 1e-2. Laden ≈ 60 min, Epoche ≈ 8 min.
+- Je Epoche: last.pt nach `zwei_decoder_20261126/v3/si2_epochen/epK` (Nummer = Zahl der „saving model“ im Log), `tf_sonde.py` darauf
+  (`tf_sonde_si2_epK.md/.csv`), Verlauf `tf_sonde_si2_verlauf.md` (`tf_sonde_verlauf.py`; Bezug v3zdms / v3zsw0 / v3zsi und Log). tf_sonde lädt jetzt
+  auch Checkpoint-Ordner (PSPModel.load_checkpoint); geprüft: Checkpoint von v3zsi und Modelldatei geben bitgleiche Werte.
+- Danach: Prüfung des Warmstarts (Validierung concept vor Epoche 1 ≈ 9,42), keyed-Kopie (gegenüber v3zsi nur Statik-Abbildung + Interaktion geändert,
+  nichts neu), Probe sonde_v3 (v3zsi2 gegen v3zsi). **Kein Online-Lauf** (braucht OK). Protokoll `v3/fortschritt_si2.log`.
+- Prüfkriterium: V (P(W_Validate) an der Prüfstelle, annehmen ≥ 11k) fällt deutlich unter 0,91 Richtung 0,60, ohne dass V < 11k, A (Doppeln) und
+  P(wahr) (0,82) schlechter werden. Bleibt V nach 10 Epochen bei ≈ 0,9: Hebel 2 (Gewichtung der Schritte).
+
+## 2026-11-29 19:45: Teacher-Forcing-Probe – das Auslassen der Prüfung lernt keines der Netze, auch nicht unter wahrer Vorgeschichte
+
+- `zwei_decoder_20261126/tf_sonde.py` (neu, ohne Training): 1.681 erste konzept-Besuche der Bank-Läufe v3 (nicht im Training); Prefix bis zur Option
+  kodiert, dann der wahre Rest Schritt für Schritt mit wahren Zeiten zurück ins Netz (inference wie draw_cases), Mittel der Softmax über 8
+  Dropout-Masken (das MC-Dropout wirkt auch im eval-Modus, so zieht auch draw_cases). Plausibilität: P(wahres nächstes Event) 0,82 bei allen drei.
+  Ergebnis `tf_sonde.md` / `.csv`.
+- **V – P(W_Validate) an der Stelle der ersten Prüfung im Log** (Fälle mit Prüfung; dort steht im Trainings-Log nach annehmen ≥ 11k in 39 % sofort
+  A_Validating statt W_Validate, sonst in 99,5 % W_Validate): annehmen < 11k / ≥ 11k – v3zsi 0,98 / 0,96 / 0,94 | 0,96 / 0,93 / 0,91; v3zsw0 0,96 … 0,89;
+  v3zdms 0,97 … 0,93. Richtig wäre ≈ 0,60 bei ≥ 11k. vervollständigen ≥ 11k (ohne Effekt) 0,96–0,97. → **nicht gelernt**, nur ein Hauch in der
+  richtigen Richtung (≥ 25k −0,05 gegen vervollständigen). Es liegt also am Training, nicht am Ziehen.
+- **A – P(zweites A_Complete) direkt nach dem ersten** (vervollständigen; Log 0,25 / 0,28 / 0,34 bei < 11k, 0 darüber): v3zdms 0,25 / 0,29 / 0,23 →
+  0,11 / 0,05 / 0,01; v3zsw0 0,20 / 0,20 / 0,13 → 0,04 / 0,01 / 0,00; v3zsi 0,24 / 0,27 / 0,19 → 0,10 / 0,04 / 0,01. → **gelernt** (schon im Basisnetz
+  v3zdms), gleitend statt Stufe. Gezogen (sonde_v3_zsi) nur 0,11–0,22: ein Teil geht beim freien Ziehen verloren.
+- Trainings-Log (`sim_basis_20261123/log_x4_basisvokabular.pkl`, 128k Fälle, 91.700 konzept-Entscheidungen): annehmen < 11k 18.134 (Prüfung fehlt
+  0,28), annehmen ≥ 11k 13.116 (0,68), vervollständigen < 11k 29.125 (A_Complete doppelt 0,30), ≥ 11k 31.325. Nach dem ersten
+  W_Call after offers|ate_abort folgt bei annehmen ≥ 11k (4.598 Fälle) in 39,3 % A_Validating, in allen anderen Gruppen 99,4–99,7 % W_Validate.
+  Der Effekt steckt also sauber im Log, als **≈ 1.800 Übergänge unter ≈ 19 Mio. Decoder-Schritten** (doppeltes A_Complete ≈ 8.700).
+- Deutung: Das Signal ist ein einzelner Schritt etwa 11 Schritte nach der Option, ein Bruchteil von 0,01 % des Event-Verlusts. Im Schritt-Mittel
+  geht es unter (vgl. Diagnose 11:10: Fokus-Token ≈ 1 % des Verlusts). Die Interaktion (Zugriff auf Option × Betrag in jedem Schritt) beseitigt nur
+  die Frage des Zugriffs, nicht die des schwachen Gradienten; nach 2 Epochen |interaction_out| 0,017. Das doppelte A_Complete hat ≈ 5-mal mehr
+  Ereignisse und wurde im vollen Training von v3zd (alle Prefixe, 4 Epochen) gelernt.
+- Nebenbefund: static_map mit LR 1e-2 (v3zsw0) senkt das gelernte Doppeln (0,25–0,29 → 0,20; die Stufe wird schärfer, das Niveau zu tief) – der
+  Anstieg der Validierung ist also nicht nur der Unterschied der Verlustformen (17:25 zu stark formuliert).
+- Generische Hebel (keine Auswahl nach Datensatz): (1) dieselbe Interaktion länger / mit höherer LR trainieren und mit tf_sonde prüfen, ob V Richtung 0,6
+  fällt (klärt „lernbar, nur zu langsam“); (2) Gewichtung der Decoder-Schritte nach Informationsgehalt, z. B. Schritte mit fast sicherem Übergang
+  (Entropie des nächsten Events gegeben das vorige Token im Trainings-Log ≈ 0) fast ohne Gewicht, oder Focal Loss; (3) Proben je Wahlpunkt nach
+  Option ausgleichen (annehmen 34 % der konzept-Proben). Neue Trainings brauchen OK.
+
+## 2026-11-29 18:50: v3zsi trainiert und geprobt – die Interaktion bringt das Auslassen der Prüfung nicht
+
+- Training 17:23–18:40 (`data/PSP_simv3_zaehler_zeit_tf1_v3zsi.log`, 315.562 Wahlpunkt-Proben): Validierung concept vor / ep1 / ep2 **9,12 / 9,48 /
+  9,42** (v3zsw0 9,12 / 9,54 / 9,45; Standard-CE, siehe 17:25), Zeitverluste unverändert. Keyed-Kopie geprüft: von v3zdms nur die Statik-Abbildung
+  geändert, neu die 4 Interaktions-Tensoren; mittlerer Betrag interaction_out 0,017 (Start 0).
+- Probe (`zwei_decoder_20261126/sonde_v3_zsi.md`, v3zsi gegen v3zsw0, gleiche Zustände, 30 Ziehungen):
+  - konzept, W_Validate fehlt nach annehmen: v3zsi 0,23 / 0,29 / 0,28 (< 11k) und 0,27 / 0,29 / 0,30 (≥ 11k) → **keine Stufe** (wahr 0,25–0,30 → 0,67–0,70;
+    v3zsw0 gleich flach).
+  - A_Complete doppelt nach vervollständigen: v3zsi 0,11 / 0,22 / 0,15 → 0,10 / 0,04 / 0,01 (v3zsw0 0,08 / 0,15 / 0,09 → 0,06 / 0,02 / 0,01; wahr 0,27–0,31 → 0)
+    → unten etwas näher an der Wahrheit, weiter gleitend statt Stufe.
+  - Abweichungen andere − Regel: +0,31 / +0,31 / +0,27 / +0,21 / +0,07 / +0,15 → **kreuzt nicht** (v3zsw0 in diesem Lauf +0,46 … +0,18).
+  - leads andere − Regel: −0,17 / −0,25 / −0,17 / −0,13 / −0,02 / +0,07 (v3zsw0 −0,12 … −0,03).
+- Rauschen der Probe: dasselbe Modell v3zsw0 gibt hier andere Werte als in sonde_v3_zsw0 (12:22; andere Saat je Modellnummer), z. B. leads 11–15k
+  +0,01 → −0,12, konzept 15–25k +0,20 → +0,10. Unterschiede um 0,1 in den Abweichungsspalten sind also Rauschen; die „Stufe bei 11k“ bei leads (12:50)
+  war wohl zum Teil Zufall. Stabil sind die Raten validate_fehlt und a_complete_doppelt.
+- Prüfkriterium der Probe (17:25) **nicht erfüllt**. Online konformanz_v3zsi + dlz_v3zsi läuft seit 18:45 (≈ 23:30). Nächster Schritt ohne Training:
+  Teacher-Forcing-Probe `zwei_decoder_20261126/tf_sonde.py` – gibt das Netz unter wahrer Vorgeschichte an der Stelle der Prüfung bei annehmen ≥ 11k
+  weniger Wahrscheinlichkeit für W_Validate? (gelernt, aber nicht gezogen) oder nicht (nicht gelernt).
+
+## 2026-11-29 17:25: static_interaction (Option × Fallmerkmale in jedem Decoder-Schritt) umgesetzt, geprüft, Lauf v3zsi gestartet
+
+- Nutzer „ja“ (17:00) zu „Option in jedem Decoder-Schritt“. Umsetzung (psp_model `static_interaction`, `_StaticProjection.add_interaction`,
+  Hook `_keep_last_event`, `_attach_interaction`; `_load_net` und Warmstart bauen sie aus dem Checkpoint wieder auf; static_map trainiert sie mit;
+  train_psp_real `--static-interaction BREITE`): zusätzlich zur linearen Statik-Abbildung geht tanh(Linear([kodierte Fallmerkmale, Einbettung (16)
+  des letzten Prefix-Events])) → Linear (Ausgang mit 0) in jeden Schritt des Event-Decoders. An Wahlpunkten ist das letzte Prefix-Event die Option
+  (option_as encoder), sonst das letzte Event – generisch, alle Fallmerkmale. Zeit-Decoder unverändert. Breite 64 → 10.992 Gewichte.
+- Prüfungen `zwei_decoder_20261126/test_interaktion.py` 6/6 (Ausgang 0 bitgenau; Prefixe rechtsbündig; Wirkung des Events hängt von der Statik ab;
+  Gradient nur aus dem Event-Verlust; Checkpoint und PSPModel speichern / laden; beim Ziehen sieht die Interaktion die Optionen; static_map ändert nur
+  Statik + Interaktion). Regression: test_zwei_decoder 24/24, test_suffixverlust 8/8, test_meilensteine 6/6, test_statik_zwei 6/6,
+  test_anschluesse 5/5, test_rollout vergleich GLEICH. Sicherungen `sicherung/*.vor_interaktion.bak`, `online_konformanz.py.vor_v3zsi.bak`.
+- Rauchtests (3.000 Fälle, 1 Epoche): Validierung concept 9,15 → 9,35 (Statik-LR 1e-2) bzw. 9,46 (1e-3) – der Anstieg kommt also nicht von der
+  Lernrate. Die ausgegebene Validierung je Aufgabe ist die Standard-Kreuzentropie auf den mittleren Logits im eval-Modus, trainiert wird die
+  abgeschwächte mit verrauschten Logits (vgl. 26.11. 10:10 „Mittel vom Log statt Log vom Mittel“) – die beiden Größen laufen auseinander; der
+  Anstieg bei v3zsw0 ist daher kein Beleg für ein Problem der Lernrate.
+- Lauf v3zsi (`data/bpic17_psp_v3_si.sh`, tmux psp_v3zsi, seit 17:23): wie v3zsw0 (warm aus v3zdms, static_map, Statik-LR 1e-2, Wahlpunkt-Proben
+  des 4-fachen v3-Logs, 2 Epochen) + `--static-interaction 64` (LR 1e-3) – einziger Unterschied zu v3zsw0. Danach keyed-Kopie mit Prüfung, Probe
+  `sonde_v3_zsi.md` (v3zsi gegen v3zsw0), online konformanz_v3zsi + dlz_v3zsi (12 Seeds × 200, 300 Ziehungen). Protokoll
+  `zwei_decoder_20261126/v3/fortschritt_si.log`. Erwartet: Training ≈ 18:45, Probe ≈ 18:55, online ≈ 23:30.
+- Prüfkriterium: Probe – W_Validate fehlt nach annehmen ≥ 11k deutlich über < 11k (wahr 0,25–0,30 → 0,67–0,70), Abweichungsdifferenz konzept
+  kreuzt bei 11k; online – Konformität über v3zsw0 (73,4 %), Richtung sw0sv (76,8 %), Durchlaufzeit nicht schlechter als v3zsw0.
+
+## 2026-11-29 16:45: v3zsw0 online Konformität – 73,4 % = v3zdms; sw0-Rezept im einzelnen Netz bringt online nichts
+
+- konformanz_v3zsw0 (12 Seeds × 200, 300 Ziehungen, keyed_noise, first_only; `kuenstliche_effekte_20261120/online_konformanz/`): konform **73,4 %**,
+  0,598 Abweichungen je Fall. Gepaart (v3zsw0 minus …, konform): Regel +1,4 ± 1,2 pp, Orakel (kurzsichtig) +0,3 ± 1,0, v3zdms **+0,1 ± 1,0**, sw0
+  −2,5 ± 1,1, **sw0sv −3,4 ± 0,9**, cf_rueckwaerts −3,0 ± 1,3, Bank +8,0 ± 1,2. Abweichungen: sw0sv 0,081 ± 0,032 besser.
+- Wahlen je Teilgruppe (`zwei_decoder_20261126/wahlen_v3.md`, Vorgänger in `sicherung/wahlen_v3.*.v3zdms.bak`), Anteil „andere Option“ v3zsw0 / v3zdms /
+  Orakel / sw0sv: konzept ≥ 11k **0,17** / 0,08 / 0,81 / 0,65; konzept < 11k 0,00 / 0,00 / 0 / 0,10; leads < 11k 0,97 / 0,99 / 1,00 / 0,46; leads ≥ 11k
+  **0,59** / 0,75 / 0 / 0,03; nachlegen 0,84–1,71 d 0,64 / 0,66 / 0,81 / 0,55. Wie das Konformitäts-Ziel 0,511 (v3zdms 0,470, sw0sv 0,746, Regel 0,773).
+- Deutung: die Probe hat sich bestätigt – leads ≥ 11k ist jetzt gleichgültig, die Wahl dort Zufall (59 % statt 75 % andere), konzept ≥ 11k nur 8 → 17 %.
+  Beides bewegt die Konformität nicht messbar. Der entscheidende Fehler bleibt: das einzelne Netz zieht das Auslassen der Prüfung nach annehmen ≥ 11k
+  nicht, also gibt es an konzept keinen Grund, von der Regel abzuweichen. Die Statik-Abbildung (linear, 1.408 Gewichte, nur Eingang des Event-Decoders)
+  reicht dafür im gemeinsamen Netz nicht. Auch sw0sv zieht das Auslassen nur schwach (+5–9 pp statt +40), dort kreuzt aber die Differenz der Abweichungen
+  bei 11k; warum, ist nicht gemessen (Vermutung: je Option ein eigenes Netz, die Statik wirkt nicht gemeinsam mit dem Options-Token).
+- **dlz_v3zsw0** (fertig 16:49, gleiche Datei, Policy nach Durchlaufzeit): **21,40 d** – schlechter als Regel (+0,56 ± 0,25 d), v3zdms 20,83
+  (+0,56 ± 0,37 n.s.), Bank 20,45 (+0,95 ± 0,31), DLZ-Orakel 19,27 (+2,13 ± 0,34). Konformität dieses Arms 57,2 % (Konformitäts-Arm +16,1 ± 1,2 pp).
+  Wahlen wie v3zdms (wie DLZ-Ziel 0,569 / 0,555): nachlegen 0,84–1,71 d nur 34 % andere (Orakel 99 %), ≥ 1,71 d 14 % (95 %), < 0,84 d 33 % (0 %);
+  nach V. Car / Übernahme 49 % (100 %); leads < 11k 69 % andere (DLZ-Orakel 0 %). Die Zeit-Seite wurde in v3zsw0 nicht trainiert (eingefroren), die
+  Zeiteffekte stammen weiter aus v3zdms; die Verschlechterung kommt aus geänderten Event-Ziehungen, die den Zeit-Decoder füttern (wie olsw0 in BPIC17:
+  Statik im Decoder schadet der Durchlaufzeit, Regel 0,55 d vorn).
+- **Fazit v3zsw0:** das sw0-Rezept im einzelnen Netz hilft keinem der beiden Ziele (Konformität = v3zdms, Durchlaufzeit schlechter). Ein Netz für beide
+  Ziele bleibt in v3 bei Regel-Niveau; der Abstand zu sw0sv (Option-Netze) ist bei Konformität signifikant (−3,4 pp), bei Durchlaufzeit nicht.
+
+## 2026-11-29 12:50: v3zsw0 (sw0-Rezept im einzelnen Netz) trainiert und geprobt – leads jetzt mit Stufe bei 11k, konzept nur teilweise
+
+- Training 10:56–12:13 (`data/PSP_simv3_zaehler_zeit_tf1_v3zsw0.log`): 83.192 Trainingsfälle des 4-fachen v3-Logs, 315.562 Wahlpunkt-Proben, nur die
+  1.408 Gewichte der Statik-Abbildung. Validierung (72.922 Wahlpunkt-Proben) vor / ep1 / ep2: concept **9,12 / 9,54 / 9,45** (schlechter; eingefrorene
+  Zeitverluste 1,715 / 1,718 / 1,721 → kein Rauschen). Vermutung: LR 1e-2 bei ≈ 2.500 Schritten zu hoch für eine Abbildung, die in jedem Schritt wirkt
+  (sw0: Validierung ebenfalls +0,2 bis +1,1, online trotzdem bestes PSP). Online konformanz_v3zsw0 + dlz_v3zsw0 seit 12:13.
+- Probe (`sonde_v3_zsw0.md`, gleiche Zustände und Einstellungen wie sonde_v3): konzept – W_Validate fehlt nach annehmen 0,23 / 0,30 / 0,28 (< 11k) und
+  0,30 / 0,30 / 0,28 (≥ 11k) → weiter keine Stufe (wahr 0,25–0,30 → 0,67–0,70); A_Complete doppelt nach vervollständigen 0,08 / 0,15 / 0,10 → 0,06 / 0,02 /
+  0,01 (oben jetzt fast 0, unten zu niedrig; wahr 0,27–0,31 → 0); Abweichungen andere − Regel +0,43 / +0,30 / +0,26 / +0,23 / +0,20 / +0,13 → fällt mit dem
+  Betrag, kreuzt aber nicht (v3zdms +0,72 … +0,25, sw0sv +0,37 … −0,20). **leads** – andere − Regel −0,27 / −0,23 / −0,21 (< 11k) und +0,01 / −0,02 / +0,05
+  (≥ 11k) → **Stufe bei 11k** (v3zdms gleitend bis ≥ 25k): < 11k wie das kurzsichtige Orakel, ≥ 11k gleichgültig.
+- Deutung (vorläufig): Fokus auf Wahlpunkt-Proben und 4-fache Daten bringen die Schwelle bei leads; bei konzept fehlt weiter das Auslassen der Prüfung
+  (beide Modelle) und die Wechselwirkung auf der annehmen-Seite. Erwartung online: leads ≥ 11k richtig (dort bisher 75 % falsch), konzept ≥ 11k weiter
+  meist Regel.
+
+## 2026-11-29 11:30: Probe v3 – Betrag wirkt gleitend statt als Stufe; die ausgelassene Prüfung lernt keines der Modelle
+
+Nutzer: „ja, lass die Probe laufen“. `zwei_decoder_20261126/sonde_v3.py/.md/.csv`: erste Besuche konzept / leads aus den v3-Bank-Läufen, 36–40 Zustände
+je Betragsklasse (leads < 5k: 10), 30 Ziehungen je Option, keyed_noise; Abweichungen wie KonformanzPolicy.bewerten. Dazu die Analyse der Wahlen gegen
+das kurzsichtige Orakel (wahlen_v3.md, 11:10): v3zdms entscheidet bei nach V. und leads < 11k wie das Orakel (Bank danach), konform 73,3 % ≈ Orakel 73,1 %;
+die Lücke zur besten Kombination (≈ 76,3 %) liegt dort in der Policy (Abstimmung zwischen Punkten), echte Modellfehler bei konzept ≥ 11k und leads ≥ 11k.
+
+| konzept, je Betragsklasse | < 5k | 5–8k | 8–11k | 11–15k | 15–25k | ≥ 25k |
+|---|---|---|---|---|---|---|
+| Wahrheit (Log): W_Validate fehlt nach annehmen | 0,25 | 0,30 | 0,26 | 0,70 | 0,68 | 0,67 |
+| v3zdms gezogen | 0,20 | 0,24 | 0,24 | 0,23 | 0,23 | 0,28 |
+| sw0sv gezogen | 0,31 | 0,31 | 0,33 | 0,34 | 0,36 | 0,40 |
+| Wahrheit (Log): A_Complete doppelt nach vervollständigen | 0,27 | 0,31 | 0,31 | 0 | 0 | 0 |
+| v3zdms gezogen | 0,10 | 0,23 | 0,17 | 0,13 | 0,06 | 0,02 |
+| sw0sv gezogen | 0,23 | 0,18 | 0,11 | 0,09 | 0,06 | 0,04 |
+| Abweichungen andere − Regel, v3zdms | +0,72 | +0,40 | +0,42 | +0,34 | +0,27 | +0,25 |
+| Abweichungen andere − Regel, sw0sv | +0,37 | +0,17 | +0,15 | −0,06 | −0,15 | −0,20 |
+
+| leads (kein Conformance-Effekt eingebaut), andere − Regel | < 5k | 5–8k | 8–11k | 11–15k | 15–25k | ≥ 25k |
+|---|---|---|---|---|---|---|
+| v3zdms | −0,13 | −0,20 | −0,21 | −0,21 | −0,09 | −0,01 |
+| sw0sv | −0,15 | +0,03 | +0,06 | +0,13 | +0,24 | +0,39 |
+
+- **Ausgelassene Prüfung** (annehmen ≥ 11k, +40 pp): v3zdms flach (0,20–0,28), sw0sv kaum (+0,05 bis +0,09) – keines der Modelle lernt das
+  Auslassen eines Events.
+- **Doppeltes A_Complete** (vervollständigen < 11k, Stufe 0,3 → 0): beide als gleitender Abfall über den Betrag (v3zdms 0,23 → 0,02, sw0sv 0,23 → 0,04),
+  keine Stufe.
+- Entscheidungsrelevant: bei sw0sv kreuzt die Differenz bei ≈ 11k die Null (annehmen-Abweichungen steigen mit dem Betrag, vervollständigen-
+  Abweichungen fallen) → richtige Wahl ab 11k; bei v3zdms bleibt sie überall positiv (annehmen-Abweichungen zu niedrig und flach) → fast immer annehmen
+  (8 % „andere“). Leads: v3zdms gleitend, Nulldurchgang erst bei ≥ 25k statt um 11k → Fehler bei leads ≥ 11k (75 % „andere“); sw0sv kreuzt um 5–8k.
+- Deutung: Beide Vermutungen gestützt – (1) der Betrag wirkt als gleitende, keine stufige Größe (eine standardisierte Zahl über eine lineare Abbildung;
+  bei sw0sv liegt der Nulldurchgang zufällig nahe 11k), (2) das Auslassen eines Events wird nicht gelernt. Bei v3zdms fehlt zusätzlich die Wechselwirkung
+  Option × Betrag auf der annehmen-Seite (die Option-Netze brauchen sie nicht). Der laufende Versuch v3zsw0 wird mit derselben Probe gemessen.
+
+## 2026-11-29 11:00: sw0-Rezept im einzelnen Netz (v3zsw0) – Modus static_map umgesetzt, geprüft, Pipeline gestartet
+
+- Nutzer (29.11.): „okay. Probieren wir erstmal das“ – sw0-Rezept auf das einzelne Netz: Event-Decoder einfrieren, nur die Abbildung der
+  Fallmerkmale trainieren, nur über den Event-Verlust, Proben an den Wahlpunkten des 4-fachen v3-Logs. Zweck: trennen, was an Datenmenge /
+  Rezept liegt und was an den Netzen je Option; weiter ein Netz, keine Kalibrierung. (Nutzerfragen davor: gekoppelte Zufallszahlen und
+  Suffix-Verlust waren in v3zdms beide aktiv – keyed_noise True, Suffix- + Meilenstein-Verlust nur im Zeit-Decoder, der für die Konformität
+  nichts bewirkt; sw0 erklärt: Statik-Pfad nur über den Event-Verlust, Befunde 23.–24.11.)
+- Code (Sicherungen `sicherung/*.vor_static_map.bak`): zwei_decoder Modus `static_map` (Event-Gewichte = nur die Statik-Abbildung, kein Zeit-
+  Teil, Zeitverlust wirkt nicht; Suffix-Verlust damit abgelehnt); psp_model verlangt dafür static_in_decoder; `--two-decoders static_map`.
+- Prüfungen: test_statik_zwei 6 / 6 (neu S6: ein Trainerschritt ändert nur `decoder.input_proj.static_projection.weight`; ohne Abbildung
+  abgelehnt), test_zwei_decoder 24 / 24, test_suffixverlust 8 / 8, test_meilensteine 6 / 6.
+- Rauchtest (3.000 Fälle des 4-fachen Logs, nur Wahlpunkt-Proben, 1 Epoche, `rauchtest_v3zsw0.log`): 1.408 lernende Gewichte, 1.663.852
+  eingefroren; nur die Abbildung geändert (mittlere Änderung 0,027); Validierung concept 9,15 → 9,51 bei 2.633 Proben (Zeitverluste schwanken
+  ebenfalls, obwohl eingefroren → Rauschen der Masken), keine Aussage.
+- Pipeline `data/bpic17_psp_v3_sw0.sh` (tmux psp_v3zsw0, 10:56): Training 2 Epochen (warm aus v3zdms, `--two-decoders static_map
+  --static-in-decoder --static-learning-rate 1e-2 --only-points --only-points-validation --load-chunks 16`, log_x4_basisvokabular), Prüfung
+  „nur Abbildung geändert“, keyed-Kopie, online `konformanz_v3zsw0` + `dlz_v3zsw0` (in online_konformanz.py eingetragen, Sicherung
+  `sicherung/online_konformanz.py.vor_v3zsw0.bak`).
+
+## 2026-11-27 20:30: Ein Modell, zwei Ziele (v3zdms) – beide Policies laufen mit derselben Datei; Konformität knapp über Regel, Durchlaufzeit = Regel; Teilgruppen nicht gelernt
+
+`kuenstliche_effekte_20261120/online_konformanz.md` (Aufbau F, Simulator v3, 12 × 200, 300 Ziehungen, keyed_noise, first_only; 16:02–20:29),
+Wahlen je Teilgruppe `zwei_decoder_20261126/wahlen_v3.md` (Kopie von ein_modell_20261125/wahlen.py).
+
+| Arm | Abweichungen je Fall | konform | Durchlaufzeit (Tage) |
+|---|---|---|---|
+| **konformanz_v3zdms** (Bewertung nach Konformität) | 0,608 | **73,3 %** | 20,91 |
+| **dlz_v3zdms** (dieselbe Datei, Bewertung nach Durchlaufzeit) | 0,907 | 58,0 % | **20,83** |
+| Regel | 0,586 | 72,0 % | 20,84 |
+| Bank | 0,666 | 65,4 % | 20,45 |
+| Orakel (Konformität) / Orakel DLZ | 0,577 / 0,583 | 73,1 / 71,9 % | 20,49 / 19,27 |
+| konformanz_sw0sv / dlz_sw0sv (Option-Netze, 4-fache Daten) | 0,517 / 1,089 | 76,8 / 50,8 % | 20,20 / 20,89 |
+| cf_rueckwaerts (Forest) | 0,536 | 76,4 % | 19,61 |
+
+- Gepaart konform (Arm minus konformanz_v3zdms, pp): Regel −1,3 ± 0,8 (n.s.), Bank −7,9 ± 1,3, Orakel −0,2 ± 1,0, konformanz_sim −0,3 ± 0,9,
+  **sw0sv +3,5 ± 0,9, cf_rueckwaerts +3,1 ± 0,7, sw0 +2,6 ± 0,8**. Durchlaufzeit dlz_v3zdms: gegen Regel 0,00 ± 0,44, dlz_sw0sv −0,05 ± 0,47,
+  dlz_tlsvk +0,02 ± 0,43, Bank 0,38 ± 0,40 schneller (n.s.), Orakel DLZ 1,56 ± 0,51 schneller. Nach Durchlaufzeit bewertet sinkt der Konform-
+  Anteil auf 58 % (wie dlz_sw0sv 51 %), nach Konformität bewertet ist die Durchlaufzeit gleich der Regel.
+- Wahlen je Teilgruppe (Anteil „andere Option“, Ziel Konformität): nachlegen ≥ 1,71 d **66 %** (Ziel andere; sw0sv 55 %, Forest 88 %), übrige
+  nachlegen-Gruppen 1 / 8 % (Ziel Regel) richtig; **konzept ≥ 11k nur 8 %** (Ziel andere; sw0sv 65 %, Forest 67 %), konzept < 11k 0 % richtig;
+  nach V. 3–4 % (Ziel andere; sw0sv 20 / 35 %); leads < 11k 99 % und leads ohne Effekt 75 % andere (Ziel Regel; sw0sv 46 / 3 %). Anteil wie das
+  Konformitätsziel 47 % (Regel 77, sw0sv 75, Forest 84); wie das Durchlaufzeit-Ziel (dlz-Arm) 56 % (Regel 76, Orakel 97).
+- Deutung: Technisch erfüllt das Netz die Trennung (eine Datei, beide Policies, ohne Kalibrierung). Inhaltlich trifft es nur den Nachlegen-
+  Effekt der Konformität; den betragsabhängigen konzept-Effekt lernt es trotz Fallmerkmalen im Event-Decoder nicht (wie die sim-Basis vor sw0),
+  und bei leads folgt es der kurzsichtigen Wirkung (andere Option bei < 11k, mit der Bank danach günstiger, in der besten Kombination aber die
+  Regel). Unterschiede zu sw0sv: 1-facher statt 4-facher v3-Log (20.801 statt ≈ 83.000 Trainingsfälle), ein Netz statt Netze je Option, Event-
+  Decoder mit Dropout mittrainiert (Event-Verlust nach Epoche 1 am besten, gespeichert Epoche 4) statt nur der Statik-Abbildung über den
+  Event-Verlust. Für die Durchlaufzeit zeigt v3 wie zuvor: alle PSP = Regel, die Bank ist hier schneller als die Regel.
+
+## 2026-11-27 16:05: v3 Stufe 2 (v3zdms) fertig – Zeitverluste besser als die Basis; Online beider Ziele läuft
+
+`data/PSP_simv3_zaehler_zeit_tf1_v3zdms.log` (13:14–16:02, 2 Epochen, nur Zeit-Decoder). Validierung vor / ep1 / ep2: case_elapsed 1,89 / 1,63 /
+**1,62**, event_elapsed 2,33 / 2,09 / **2,09** (Basis simv3 1,79 / 2,33), concept 8,07 / 8,12 / 8,12 (eingefroren, Rauschen der Masken);
+Suffix-Verlust 6,04 → 5,95 d, gezogene Restzeit 14,38 / echt 14,42; Meilenstein-CRPS 3,11 → 3,07 d (242 Paare je Batch). Anders als auf dem
+echten Log (zdsvtd: case_elapsed 1,62 → 2,24) werden hier auch die Zeitverluste je Schritt besser. Online `konformanz_v3zdms` + `dlz_v3zdms`
+seit 16:02 (24 Läufe, 12 Prozesse).
+
+## 2026-11-27 13:15: v3 Stufe 1 (v3zd) fertig – Event-Verlust nach Epoche 1 am besten, dann zurück auf den Ausgangswert
+
+`data/PSP_simv3_zaehler_zeit_tf1_v3zd.log` (10:43–13:14, 4 Epochen ≈ 37 min). Validierung je Aufgabe vor / ep1 / ep2 / ep3 / ep4: concept 8,10 /
+**7,80** / 7,86 / 8,08 / 8,10; case_elapsed 1,79 / 1,83 / 2,02 / 1,96 / 2,04; event_elapsed 2,33 / 2,19 / 2,21 / 2,21 / 2,22 (gesamt 12,22 /
+11,82 / 12,09 / 12,25 / 12,36). Gleiches Muster wie ED25 / ED50 / zd50 auf dem echten Log (Event-Verlust steigt unter Eingabe-Dropout nach
+Epoche 1 wieder; dort blieben Gedächtnis und Lead-Wirkung trotzdem). Gespeichert ist Epoche 4 (keine Checkpoints je Epoche gesichert). Stufe 2
+(v3zdms) läuft seit 13:14.
+
+## 2026-11-27 10:30: Ein Modell, zwei Ziele in v3 – Fallmerkmale im Event-Decoder umgesetzt, geprüft, Pipeline gestartet
+
+- Nutzer (10:20): „ja, mach das“; Test-Aufbau bestätigt: dasselbe Netz unverändert online einmal nach Konformität (KonformanzPolicy) und einmal
+  nach Durchlaufzeit (Erwartungswert der gezogenen Restzeit), beides im Simulator v3 (Training und Test in derselben Welt; v3-Netze im
+  BPIC17-Simulator scheitern, Befund der anderen Sitzung 27.11.).
+- Code (Sicherungen `zwei_decoder_20261126/sicherung/*.vor_statik.bak`): psp_model – bei zwei Decodern wird der Zeit-Decoder vor der
+  Statik-Abbildung angelegt (Warmstart, fit, `_load_net`), die Abbildung der Fallmerkmale sitzt nur im Event-Decoder; eigene Lernrate
+  `static_learning_rate` für sie im Optimierer der zwei Decoder; `--two-decoders` jetzt mit `--static-in-decoder`.
+- Prüfungen `test_statik_zwei.py/.log` **5 / 5** (Abbildung 0 → bitgenau wie ohne; Abbildung ≠ 0 → Event-Ausgaben anders, Zeit-Ausgaben
+  bitgenau; Event-Verlust erreicht die Abbildung, Zeitverlust nicht; Checkpoint und PSPModel speichern / laden mit gleichen Gewichten,
+  Ausgaben und Ziehungen). Wiederholt: test_zwei_decoder 24 / 24, test_suffixverlust 8 / 8, test_meilensteine 6 / 6, test_anschluesse 5 / 5,
+  test_rollout vergleich GLEICH.
+- Rauchtest v3 (500 Fälle, je 1 Epoche, `rauchtest_v3.log`): Stufe 1 lernt die Abbildung (|w| bis 0,58), Event-Verlust 7,94 → 7,22; Stufe 2
+  ändert nur den Zeit-Decoder (Encoder, Event-Decoder, Abbildung bitgenau gleich; bekanntes Einschwingen des Zeit-Dropouts bei 94 Batches).
+- Pipeline `data/bpic17_psp_v3_zwei_decoder.sh` (tmux psp_v3zd, 10:27): Stufe 1 v3zd (warm aus simv3_s60_zaehler_zeit_tf1, zwei Decoder,
+  Eingabe-Dropout 0,5, Fallmerkmale im Event-Decoder, 4 Epochen), Stufe 2 v3zdms (time_only, Suffix- + Meilenstein-Verlust, Zeit-Dropout 0,5,
+  2 Epochen), keyed-Kopie, online `konformanz_v3zdms` und `dlz_v3zdms` (in online_konformanz.py eingetragen, Sicherung
+  `sicherung/online_konformanz.py.vor_v3zdms.bak`). Vergleich: konform Regel 72,0 %, cf_rueckwaerts 76,4, sw0sv 76,8; Durchlaufzeit Bank 20,45,
+  Regel 20,84, sw0sv 20,89, Orakel 19,27 Tage. Ende ≈ 20 Uhr.
+
+## 2026-11-27 10:15: Online zdsvtd +2,31 (ein Netz, keine Kalibrierung) – Nachlegen-Abweichungen halbiert; zdms: Ereigniszeiten am besten getroffen
+
+**Online zdsvtd_fest300** (Aufbau F, 12 × 200, 300 Ziehungen, keyed_noise, first_only; 00:56–04:32; `online_zdsvtd/`):
+- **+2,31 ± 0,43 Tage gegen die Bank** (zd50 +2,01, olsv +2,46, tlsvk +2,61, Regel +2,63). Gepaart: Regel schneller um 0,32 ± 0,24 (n.s.),
+  olsv um 0,15 ± 0,23 (n.s.), tlsvk um 0,30 ± 0,14 (z 2,1; tlsvk mit Kalibrierung), zdsvtd schneller als zd50 um 0,31 ± 0,34 (n.s.).
+  Angebote je Fall 1,43 (zd50 1,60, Regel 1,26), Anteil Regel-Option 93,8 %.
+- Abweichungen von der Regel konzept / nach V. / nachlegen (1.) / leads **1 / 0 / 14 / 2 %** (zd50 2 / 0 / 28 / 4, olsv 0 / 3 / 0 / 0);
+  erwarteter Nachteil 0,23 d, beobachtet 0,32 ± 0,24, Fälle ohne Abweichung −0,12 ± 0,32.
+- Deutung: Der Suffix-Verlust im einzelnen Netz (mit Eingabe-Dropout im Zeit-Decoder) halbiert die Nachlegen-Abweichungen; ohne Kalibrierung und
+  mit einem Netz für beide Optionen liegt das PSP damit statistisch gleichauf mit Regel und Option-Learner.
+
+**Pilot zdms** (= zdsvtd + Meilenstein-Verlust; Training 04:07–07:18; `pilot_zdms/pruefung_final.md`): Validierung je Aufgabe vor / ep1 / ep2
+case_elapsed 1,62 / 2,12 / **1,72** (zdsvtd ep2 2,24), event_elapsed 2,59 / 2,38 / 2,36; Meilenstein-CRPS 2,96 → 2,91 d; Restzeit gezogen 14,73 /
+echt 14,85.
+- Prüfreihe final (zdsvtd final / Wahrheit): konzept 1,54 (2,22 / 2,79), nach V. **3,68** (4,77 / 2,40), nachlegen 1. 0,54 (0,50 / 2,11), ab 2.
+  2,34 (2,33 / 0,42), leads **1,34** (1,93 / 1,32). Suffixgüte: Restzeit-Fehler −0,28 (+0,76), **MAE 8,01** (bester Wert; ZZ-TF1 8,50), CRPS 5,38,
+  Abstand Schritt 1 MAE 11,3 h (11,8), Abdeckung 0,82. Lead-Gedächtnis 0,69 (bestes bisher, echt 2,83), Angebote +0,51. Nachfassen bis
+  Validierung 0,12 (1,92). Gültigkeit 0,39 / 0,30.
+- Prüfstand (alle 7 Modelle neu ausgewertet 10:08): **Lage der Ereigniszeiten unter der Regel-Option, mittlerer Betragsfehler über alle
+  Zeit-Merkmale: ZDMS 1,32 Tage** (ZD50 1,66, ED50 1,69, ZDSVTD 1,70, ZZ-TF1 1,78, OLSV 1,85, ZDSV 1,86). Wirkungen: Restzeit-Fehler 1,15
+  (ZD50 1,16, ZDSVTD 1,17, OLSV 0,91); 4 Meilensteine × 5 Gruppen 0,85 (ZD50 0,84, ZDSVTD 1,04, OLSV 0,84); nach V. überschießt weniger
+  (Restzeit 3,02 statt 4,07), leads jetzt zu klein (0,88, wahr 1,48), nachlegen 1. 0,68 (wie ZDSVTD). Fallgenau Meilenstein-CRPS-Skill −0,73
+  (ZD50 −0,66, ZDSVTD −0,94).
+- Deutung: Der Meilenstein-Verlust macht die Zeitpunkte der Events im Ganzen deutlich richtiger (Ziel „richtige Events zu richtigen Zeiten“)
+  und dämpft das Überschießen des reinen Suffix-Verlusts; die Optionswirkungen (für die Entscheidung) verbessert er gegenüber ZD50 nicht,
+  die Wartezeit nach einem Zusatzangebot fehlt weiter. Nicht online getestet.
+
+## 2026-11-27 01:45: Meilenstein-Verlust umgesetzt und geprüft; Online zdsvtd läuft; Pilot zdms wartet auf Speicher
+
+- Nutzer (00:55): „okay“ zu (1) Zeitverlust je Meilenstein und (2) Online-Test zdsvtd.
+- Online zdsvtd_fest300 seit 00:56 (`data/bpic17_psp_zdsvtd_online.sh`, tmux psp_zdsvtd_online, Aufbau F, 12 × 200, 300 Ziehungen,
+  keyed_noise, first_only; Arm in f_zwoelf_seeds / f_zwoelf_auswerten / abweichungen_regel / online_sammeln eingetragen).
+- Meilenstein-Verlust (Sicherungen `zwei_decoder_20261126/sicherung/*.vor_meilensteine.bak`): `psp_model._milestone_targets` (je Probe und
+  Aktivität echte Tage vom Prefix-Ende bis zum ersten Auftreten danach, aus dem ganzen Fall, −1 = keins; als zweiter Zusatz-Tensor),
+  `two_decoder_sequence_draws` liefert zusätzlich die gezogenen Tage bis zum ersten Auftreten jeder Aktivität (mit Gradient über die Zeiten),
+  `milestone_crps` (fairer CRPS je Paar Prefix × Aktivität, nur wo die Aktivität echt auftritt und ≥ 2 Ziehungen sie haben), im Trainer
+  zum Suffix-Verlust addiert (Gewicht `--milestone-loss`, Standard 1); alle 26 Aktivitäten gleich behandelt, keine Auswahl, keine Kalibrierung.
+- Prüfungen `test_meilensteine.py/.log` **6 / 6** (Restzeiten mit Buchführung bitgenau wie ohne; erste Auftreten wie aus der Spur nachgerechnet;
+  CRPS wie numpy; Gradient nur im Zeit-Decoder; echte Ziele für 64 Proben × 26 Aktivitäten wie unabhängig aus dem Log, 0 Abweichungen;
+  Trainerschritt time_only ändert nur den Zeit-Decoder). Wiederholt: test_suffixverlust 8 / 8, test_rollout vergleich GLEICH,
+  test_zwei_decoder 24 / 24 – dort lief die Gradienten-Prüfung seit dem neuen Modus time_only (26.11. 14:45) über alle Modi und brach ab;
+  jetzt nur frozen / event (time_only prüft test_suffixverlust S5). Der Hinweis „24 / 24 wiederholt“ im Eintrag 14:45 galt vor time_only.
+- Rauchtests (500 Fälle, 1 Epoche): mit `--time-input-dropout 0.5` steigt der Zeitverlust je Schritt auf ≈ 6 und die gezogene Restzeit auf
+  ≈ 20 Tage – genauso **ohne** Meilenstein-Verlust (Kontrolle `rauchtest_td.log` 6,37 / 20,3), also Einschwingen des Dropouts bei nur 88
+  Batches (im vollen zdsvtd-Lauf nach Epoche 1: 2,35 / 15,05). Fair ohne Dropout (`rauchtest_ms_ohne.log`): case_elapsed 1,38 → 1,72 (zdsv-
+  Rauchtest 1,48), gezogen 14,39 / echt 14,50 (zdsv 13,90 / 14,57), Meilenstein-CRPS 3,09 d, 236 Paare je Batch.
+- Pilot zdms (tmux psp_zdms, `bpic17_psp_zwei_decoder_sv.sh zdms 2 --time-input-dropout 0.5 --milestone-loss`): = zdsvtd + Meilenstein-Verlust,
+  warm aus zd50, 2 Epochen; Begleiter `begleiter_zd.py zdms 2`, Prüfstand `bpic17_pruefstand_zdsv.sh zdms`. Startet, sobald ≥ 24 GB frei sind
+  (01:45: 22 GB, zwei Online-Läufe laufen, der eigene endet ≈ 02:45).
+
+## 2026-11-27 00:55: zdsvtd (Suffix-Verlust + Eingabe-Dropout im Zeit-Decoder) – mehr Zeit-Gedächtnis, aber die Wartezeit nach dem Zusatzangebot fehlt weiter
+
+`zwei_decoder_20261126/pilot_zdsvtd/pruefung_{ep1,final}.md` (Training 18:30–21:29, 2 Epochen), Prüfstand `pruefstand_20261126/pruefstand.md`
+(22:02, jetzt mit ZDSVTD). Validierung vor / ep1 / ep2: case_elapsed 1,62 / 2,35 / 2,24, event_elapsed 2,59 / 2,39 / 2,39; Suffix-Verlust 5,59 /
+5,55 d (gezogen 14,90, echt 14,86).
+- Prüfreihe final (zdsv final / Wahrheit): konzept 2,22 (2,10 / 2,79), nach V. 4,77 (4,27 / 2,40), nachlegen 1. **0,50** (0,49 / 2,11; ep1 0,60),
+  ab 2. 2,33 (2,59 / 0,42), leads 1,93 (2,06 / 1,32). Gedächtnis Angebote Restzeit **+0,53** (ep1 +0,66; zdsv +0,35; ED50 +0,82); Nachlegen-
+  Zerlegung Restzeit 0,98 (0,69; Sim. 1,55), aber **Nachfassen bis Validierung 0,09** (0,15; 1,92). Suffixgüte Fehler +0,76, CRPS 5,36,
+  MAE 8,19, Abdeckung 0,85; Gültigkeit 0,41 / 0,32 (zdsv 0,36 / 0,29).
+- Prüfstand Restzeit-Wirkung (wahr / ZD50 / ZDSV / ZDSVTD / OLSV): konzept 3,93 / 1,29 / 1,81 / 1,84 / 2,21; nach V. 2,18 / 2,67 / 3,65 / **4,07**
+  / 2,67; nachlegen 1. 1,78 / 0,12 / 0,51 / **0,68** / 1,96; ab 2. 0,85 / 1,32 / 1,42 / 1,58 / 2,20; leads 1,48 / 0,95 / 1,73 / **1,44** / 2,28.
+  Mittlerer Betragsfehler Restzeit: ZD50 1,16, ZDSV 1,13, ZDSVTD 1,17, OLSV 0,91; Meilensteine (A_Validating, O_Accepted): 0,86 / 1,00 /
+  0,99 / 0,78. Tage bis O_Accepted nachlegen 1. 0,61 (wahr 2,02). Lage unter der Regel ähnlich zdsv (Restzeit 21,9 / 21,0 / 20,1 / 19,3 /
+  23,8 gegen wahr 19,5 / 21,0 / 20,9 / 21,5 / 23,1). Fallgenau Storno-Zeitpunkt −43 … −64 % (bestes bisher, weiter weit unter dem Gruppenmittel).
+- Deutung: Der Eingabe-Dropout gibt dem Zeit-Decoder etwas Gedächtnis (Angebote +0,35 → +0,53), insgesamt bleibt das Bild von zdsv: die
+  Zeitwirkungen wachsen eher gleichmäßig (nach V. überschießt weiter), und die eigentliche Lücke – die Wartezeit zwischen Nachfassen und
+  Validierung nach einem Zusatzangebot – entsteht nicht. Der Suffix-Verlust bewertet nur die Summe aller Abstände; wann innerhalb des Suffix
+  die Zeit vergeht, prägt er kaum. Nicht online getestet.
+
+## 2026-11-26 18:15: Option-Netze + Suffix-Verlust = verdeckte Kalibrierung; Pilot zdsvtd (Eingabe-Dropout im Zeit-Decoder) gestartet
+
+- Nutzer (18:12): „Aber das ist doch dann wieder mit Kalibrierung?“ – ja, im Ergebnis: ein Netz je (Wahlpunkt, Option) sieht nur seine Gruppe,
+  der Suffix-Verlust kann es nur als Ganzes verschieben, bis das Gruppenmittel der Restzeit stimmt (Befunde 19.11. 20:45, 22.11. 17:40: „mit
+  einem Netz je Gruppe ist die Kalibrierung überflüssig“). OLSV ist damit Vergleich, nicht Weg zum Ziel; Vorschlag „Option-Netze aus zd50
+  mit Suffix-Verlust“ zurückgezogen. Der Suffix-Verlust im einzelnen Netz (zdsv) bewertet jeden Prefix gegen seine eigene Fortsetzung und ist
+  keine Kalibrierung.
+- Pilot zdsvtd (Nutzer: „ja“, 18:15, tmux psp_zdsvtd): wie zdsv (warm aus zd50, `--two-decoders time_only --sequence-loss`, 2 Epochen) plus
+  `--time-input-dropout 0.5` – der Zeit-Decoder muss Zustand und Option aus dem Prefix tragen (bei ED50 brachte Eingabe-Dropout die stärkste
+  prefixabhängige Zeitwirkung ohne Kalibrierung), der Suffix-Verlust hält die Lage. Begleiter `begleiter_zd.py zdsvtd 2` → `pilot_zdsvtd/`,
+  danach Prüfstand (`data/bpic17_pruefstand_zdsv.sh zdsvtd`, tmux psp_pruefstand_zdsvtd). Ende ≈ 21:00.
+
+## 2026-11-26 18:10: zdsv final + Prüfstand – Suffix-Verlust im einzelnen Netz verstärkt alle Zeitwirkungen gleichmäßig statt gezielt
+
+`zwei_decoder_20261126/pilot_zdsv/pruefung_final.md` (Training fertig 17:31, 2 Epochen) und `pruefstand_20261126/pruefstand.md` (jetzt mit
+ZDSV). Validierung je Aufgabe vor / ep1 / ep2: case_elapsed 1,62 / 1,79 / 1,93, event_elapsed 2,59 / 2,43 / 2,46, Suffix-Verlust 5,56 / 5,54 d
+(gezogen = echt 14,80).
+- Prüfreihe (zd50 final / Wahrheit): konzept 2,10 (1,40 / 2,79), nach V. 4,27 (3,27 / 2,40), nachlegen 1. Besuch **0,49** (0,15 / 2,11), ab 2.
+  2,59 (2,26 / 0,42), leads 2,06 (1,34 / 1,32); Nachlegen-Zerlegung Restzeit 0,69 (0,44; Sim. 1,55), Nachfassen bis Validierung 0,15 (1,92);
+  Gedächtnis Angebote +0,35; Suffixgüte Restzeit-Fehler +0,53, **CRPS 5,34** (bester Wert), MAE 8,18, Abdeckung 0,85; Gültigkeit 0,36 / 0,29.
+- Prüfstand, Restzeit-Wirkung (wahr / ZZ-TF1 / ZD50 / **ZDSV** / OLSV): konzept 3,93 / 1,15 / 1,29 / **1,81** / 2,21; nach V. 2,18 / 2,66 /
+  2,67 / **3,65** / 2,67; nachlegen 1. 1,78 / 0,01 / 0,12 / **0,51** / 1,96; ab 2. 0,85 / 0,92 / 1,32 / **1,42** / 2,20; leads 1,48 / 0,10 /
+  0,95 / **1,73** / 2,28. Mittlerer Betragsfehler über die 5 Gruppen: ZZ-TF1 1,30, ED50 1,38, ZD50 1,16, ZDSV 1,14, OLSV 0,91.
+  Meilensteine ähnlich: Tage bis O_Accepted konzept 1,59 (wahr 3,25), nachlegen 1. 0,44 (2,02), leads 2,17 (1,30), nach V. 3,57 (2,42);
+  Tage bis O_Sent nach V. 3,43 (1,16), leads 1,22 (0,34).
+- Lage unter der Regel-Option jetzt am nächsten an der Wahrheit (Restzeit ZDSV / wahr: 21,5 / 19,5; 21,0 / 21,0; 19,8 / 20,9; 19,0 / 21,5;
+  23,2 / 23,1). Fallgenau: Restzeit-CRPS-Skill −1,9 … +2,3 % (etwas besser), Storno-Zeitpunkt −49 … −68 % (ZD50 −56 … −83 %), Zeit bis
+  O_Accepted schlechter (−6 … −16 %).
+- Deutung: Im einzelnen Netz verstärkt der Suffix-Verlust die vorhandenen Zeitunterschiede zwischen den Optionen etwa gleichmäßig – hilfreich,
+  wo sie zu klein waren (konzept, nachlegen 1.), schädlich, wo sie stimmten oder schon zu groß waren (nach V., leads, ab 2. Besuch). Die
+  Verbesserung im Ganzen (Lage, CRPS) ist echt, die Wirkung nach einem Zusatzangebot entsteht nicht gezielt. Die Option-Netze (OLSV) treffen
+  die Zeitwirkungen am besten; ihr Muster (Verschiebung je Netz) überschießt aber ebenfalls an leads und ab dem 2. Besuch.
+
+## 2026-11-26 17:15: zdsv nach Epoche 1 – Zeiten insgesamt besser kalibriert, aber keine Nachlegen-Wirkung
+
+`zwei_decoder_20261126/pilot_zdsv/pruefung_ep1.md` (zd50 warm, nur der Zeit-Decoder lernt, Zeitverlust + Suffix-Verlust; Epoche 1 ≈ 75 min auf
+der GPU, 3.647 Batches mit Suffix-Verlust, CRPS 5,56 d, gezogene Restzeit im Mittel 14,85 = echte 14,85). Werte ep1 (zd50 final / Wahrheit):
+- Suffixgüte: **Restzeit-Fehler +0,26** (−0,20), **CRPS 5,39** (5,51; ZZ-TF1 5,53, bester Wert bisher), Restzeit-MAE 8,23 (8,36), Abdeckung
+  80 % 0,83; Events unverändert (Event-Decoder eingefroren): DLS 0,424, Gültigkeit 0,34 / 0,29.
+- Wahrheit: konzept 1,71 (1,40 / 2,79), nach V. 3,66 (3,27 / 2,40, überschießend), **nachlegen 1. Besuch 0,12** (0,15 / 2,11), ab 2. Besuch
+  2,28 (2,26 / 0,42), leads 1,76 (1,34 / 1,32, jetzt überschießend). Nachlegen-Zerlegung Restzeit 0,41 (0,44; Simulator 1,55), Nachfassen bis
+  Validierung 0,10 (0,26; 1,92). Gedächtnis für Angebote +0,22 (+0,15). AIPW-Vorzeichen 0,74 / 0,915 / 0,62 / 0,78.
+- Validierung je Aufgabe: concept 8,92 (eingefroren), case_elapsed 1,62 → 1,79, event_elapsed 2,59 → 2,43.
+- Deutung (vorläufig): Im einzelnen Netz kalibriert der Suffix-Verlust die gezogenen Restzeiten im Ganzen (Lage und CRPS besser), erzeugt aber
+  die Zeitwirkung nach einem Zusatzangebot nicht; vorhandene Wirkungen werden eher größer (leads, nach V.). Damit bestätigt sich der Vorbehalt:
+  bei OLSV kam die Wirkung über die getrennten Netze je Option. Möglicher Grund: der Suffix-Verlust zieht 32 zufällige Prefixe je Batch aus
+  allen Proben, Prefixe am Nachlegen-Punkt sind darunter selten. Epoche 2 läuft (Ende ≈ 17:30), danach Prüfreihe final und Prüfstand ZDSV
+  (`data/bpic17_pruefstand_zdsv.sh`, tmux psp_pruefstand_zdsv).
+
+## 2026-11-26 15:10: Zielfreier Prüfstand, erster voller Lauf – Event-Wirkungen meist richtig, Zeit-Wirkungen der Ein-Netz-Modelle zu klein
+
+`pruefstand_20261126/pruefstand.md` (+ `pruefstand_merkmale.csv`, `_skill.csv`, `_teilgruppen.csv`). Wahrheit: 52.057 geloste Zustände (konzept
+8.424, nach V. 9.485, nachlegen 1. 15.320, ab 2. 8.562, leads 10.266; 0 ausgelassen). Modelle (keyed_noise, 500 Zustände je Gruppe, 50
+Ziehungen je Option): ZZ-TF1, ED50, ZD50, OLSV. Wirkung = andere Option − Regel-Option (Tage bzw. Anteile).
+
+| Wirkung | konzept wahr / ZZ / ED50 / ZD50 / OLSV | nachlegen 1. | nachlegen ab 2. | leads | nach V. |
+|---|---|---|---|---|---|
+| Restzeit | 3,93 / 1,15 / 1,28 / 1,29 / 2,21 | 1,78 / 0,01 / 0,77 / 0,12 / 1,96 | 0,85 / 0,92 / 1,49 / 1,32 / 2,20 | 1,48 / 0,10 / 0,48 / 0,95 / 2,28 | 2,18 / 2,66 / 3,76 / 2,67 / 2,67 |
+| Tage bis A_Validating | 2,82 / 1,14 / 1,27 / 1,10 / 2,13 | 1,74 / 0,11 / 0,37 / 0,39 / 1,29 | 1,22 / 1,30 / 1,33 / 1,52 / 2,32 | 0,85 / 0,06 / 0,31 / 0,60 / 1,28 | 1,97 / 2,71 / 3,46 / 2,63 / 2,52 |
+| Tage bis O_Accepted | 3,25 / 1,00 / 1,28 / 1,12 / 2,33 | 2,02 / 0,04 / 0,04 / 0,07 / 2,22 | 1,37 / 1,00 / 0,79 / 1,29 / 2,86 | 1,30 / 0,14 / 0,44 / **1,31** / 3,02 | 2,42 / 2,77 / 3,58 / 2,54 / 2,19 |
+| Zahl der Events | 1,47 / 2,48 / 2,32 / 2,66 / 0,71 | 4,49 / 3,49 / 4,89 / 4,04 / 4,76 | 3,87 / 2,92 / 4,21 / 4,27 / 4,19 | 5,36 / 3,26 / 3,78 / 4,23 / 4,04 | 2,99 / 2,61 / 2,66 / 3,05 / 1,71 |
+| Anzahl O_Create Offer | 0,04 / … | 1,30 / 1,11 / 1,15 / 1,14 / 1,27 | 1,25 / 1,13 / 1,14 / 1,17 / 1,28 | – | – |
+| Anzahl W_Validate application | −1,04 / −0,21 / −0,13 / 0,00 / −0,96 | −0,33 / −0,20 / 0,21 / −0,19 / −0,39 | – | 1,10 / 0,28 / 0,16 / 0,20 / 0,45 | – |
+
+(SE der Wahrheit: Restzeit 0,23–0,32, Zeiten 0,16–0,40, Anzahlen 0,01–0,5.)
+- **Events, Reihenfolge**: Wirkungen auf Auftreten, Anzahl und Position stimmen bei allen Modellen weitgehend (Korrelation über die
+  Merkmale 0,9–1,0 an nachlegen und nach V.; Vorzeichen fast immer richtig). Schwächen: konzept (Auftreten / Positionen bei ZZ-TF1 0,84 /
+  0,89, Anzahl W_Validate nur OLSV), leads (ZZ-TF1 Auftreten 0,37, Positionen 0,38; **ZD50 0,89 / 0,56**, OLSV 0,86 / 0,87), Zahl der Events
+  bei leads zu klein (wahr 5,4, Modelle 3,3–4,2).
+- **Zeiten**: die Ein-Netz-Modelle (ZZ-TF1, ED50, ZD50) treffen die Zeitwirkung an konzept und nachlegen 1. Besuch nicht (Meilensteine
+  0–1,3 statt 1,7–3,3 Tage); ZD50 trifft leads (O_Accepted 1,31 gegen 1,30). **OLSV (Option-Netze + Suffix-Verlust) bewegt die Zeiten aller
+  Meilensteine, nicht nur das Ende**: konzept / nachlegen 1. nahe der Wahrheit, aber überschießend an leads (O_Accepted 3,0 statt 1,3),
+  nachlegen ab 2. (2,3–2,9 statt 1,2–1,4) und beim Storno-Zeitpunkt an nachlegen 1. (1,07 statt 0,01). nach V.: alle Modelle zu groß,
+  v. a. Tage bis O_Sent (2,7–3,3 statt 1,2).
+- **Lage unter der Regel-Option**: Restzeit ZD50 18,3–21,2 gegen wahr 19,5–23,1 (am stärksten zu kurz ab dem 2. Nachlegen-Besuch, −3,9),
+  OLSV am nächsten (20,1–22,4), ED50 am kürzesten (15,5–18,8); alle Modelle ziehen 1–4 Events zu wenig.
+- **Fallgenau** (gewählte Option gegen ihre echte Fortsetzung, Skill gegen das Gruppenmittel ohne Prefix): durchweg −1 bis −5 % (kein
+  Modell schlägt das Gruppenmittel), Storno-Zeitpunkt −55 bis −92 % (bekannt: Frist von 30 Tagen nicht gelernt); einzige Ausnahme
+  nachlegen ab 2. Besuch Auftreten +17–20 %. Vorbehalt: Wahrheit ist der Simulator, Lagefehler zählen mit.
+- **Teilgruppen** (Betrag, Fallalter, Antragsart): im korrigierten Simulator kaum Unterschiede der Wirkung (meist innerhalb 1 SE, Ausnahme
+  nach V. bei mittlerem Betrag 1,0 statt 2,6–2,8); kein Modell folgt ihnen (Korrelation −0,18 … 0). Für fallabhängige Wirkungen braucht
+  der Prüfstand den Simulator v3 mit eingebauten Effekten.
+- Folgerung für den nächsten Schritt: die Lücke der Ein-Netz-Modelle liegt bei den Zeitwirkungen; der Suffix-Verlust (bei OLSV) bewegt
+  die Zeitpunkte der Meilensteine mit, nicht nur das Ende → spricht für den laufenden Pilot zdsv (Suffix-Verlust nur auf dem Zeit-Decoder
+  von ZD50). Darauf achten: Überschießen wie bei OLSV (leads, nachlegen ab 2., Storno-Zeitpunkt).
+
+## 2026-11-26 14:45: Suffix-Verlust nur auf dem Zeit-Decoder umgesetzt, geprüft, Pilot zdsv gestartet
+
+- Nutzer (14:30): „Probiere das schon mal“ (Suffix-Verlust nur auf dem Zeit-Decoder); dazu die Trennung bestätigt: das PSP ist die
+  Vorhersageschicht (Events und Zeiten je Option), die Policy (Konformität oder Durchlaufzeit per Erwartungswert) entscheidet mit den
+  gezogenen Suffixen; das Modell soll 1:1 an jede Policy übergebbar sein.
+- Code (Sicherungen `zwei_decoder_20261126/sicherung/*.vor_suffixverlust.bak`): `zwei_decoder.two_decoder_sequence_draws` (Events aus dem
+  Event-Decoder ohne Gradient, Zeiten aus dem Zeit-Decoder mit Gradient), `two_decoder_trainer(..., sequence=)` (CRPS / scale_days ·
+  weight zum Zeitverlust, nur Zeit-Gewichte; Kalibrierung abgelehnt), neuer Modus `time_only` (Encoder und Event-Decoder eingefroren);
+  psp_model.fit erlaubt sequence_loss mit two_decoders, train_psp_real `--two-decoders time_only`, `--sequence-loss` mit zwei Decodern
+  (ohne `--sequence-calibration`).
+- Prüfungen `zwei_decoder_20261126/test_suffixverlust.py/.log` **8 / 8**: mit festen Masken zieht die Zeit-Decoder-Kopie bitgenau wie
+  `_sequence_draws`; CRPS-Gradient nur im Zeit-Decoder; Trainerschritt mit / ohne Suffix-Verlust: Encoder und Event-Decoder bitgenau gleich,
+  Zeit-Decoder anders; time_only ändert nur den Zeit-Decoder; Kalibrierung abgelehnt. Wiederholt: test_zwei_decoder 24 / 24,
+  test_rollout vergleich GLEICH. Rauchtest (500 Fälle, 1 Epoche, GPU, `rauchtest_sv.log`): Suffix-Verlust über 88 Batches, CRPS 5,58 d,
+  gezogen 13,90 / echt 14,57 d; Encoder unverändert, Zeit-Decoder gelernt, Laden aus dem Checkpoint gleich.
+- Pilot zdsv (14:42, tmux psp_zdsv, `data/bpic17_psp_zwei_decoder_sv.sh zdsv 2`): warm aus zd50, `--two-decoders time_only --sequence-loss`
+  (Standard: Gewicht 1, 16 Ziehungen, 32 Prefixe je Batch), 2 Epochen, alle Fälle; Begleiter `begleiter_zd.py zdsv 2` (Prüfreihe nach
+  Epoche 1 und am Ende → `zwei_decoder_20261126/pilot_zdsv/`). Erwartung ≈ 1 h je Epoche. Danach Prüfstand mit zdsv.
+
+## 2026-11-26 14:25: Online zd50_fest300 (S-Learner, zwei Decoder) +2,01 – auf T-Learner-Niveau, Rest-Rückstand nur aus nachlegen
+
+Aufbau F, 12 Seeds × 200, 300 Ziehungen, keyed_noise, first_only (`modellvergleich_20261116/f_zwoelf_auswertung.md`, `abweichungen_regel.md`,
+Pipeline-Log `zwei_decoder_20261126/online_zd50/`). Ein Netz, keine Kalibrierung, kein Suffix-Verlust.
+- **Gewinn gegen die Bank +2,01 ± 0,59 Tage** (Regel +2,63, tlsvk +2,61, olsv +2,46, tlcrn +2,29, tlsv +2,23, tl +1,52, ZZ-TF1 −0,08).
+- Gepaart: gegen ZZ-TF1 (S-Learner, 100 Ziehungen, ohne keyed_noise) **+2,08 ± 0,43 (z 4,9)**; gegen tl_fest300 +0,49 ± 0,40 (n.s.); Regel
+  schneller um 0,62 ± 0,49 (n.s.), olsv um 0,45 ± 0,47 (n.s.), tlsvk um 0,60 ± 0,27 (z 2,2). Angebote je Fall 1,60 (Regel 1,26), Anteil
+  Regel-Option 86,9 %.
+- Abweichungen von der Regel konzept / nach V. / nachlegen (1.) / leads **2 / 0 / 28 / 4 %** (tlcrn 1 / 3 / 34 / 8, olsv 0 / 3 / 0 / 0).
+  Erwarteter Nachteil aus den Abweichungsraten 0,49 d, beobachtet 0,62 ± 0,48; Fälle ohne Abweichung +0,34 ± 0,35 (Paarungsrauschen).
+  Der Rückstand zur Regel kommt fast ganz aus den zusätzlichen Angeboten am ersten Nachlegen-Besuch (26 % der Fälle, je ≈ 0,8 d).
+- Deutung: Der S-Learner mit zwei Decodern und Eingabe-Dropout entscheidet an konzept, nach V. und leads fast wie die Regel – das alte
+  S-Learner-Problem von ZZ-TF1 ist dort gelöst – und liegt insgesamt auf Höhe der T-Learner ohne Suffix-Verlust (tl / tlcrn). Vorbehalt:
+  der Abstand zu ZZ-TF1 vermischt Modell, 300 statt 100 Ziehungen und keyed_noise; eine saubere Kontrolle wäre ZZ-TF1 mit 300 Ziehungen und
+  keyed_noise online (ohne Training). Offen bleibt nachlegen: dort fehlt die Zeitwirkung (Prüfreihe: Nachfassen bis Validierung 0,26 statt
+  1,92 d), passend zu den 28 % Abweichungen. Register neu erzeugt.
+
+## 2026-11-26 13:50: Zielfreier Prüfstand gebaut (Rauchtest ok), voller Lauf wartet auf den Online-Test
+
+- Nutzer (13:10): T-/Option-Learner in Ordnung (Wahlpunkte bleiben im Unternehmen weitgehend gleich); Suffix-Verlust auf die Restzeit in
+  Ordnung, solange er allgemein die zeitliche Einschätzung der Events verbessert; „Fang mit Punkt 1 an“.
+- `pruefstand_20261126/pruefstand.py` (wahrheit | modell | auswerten). Wahrheit: je Gruppe (konzept, nach V., nachlegen 1. / ab 2. Besuch,
+  leads) eigene Simulatorläufe (Aufbau-F-Katalog, zufällige Zuteilung), je Fall genau EINE geloste Entscheidung, sonst Bank → unverzerrte
+  Gruppen- und Teilgruppenmittel je Option, und je Zustand eine echte Fortsetzung als Ziehung aus der wahren bedingten Verteilung.
+  Modell: an 500 Zuständen je Gruppe je Option 50 Suffixe (option_suffixes wie online). Merkmale je Suffix: je Aktivität Auftreten, Anzahl,
+  Tage bis zum ersten Auftreten, Position; Zahl der Events, Restzeit, Endzustand. Auswertung: Optionswirkung je Merkmal Modell gegen
+  Wahrheit (z, Korrelation über Merkmale, Vorzeichen), Lage je Option, fallgenaue Güte der gewählten Option gegen die echte Fortsetzung
+  (Brier unverzerrt, CRPS fair) als Skill gegenüber dem Gruppenmittel ohne Prefix, Optionswirkung in Teilgruppen (Betrag, Fallalter,
+  Antragsart).
+- Rauchtest (600 Ankünfte, 20 Zustände, 10 Ziehungen, `pruefstand_20261126/rauchtest/`): läuft durch, 0 Zustände ausgelassen (die Option
+  ist immer das nächste Event); Werte ohne Aussage.
+- Voller Lauf `data/bpic17_pruefstand.sh` (tmux psp_pruefstand, 13:49): nach dem Online-Test zd50 Wahrheit Seeds 0–7 (+ 8–15 für nachlegen
+  ab 2. Besuch), dann ZZ-TF1, ED50, ZD50, OLSV (alle mit keyed_noise), Auswertung `pruefstand_20261126/pruefstand.md`.
+
+## 2026-11-26 12:40: zd50 mit keyed_noise – Rauschen halbiert, konzept / nach V. / leads klar, nachlegen bleibt unsicher
+
+`zwei_decoder_20261126/online_zd50/rauschen_crn/rauschen.csv` (200 Testentscheidungen je Punkt, 100 Ziehungen; Punkte konzept / nach V. /
+nachlegen / leads). Ohne keyed_noise = `pilot_zd50/rauschen_final`; Bezug tlsv / tlsvk mit keyed_noise (`suffix_verlust_20261119/rauschen_t_sv(k)_crn`):
+
+| | zd50 ohne | **zd50 keyed** | tlsv keyed | tlsvk keyed (online +2,61) |
+|---|---|---|---|---|
+| Korrelation der Optionen | 0,10–0,19 | **0,70–0,73** | 0,70–0,73 | 0,34–0,67 |
+| SE gepaart (Tage) | 1,74–1,84 | **0,98–1,08** | 1,03–1,15 | 1,04–1,58 |
+| Vorzeichen wie AIPW | 67,5 / 90 / 63,5 / 69,5 % | **84,5 / 99,5 / 58 / 85,5 %** | 66 / 89,5 / 75 / 94 % | 97 / 98 / 88,5 / 95 % |
+| Anteil \|z\| > 2 | 13,5 / 28,5 / 5 / 7,5 % | 17 / 67,5 / 4,5 / 17 % | 13 / 26,5 / 9 / 28,5 % | 59,5 / 79 / 27 / 27,5 % |
+| Anteil Aktion nach Mittel | 67,5 / 90 / 36,5 / 30,5 % | 84,5 / 99,5 / 42 / 14,5 % | – | – |
+
+- Diff Mittel 1,16 / 2,91 / −0,19 / −1,05 Tage (ohne keyed 1,04 / 2,69 / −0,51 / −1,05) – Mittel kaum verändert, wie erwartet.
+- Deutung: Die Kopplung wirkt bei zwei Decodern wie bei den T-Learnern (ρ 0,1 → 0,7, SE fast halbiert). Bei konzept, nach V. und leads
+  liegt zd50 als ein Netz vor tlsv; bei nachlegen nicht (58 % AIPW-Vorzeichen, Diff ≈ −0,2 bei SE 1,0, 42 % „weiteres Angebot“ nach
+  Mittel) – genau die Abweichungen ohne Signal, die online am meisten kosten (Befund 19.11. 01:05). Erwartung online: konzept / nach V. /
+  leads nahe der Regel, Verlust an nachlegen (first_only begrenzt ihn auf den ersten Besuch). Online läuft seit 12:34 (12 Prozesse).
+
+## 2026-11-26 12:25: zd50 ohne Training – Rauschen mit keyed_noise und Online-Test Aufbau F gestartet
+
+- Nutzer (12:22): „Mach erstmal nur das“ – zd50 mit keyed_noise auf Entscheidungsrauschen prüfen, dann online wie der Option-Learner.
+- Kopie `models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_zd50_crn.pkl` (nur params keyed_noise). Ziehzeit gemessen
+  (8 Entscheidungszustände, 300 Ziehungen, 1 Thread): ZZ-TF1 6,0 s, zd50 8,3 s je Entscheidung (Faktor 1,4 durch den zweiten Decoder).
+- Pipeline `data/bpic17_psp_zd50_online.sh` (tmux psp_zd50_online, Protokoll `zwei_decoder_20261126/online_zd50/fortschritt.log`):
+  psp_rauschen auf der Kopie → Arm `zd50_fest300` in `f_zwoelf_seeds.py` (12 Seeds × 200, 300 Ziehungen, keyed_noise, first_only,
+  12 Prozesse; Arm auch in f_zwoelf_auswerten.py mit Paaren gegen regel / zztf1_fest100 / tl_fest300 / olsv_fest300 / tlsvk_fest300,
+  abweichungen_regel.py, online_sammeln.py eingetragen) → Auswertung, Abweichungen, Register.
+
+## 2026-11-26 12:20: Zwei Decoder zd50 final (Epoche 4) – Zeitproblem gelöst, Leads getroffen, Nachlegen fällt zurück
+
+`zwei_decoder_20261126/pilot_zd50/pruefung_final.md` (Training fertig 11:44, Prüfung 12:15; Modell
+`models/psp_model_durchlaufzeit_real_alle_s60_normal_zaehler_zeit_tf1_zd50.pkl`). Werte final (ep3 / ED50 final / ZZ-TF1 / Wahrheit):
+- **leads 1,34** (1,55 / 0,12 / −0,03 / **1,32**), Anteil Zustände richtig 0,78; AIPW-Vorzeichen leads 0,695 (ZZ-TF1 0,505).
+- **Restzeit-Fehler gezogen −0,20 Tage** (−0,42 / −1,94 / +0,35), CRPS 5,51 (ZZ-TF1 5,53), Abdeckung 80 % 0,83, Restzeit-MAE 8,36,
+  DLS 0,425, Suffixlänge-MAE 10,8; Gültigkeit 0,34 / 0,30 je 100 Events (ZZ-TF1 0,68 / 0,47).
+- nachlegen 1. Besuch **0,15** (0,39 / 0,82 / 0,12 / 2,11), ab 2. Besuch 2,26 (1,70 / 2,01 / 0,54 / 0,42), konzept 1,40 (2,79), nach V.
+  3,27 (2,40); Anteil richtig 0,80 / 0,87 / 0,55 / 0,87 / 0,78.
+- Gedächtnis für Angebote Restzeit +0,15 ± 0,07, Events +0,89 (ED50 final +0,82 / 1,96); Lead-Gedächtnis 0,57 (echt 2,83). Nachlegen-
+  Zerlegung: Restzeit 0,44 (Simulator 1,55), versendet 0,85 (1,07), storniert 1,06 (1,25), Nachfassen bis Validierung 0,26 (1,92).
+- Optionssignal: AIPW-Vorzeichen 0,675 / 0,90 / 0,635 / 0,695, Korrelation der Optionen 0,10–0,19 (ohne keyed_noise), SE ≈ 1,8.
+- Validierung je Aufgabe vor dem Training → final: concept 8,57 → 8,97 (steigt ab Epoche 2), case_elapsed 1,71 → 1,71, event_elapsed
+  2,61 → 2,44.
+- **Ergebnis zd50:** Der getrennte Zeit-Decoder beseitigt die Zeitdrift des Eingabe-Dropouts (−0,20 statt −1,94) bei bester Gültigkeit
+  und guter Kalibrierung; der Event-Decoder mit Dropout trifft den Lead-Effekt (erstes TF1-artiges Netz). Nachlegen 1. Besuch und das
+  Angebots-Gedächtnis auf der Zeitseite fehlen – sie kamen bei ED50 über den gemeinsamen Decoder; ohne Dropout lernt der Zeit-Decoder
+  die Wartezeit nach dem Zusatzangebot nicht. Überschießend weiter: nach V. und nachlegen ab 2. Besuch (online durch first_only entschärft).
+  Nicht online getestet. Offene, früher wirksame Hebel (Antwort an den Nutzer 12:00): Option-Learner (8 Netze) mit Suffix-Verlust auf dem
+  Zeit-Decoder, beim Ziehen keyed_noise + 300 Ziehungen + first_only. Nutzer: erst auf zd50 warten (12:05).
+- Register neu erzeugt (12:16).
+
+## 2026-11-26 11:50: Zwei Decoder zd50 nach Epoche 1–3 – Leads erstmals richtig, Gültigkeit am besten, Restzeit nähert sich; Nachlegen schwächer als ED50
+
+`zwei_decoder_20261126/pilot_zd50/pruefung_ep{1,2,3}.md` (ZZ-TF1 warm, zwei Decoder, Encoder eingefroren, Eingabe-Dropout 0,5 nur im
+Event-Decoder; Epoche ≈ 40 min auf der GPU). Vergleich ED50 gleiche Epoche, ZZ-TF1 final, Wahrheit:
+
+| | ZD50 ep1 | ep2 | ep3 | ED50 ep1 / ep3 | ZZ-TF1 | Wahrheit |
+|---|---|---|---|---|---|---|
+| Gedächtnis Angebote: Restzeit | +0,05 | +0,15 | +0,12 | +0,71 / +0,49 | −0,01 | – |
+| Gedächtnis Angebote: Events mehr | 1,05 | 1,39 | 1,17 | 1,62 / 1,74 | 0,98 | – |
+| Lead-Gedächtnis (echt 2,83) | 0,41 | 0,51 | 0,62 | 0,54 / 0,41 | 0,21 | – |
+| konzept | 1,59 | 1,18 | 1,44 | 1,43 / 1,43 | 1,36 | 2,79 |
+| nach V. | 4,09 | 3,59 | 3,71 | 2,34 / 3,78 | 2,29 | 2,40 |
+| nachlegen 1. Besuch | 0,32 | 0,31 | 0,39 | 0,54 / 0,60 | 0,12 | 2,11 |
+| nachlegen ab 2. Besuch | 1,48 | 2,21 | 1,70 | 2,21 / 1,68 | 0,54 | 0,42 |
+| **leads** | 0,64 | 0,84 | **1,55** | −0,59 / −0,20 | −0,03 | **1,32** |
+| Anteil Zustände richtig leads | 0,67 | 0,70 | 0,72 | 0,40 / 0,52 | 0,52 | – |
+| Restzeit-Fehler gezogen (Tage) | −1,15 | −1,09 | **−0,42** | −1,74 / −2,17 | +0,35 | 0 |
+| Verstöße je 100 Events | **0,35 / 0,27** | 0,34 / 0,28 | 0,32 / 0,29 | 0,74 / 0,55 | 0,68 / 0,47 | – |
+| DLS / Suffixlänge-MAE | 0,428 / 10,0 | 0,427 / 10,2 | 0,423 / 10,9 | 0,427 / 9,9 | 0,411 / 11,4 | – |
+| CRPS / Abdeckung 80 % | 5,51 / 0,80 | 5,57 / 0,80 | 5,53 / 0,81 | 5,63 / 5,77 | 5,53 / 0,80 | – |
+
+- Nachlegen-Zerlegung (extra − senden): Restzeit 0,41 / 0,42 / 0,45 (Simulator 1,55; ED50 ep3 1,07), versendet 0,85 / 0,83 / 0,94
+  (1,07), Nachfassen bis Validierung 0,14 / 0,09 / 0,24 (1,92) → die Zeit zwischen Nachfassen und Validierung, in der der echte
+  Effekt liegt, erzeugt der getrennte Zeit-Decoder nicht.
+- Optionssignal: AIPW-Vorzeichen leads 0,61 / 0,59 / 0,69 (ZZ-TF1 0,505, ED50 0,425–0,54), sonst wie ED50; Korrelation der Optionen
+  0,09–0,21, SE unverändert.
+- Validierung je Aufgabe (vor dem Training → ep1 → ep2 → ep3): concept 8,57 / 8,38 / 8,69 / 8,87, case_elapsed 1,71 / 1,79 / 1,85 /
+  1,71, event_elapsed 2,61 / 2,44 / 2,43 / 2,43 → Event-Verlust steigt nach Epoche 1 (wie ED25 / ED50), Zeitverlust sinkt.
+- Deutung: Getrennte Zeit-Decoder verhindern die Zeitdrift weitgehend (Epoche 3 −0,42 statt −2,17) und die Gültigkeit ist die beste
+  aller TF1-artigen Netze. Leads sind zum ersten Mal in der richtigen Größe (1,55 gegen 1,32). Das Angebots-Gedächtnis und der
+  Nachlegen-Effekt kamen bei ED50 aber großenteils über die Zeitseite des gemeinsamen Decoders: hier reagiert der Event-Decoder etwas
+  (mehr Events), der Zeit-Decoder kaum. nach V. und nachlegen ab 2. Besuch überschießen weiter. Epoche 4 läuft, Prüfung am Ende ≈ 12:30.
+
+## 2026-11-26 08:55: Zwei Decoder – Anschlüsse angewendet, Tests und Rauchtest bestanden, Pilot zd50 läuft
+
+- 08:40 `anschluesse.py anwenden` (14 / 14 Stellen; Stand vorher in `zwei_decoder_20261126/sicherung/*.bak`, md5 in md5.txt).
+  `test_anschluesse.py` 5 / 5: Zeit-Decoder-Kopie mit gleichen Masken zieht bitgenau wie ZZ-TF1 (8 Zustände, 11.291 Suffixe, auch
+  mit keyed_noise), eigene Masken andere Werte bei gleicher Form, PSPModel.save / load und _load_net geben TwoDecoderNet mit gleichen
+  Ziehungen / Gewichten. `rollout_cf_20261123/test_rollout.py vergleich`: GLEICH (bitgenau) – bestehende Modelle unverändert.
+- Rauchtest 1. Versuch gescheitert (Testskript): 500 Fälle → kleineres Vokabular (59 statt 68 Aktivitäten), strenger Warmstart aus
+  ZZ-TF1 passt nicht. Mit `--vocab-from` ZZ-TF1 (08:44) **bestanden** (8 / 8, `rauchtest.log`): A (frozen) Encoder und ungenutzte
+  Zeitköpfe des Event-Decoders unverändert, beide LSTMs gelernt; B (event, Dropout 0,25 / 0,1) Encoder gelernt, beide Masken-Vektoren;
+  Laden aus last.pt gleich. Validierung je Aufgabe wird geschrieben (A vorher / nachher: concept 8,50 / 8,75, case_elapsed 1,54 / 1,48,
+  event_elapsed 2,22 / 2,12). Suffixgüte läuft (40 × 10, Werte ohne Aussage). Pilot ist nicht betroffen (alle Fälle, wie ED25 / ED50).
+- 08:52 Pilot zd50 gestartet (tmux psp_zd50, Log `data/PSP_real_alle_s60_normal_zaehler_zeit_tf1_zd50.log`; Begleiter tmux
+  psp_zd50_begleiter → `zwei_decoder_20261126/pilot_zd50/`). 09:07 Validierung vor dem Training: concept 8,573, case_elapsed 1,710,
+  event_elapsed 2,612 (gesamt 12,895 ≈ ZZ-TF1 12,87). Der Zeit-Decoder trägt eine ungenutzte Kopie des Masken-Vektors (19 Gewichte, ohne
+  Gradient bei time_input_dropout 0).
+
+## 2026-11-26 08:30: Pilot zwei Decoder zd50 freigegeben – Kette aus Anschlüssen, Tests, Rauchtest und Pilot gestartet
+
+- Nutzer „okay“ (08:28) zum Vorschlag: warm aus ZZ-TF1, `--two-decoders frozen` (Encoder eingefroren), `--input-dropout 0.5` nur im
+  Event-Decoder, Zeit-Decoder ohne Dropout, TF 1, alle Fälle, 4 Epochen, GPU (`data/bpic17_psp_zwei_decoder.sh zd50 …`). Erfolg:
+  Gedächtnis / Nachlegen-Effekt wie ED50 final (+0,82 / 0,82) bei gezogener Restzeit nahe ZZ-TF1 (Fehler +0,35; ED50 −1,94).
+- Kette `zwei_decoder_20261126/kette.sh` (tmux zd_kette, Protokoll kette.log, Ende kette.fertig = ok | abbruch): wartet auf das
+  Ende der Pipeline „ein Modell“ und aller Prozesse, die psp_model importieren → `anschluesse.py anwenden` → `test_anschluesse.py`
+  und `test_rollout.py vergleich` (schlägt einer fehl: Dateien aus sicherung/ zurück) → `rauchtest.sh gpu` (schlägt er fehl: kein
+  Pilot) → ≥ 24 GB frei → Pilot (tmux psp_zd50) und Begleiter `begleiter_zd.py zd50` (tmux psp_zd50_begleiter; Prüfreihe wie
+  ED25 / ED50 nach Epoche 1, 2, 3 und am Ende, Ergebnisse `zwei_decoder_20261126/pilot_zd50/pruefung_*.md`).
+
+## 2026-11-26 08:20: Kontrolle ED0 und ED50 final – das Angebots-Gedächtnis kommt vom Eingabe-Dropout, die Zeitdrift zum Teil vom Neustart
+
+`eingabe_dropout_20261125/pilot_ed0/pruefung_ep1.md` (ZZ-TF1 warm + 1 Epoche TF 1 ohne Dropout, sonst wie ED25) und
+`pilot_ed50/pruefung_final.md` (Epoche 4). Alle drei Läufe samt Prüfreihen fertig (ED25 02:24 / 03:37, ED50 04:55 / 05:26,
+ED0 05:38 / 06:08).
+
+| | ZZ-TF1 | ED0 ep1 | ED25 ep1 | ED25 final | ED50 ep1 | ED50 final | Wahrheit |
+|---|---|---|---|---|---|---|---|
+| Gedächtnis für Angebote (± ≈ 0,08) | −0,01 | **+0,03** | **+0,66** | +0,21 | +0,71 | **+0,82** | – |
+| Lead-Gedächtnis (echt 2,83) | 0,21 | 0,43 | 0,48 | 0,38 | 0,54 | 0,58 | – |
+| konzept | 1,36 | 1,62 | 1,43 | 1,56 | 1,43 | 1,65 | 2,79 |
+| nach V. | 2,29 | 2,39 | 2,43 | 3,26 | 2,34 | 4,56 | 2,40 |
+| nachlegen 1. Besuch | 0,12 | 0,07 | 0,28 | 0,34 | 0,54 | **0,82** | 2,11 |
+| nachlegen ab 2. Besuch | 0,54 | 1,28 | 1,55 | 1,52 | 2,21 | 2,01 | 0,42 |
+| leads | −0,03 | 0,23 | −0,35 | 0,09 | −0,59 | 0,12 | 1,32 |
+| Nachlegen-Zerlegung Restzeit (Sim. 1,55) | 0,34 | 0,38 | 0,59 | 0,69 | 1,01 | 1,29 | – |
+| Restzeit-Fehler gezogen (Tage) | +0,35 | **−0,62** | −0,86 | −1,31 | −1,74 | −1,94 | 0 |
+| Verstöße je 100 Events (zwischen / innerhalb) | 0,68 / 0,47 | 0,52 / 0,36 | 0,71 / 0,54 | 0,38 / 0,34 | 0,74 / 0,66 | 0,50 / 0,47 | – |
+| DLS / Suffixlänge-MAE | 0,411 / 11,4 | 0,423 / 11,2 | 0,426 / 10,3 | 0,428 / 10,3 | 0,427 / 9,9 | 0,426 / 9,8 | – |
+
+- **Kontrolle:** Eine Epoche ohne Dropout bringt kein Angebots-Gedächtnis (+0,03 gegen +0,66 / +0,71) und keinen Nachlegen-Effekt
+  (0,07) → der Sprung in Epoche 1 kommt vom Eingabe-Dropout, nicht vom Neustart von Optimierer / GradNorm. Kürzere Suffixlängen-MAE
+  ebenfalls Dropout-Effekt.
+- **Zeitseite:** Schon der Neustart allein verschiebt die gezogene Restzeit um ≈ −1 Tag (+0,35 → −0,62); Dropout fügt in Epoche 1
+  wenig hinzu (−0,86), in weiteren Epochen aber mehr (ED50 bis −2,2). Gültigkeit wird auch ohne Dropout besser (0,52 / 0,36).
+  Validierungsverlust ED0 13,12 (ED25 ep1 12,19, ED50 ep1 11,85) – wegen der GradNorm-Gewichte nur bedingt vergleichbar.
+- **ED50 final:** stärkstes Gedächtnis und größter Nachlegen-Effekt aller TF1-artigen Netze (0,82, 39 % der Wahrheit; Anteil Zustände
+  richtig 0,78 / 0,90 / 0,67 / 0,83 / 0,57), aber nach V. (4,56 gegen 2,40) und nachlegen ab 2. Besuch (2,01 gegen 0,42) überschießen,
+  leads ohne Effekt, Restzeit −1,9 Tage zu kurz. Verlauf des Gedächtnisses nicht gleichmäßig (0,71 / 0,61 / 0,49 / 0,82).
+- Deutung: Eingabe-Dropout ist der erste Hebel, der unter TF 1 nachweislich Prefix-Information in die Optionswirkung bringt, ohne
+  die Gültigkeit zu verlieren; die Zeitseite leidet. Das spricht für die zwei Decoder (Dropout nur im Event-Decoder, Zeit-Decoder
+  getrennt). Anschlüsse werden angewendet, sobald `online_konformanz.py dlz_*` der Sitzung „ein Modell“ fertig ist (08:15: 44 / 48
+  Läufe, danach wahlen.py), dann Tests und Rauchtest.
+
+## 2026-11-27 10:15: sw0sv-Hülle im BPIC17-Simulator (Durchlaufzeit, Aufbau F) – schlechter als die Bank
+
+- Nutzer: „und dieses Netz nun, bei der Durchlaufzeit an diesen 4 Punkten? Also dort, wo +2,6 Tage das Optimum war“. Arm olsw0sv_fest300
+  (Hülle option_learner_k3x4sw0sv_schlank_crn.pkl, 300 Ziehungen, first_only; Aufsatz `ein_modell_20261125/bpic17_dlz/olsw0sv_f.py`,
+  f_zwoelf_seeds.py unverändert, weil zdsvtd darin lief), 12 Seeds, 01:00–06:04.
+- **Ergebnis: 22,29 Tage, gegen die Bank −1,04 ± 0,49 (langsamer); Regel 3,67 ± 0,49 schneller, tlsvk 3,64 ± 0,39, olsv 3,50 ± 0,47,
+  olsw0 3,12 ± 0,55.** Angebote je Fall 1,99 (Regel 1,26). Abweichungen von der Regel: nachlegen 61 %, konzept 52 %, nach V. 69 %,
+  leads 20 % (olsv 2 / 0 / 2 / 0 %, tlsvk 4 / 0 / 3 / 1 %).
+- Deutung: Die Netze tragen das Weltwissen des Simulators v3 (dort ist z. B. bearbeiten an konzept ≥ 11k und weiter an nach V. für Auto/
+  Ablösung schneller, Effekte, die es im BPIC17-Simulator nicht gibt; dort ist die Regel je Fall optimal). Das ist ein Übertragungstest
+  zwischen zwei Welten, kein Test „ein Modell, zwei Ziele“ in derselben Welt; der fällt im v3-Simulator aus (Eintrag 01:00).
+- Folgerung: Ein Modell gilt nur für die Welt, aus deren Log es gelernt hat. Für die BPIC17-Durchlaufzeit bleiben tlsvk / olsv / olsvcf.
+  Register: online_sammeln.py um olsw0sv_fest300 ergänzt, f_zwoelf_auswerten.py um Arm und Paare (Sicherung in bpic17_dlz/).
+
+## 2026-11-27 01:00: Ein Modell, Schritt 2 fertig – Suffix-Verlust behebt den Zeitversatz, konformanz_sw0sv bestes PSP (76,8 %), DLZ-Bewertung nur = Regel
+
+- Training 08:54–20:18 (8 Netze nacheinander). Gezogene gegen echte Restzeit je Netz nach dem Training (letzte Epoche): Versatz ≤ 0,6 Tage
+  überall (nachlegen weiteres 19,26 / 19,55, senden 20,11 / 20,09; vorher im Rauchtest 19,67 / 21,36). Val-Verlust praktisch unverändert.
+- Online (Simulator v3, 12 × 200, 300 Ziehungen), DLZ / konform / Abweichungen:
+  **konformanz_sw0sv 20,20 / 76,8 % / 0,517**; dlz_sw0sv 20,89 / 50,8 % / 1,089; zum Vergleich konformanz_sw0 20,64 / 75,9 % / 0,522,
+  cf_rueckwaerts 19,61 / 76,4 % / 0,536, dlz_sw0 21,85 / 38,1 %, regel 20,84 / 72,0 %, bank 20,45 / 65,4 %, orakel_dlz 19,27 / 71,9 %.
+- **Konformität: konformanz_sw0sv ist das beste PSP bisher** – gegen Regel +4,8 ± 0,9 pp, gegen sw0 +0,9 ± 0,9 (n.s.), gegen Forest rückwärts
+  +0,4 ± 0,9 (n.s., gleichauf). Der Suffix-Verlust hat die Konformitäts-Entscheidungen also nicht beschädigt. Nebenbei 0,64 ± 0,36 Tage
+  schneller als die Regel.
+- **Durchlaufzeit: dlz_sw0sv 0,96 ± 0,41 Tage besser als dlz_sw0**, aber nur gleichauf mit Regel (−0,05 ± 0,52) und tlsvk (−0,07 ± 0,52),
+  gegen die Bank −0,44 ± 0,59 (n.s.), Orakel 1,61 ± 0,60 schneller. Mittlerer Optionsunterschied bei nachlegen 1,40 → 0,13 Tage (Versatz weg),
+  aber die Wahl trennt die Teilgruppen nicht: Nachlegen in < 0,84 d 55 % (richtig 0), in 0,84–1,71 d 54 % (richtig: ja). nach V. Ziel Auto/
+  Ablösung 99 % richtig, nach V. „keine“ 51 % falsch, leads 27 / 15 % falsch. Wie DLZ-Ziel 0,62, wie Konformitäts-Ziel 0,61.
+- **Auffällig: dieselbe Hülle ist nach der Konformität bewertet schneller (20,20) als nach der Durchlaufzeit bewertet (20,89; Abstand
+  0,68 ± 0,51).** Die Event-Seite trägt Signal (die Ziele sind zu 7/9 einig), die Zeit-Bewertung ist trotz behobenem Mittelwert-Versatz
+  zu verrauscht bzw. fallweise nicht getroffen.
+- Folgerung: Ein Modell für beide Ziele ist damit näher (dieselbe Hülle: bestes PSP bei der Konformität, nach Konformität sogar schneller
+  als die Regel), aber die Durchlaufzeit-Bewertung aus den gezogenen Zeiten nutzt das Wissen der Netze nicht.
+
+## 2026-11-26 09:00: Ein Modell, Schritt 2 aufgesetzt – sw0-Netze + Suffix-Verlust (olsv-Rezept Stufe B)
+
+- Nutzer: „ja, setz das auf“ nach dem Hinweis, dass olsv ohne Kalibrierung auskam: beim Option-Learner ist jedes Netz eine Gruppe
+  (Punkt, Option), die Verschiebung, die der Suffix-Verlust je Netz lernt, wirkt wie eine Kalibrierung je Gruppe. Den Konformitätsnetzen
+  fehlt genau diese Stufe B.
+- Pipeline `data/bpic17_psp_ein_modell_sv.sh` (Ordner `ein_modell_20261125/suffix_verlust/`): 8 Netze k3x4sw0sv_<kurz>, warm von
+  k3x4sw0 (Statik-Abbildung mitgeladen, geprüft), alle Gewichte, GradNorm, LR 3e-5, --sequence-loss ohne Kalibrierung, v3-Log ×4,
+  Aktion 3 / Referenz 2 Epochen (≈ so viele Schritte wie olsv mit 10 / 5 auf dem echten Log), eine zur Zeit (≈ 12 GB GPU), nachlegen zuerst.
+  Danach Hülle option_learner_k3x4sw0sv_schlank_crn.pkl, online dlz_sw0sv + konformanz_sw0sv (dieselbe Hülle, beide Bewertungen).
+- Rauchtest (2.000 Fälle, nachlegen weiteres, 1 Epoche): läuft, Statik-Abbildung geladen (|W| 0,025, Änderung 3e-5); erster Suffix-Verlust
+  zeigt den Versatz: gezogene Restzeit 19,67 statt echt 21,36 Tage.
+- Vorbehalt: der Suffix-Verlust ändert auch das Decoder-LSTM → die Konformitäts-Entscheidungen können sich verschieben (deshalb beide Arme).
+
+## 2026-11-26 08:40: Ein Modell für beide Ziele – fertig (48 Läufe): Konformitätsnetze taugen nicht für die Durchlaufzeit
+
+Simulator v3, Aufbau F, 12 × 200 (Zwischenstand 08:20, endgültig 08:37). Mittel je Arm (DLZ Tage / konform / Abweichungen):
+bank 20,45 / 65,4 % / 0,666; regel 20,84 / 72,0 % / 0,586; **orakel_dlz 19,27 / 71,9 % / 0,583**; konformanz_sw0 20,64 / 75,9 % / 0,522;
+cf_rueckwaerts 19,61 / 76,4 % / 0,536; **dlz_sw0 21,85 / 38,1 % / 1,493**; dlz_ol300 21,88 / 36,0 % / 1,580; dlz_tlsvk 20,82 / 71,3 % / 0,614.
+
+- **dlz_sw0 ist katastrophal:** gegen die Bank 1,40 ± 0,43 Tage langsamer und 27 pp weniger konform; gegen dieselben Netze mit
+  Konformitäts-Bewertung (konformanz_sw0) 1,21 ± 0,33 Tage langsamer. dlz_ol300 genauso (gegen dlz_sw0 +0,04 ± 0,32 Tage) → **nicht sw0
+  ist schuld, sondern die Zeitseite der Konformitätsnetze.**
+- Ursache fast ganz angebot_nachlegen: die Netze sagen für „weiteres Angebot“ im Mittel 1,4 Tage (sw0) bzw. 1,1 Tage (ol300) kürzere
+  Durchlaufzeit voraus als für „senden“ und legen beim ersten Besuch in 87–89 % nach – auch in der großen Gruppe < 0,84 Tage (1.670 Fälle),
+  wo Nachlegen laut Wahrheit +1,19 Tage und +0,84 Abweichungen kostet. Das ist der bekannte Versatz je Netz: jedes Options-Netz hat eigene
+  Zeitfehler, und die k3x4ol-Netze wurden ohne Suffix-Verlust und ohne Kalibrierung trainiert (für die Konformität waren die Zeiten egal).
+- Wahlen wie das DLZ-Ziel: dlz_sw0 0,55, dlz_ol300 0,54, dlz_tlsvk 0,75, Regel 0,76, orakel_dlz 0,97 (wahlen.md).
+- dlz_tlsvk (BPIC17-Modell, kennt die Effekte nicht) entscheidet fast wie die Regel (nachlegen 98 % senden, konzept 100 % annehmen) →
+  DLZ wie die Regel (Abstand 0,02 ± 0,34), gegen die Bank 0,37 ± 0,45 langsamer (n.s.); orakel_dlz 1,55 ± 0,31 schneller als dlz_tlsvk.
+- **Spielraum:** orakel_dlz 1,18 ± 0,32 Tage schneller als die Bank und 1,57 ± 0,29 schneller als die Regel, bei gleicher Konformität wie die
+  Regel. Auch der Konformitäts-Forest cf_rueckwaerts ist 0,84 Tage schneller als die Bank (Ziele zu 7/9 einig).
+- Folgerung: Mit den jetzigen Netzen ist es kein Modell für beide Ziele – die Event-Seite trägt die Konformität, die Zeit-Seite ist
+  zwischen den Options-Netzen verzerrt. Naheliegende Reparatur (nicht freigegeben): die sw0-Netze zusätzlich mit Suffix-Verlust bzw.
+  Kalibrierung je (Punkt, Option) auf dem v3-Log nachtrainieren und beide Bewertungen erneut testen.
+
+## 2026-11-26 03:55: Eingabe-Dropout ED50 Epoche 3 – Gedächtnis hält besser als bei ED25, Restzeit weiter zu kurz; ED0 läuft
+
+`eingabe_dropout_20261125/pilot_ed50/pruefung_ep3.md` (Verlauf ED50 ep1 → ep2 → ep3; Wahrheit in Klammern):
+- Gedächtnis für Angebote +0,71 → +0,61 → **+0,49 ± 0,08** (ED25 zur selben Epoche +0,32); Lead-Gedächtnis 0,41 (echt 2,83).
+- Wahrheit: konzept 1,43 (2,79), nach V. 3,78 (2,40, überschießend), nachlegen 1. Besuch 0,54 → 0,35 → **0,60** (2,11), ab 2. Besuch
+  1,68 (0,42), leads −0,20 (1,32); Anteil richtig 0,80 / 0,92 / 0,63 / 0,75 / 0,52. Nachlegen-Zerlegung Restzeit 1,07 (Simulator
+  1,55), versendet 0,58 (1,07), Nachfassen bis Validierung 0,27 (1,92).
+- Optionssignal: AIPW-Vorzeichen 0,80 / 0,95 / 0,595 / 0,48, Korrelation der Optionen 0,07–0,19, SE ≈ 1,9.
+- Suffixgüte: DLS 0,427, Suffixlänge-MAE 9,9, Restzeit-MAE 8,08, CRPS 5,77, Abdeckung 0,82, **Restzeit-Fehler −2,17** (ep1 −1,74,
+  ep2 −2,02); Gültigkeit 0,55 / 0,48 je 100 Events. Validierungsverlust 11,85 / 12,56 / 12,45.
+- Deutung: Mit Anteil 0,5 bleibt mehr Gedächtnis als mit 0,25, der Nachlegen-Effekt am ersten Besuch ist der größte unter den
+  TF1-artigen Netzen, aber weit unter der Wahrheit; der Fehler der Zeitseite wächst weiter. ED0 (Kontrolle) läuft seit 03:39.
+
+## 2026-11-26 03:40: Eingabe-Dropout ED25 final (Epoche 4) – Lauf abgeschlossen, Gedächtnis fast weg
+
+`eingabe_dropout_20261125/pilot_ed25/pruefung_final.md` (Verlauf ep1 → ep2 → ep3 → final; ZZ-TF1 final / Wahrheit):
+- Gedächtnis für Angebote +0,66 → +0,41 → +0,32 → **+0,21 ± 0,07** (ZZ-TF1 −0,01); Lead-Gedächtnis 0,38 (echt 2,83).
+- Wahrheit: konzept 1,56 (2,79), nach V. 3,26 (2,40), nachlegen 1. Besuch **0,34** (2,11), ab 2. Besuch 1,52 (0,42), leads 0,09
+  (1,32); Anteil richtig 0,82 / 0,92 / 0,62 / 0,75 / 0,52. Nachlegen-Zerlegung Restzeit 0,69 (Simulator 1,55), versendet 0,76 (1,07),
+  Nachfassen bis Validierung 0,31 (1,92).
+- Optionssignal: AIPW-Vorzeichen 0,705 / 0,965 / 0,565 / 0,595, Korrelation der Optionen 0,09–0,16, SE ≈ 1,8.
+- Suffixgüte: DLS 0,428, Schritt 1 0,884, Suffixlänge-MAE 10,3, Restzeit-MAE 8,21, CRPS 5,64, Abdeckung 0,81, Restzeit-Fehler −1,31
+  (ZZ-TF1 +0,35); Gültigkeit **0,38 / 0,34** je 100 Events (bester TF1-artiger Wert nach den RCT-Netzen; ZZ-TF1 0,68 / 0,47).
+  Validierungsverlust 12,74.
+- Ergebnis ED25: Eingabe-Dropout 0,25 verbessert die Event-Seite dauerhaft, aber das Optionssignal bleibt auf ZZ-TF1-Niveau; der
+  Gedächtnis-Sprung nach Epoche 1 baut sich in drei weiteren Epochen fast ganz ab. ED50 Epoche 3 in Prüfung, ED0 wartet auf Speicher.
+
+## 2026-11-26 03:10: Eingabe-Dropout ED25 ep3 / ED50 ep2 – Gedächtnis schwindet mit den Epochen, Validierungsverlust steigt
+
+`eingabe_dropout_20261125/pilot_ed25/pruefung_ep3.md` und `pilot_ed50/pruefung_ep2.md` (Werte ED25 ep3 | ED50 ep2, in Klammern
+frühere Stände ED25 ep1 → ep2 bzw. ED50 ep1; ZZ-TF1 final zum Vergleich):
+- Gedächtnis für Angebote: ED25 **+0,32 ± 0,08** (+0,66 → +0,41) | ED50 **+0,61 ± 0,08** (+0,71); ZZ-TF1 −0,01. Lead-Gedächtnis
+  0,37 | 0,38 (0,48 → 0,54 | 0,54; echt 2,83).
+- Wahrheit (Vorteil Regel-Option; wahr in Klammern): konzept 1,73 | 1,45 (2,79), nach V. 2,83 | 2,79 (2,40), nachlegen 1. Besuch
+  **0,18 | 0,35** (2,11; ED50 ep1 0,54), ab 2. Besuch 1,38 | 2,37 (0,42, überschießend), leads −0,02 | −0,15 (1,32). Anteil richtig
+  0,88 / 0,93 / 0,58 / 0,63 / 0,60 | 0,77 / 0,92 / 0,53 / 0,73 / 0,53. Nachlegen-Zerlegung Restzeit 0,72 | 1,14 (Simulator 1,55),
+  versendet 0,85 | 0,53 (1,07), Nachfassen bis Validierung 0,48 | 0,39 (1,92).
+- Optionssignal: AIPW-Vorzeichen 0,755 / 0,965 / 0,555 / 0,585 | 0,705 / 0,92 / 0,61 / 0,455; Korrelation der Optionen 0,08–0,20,
+  SE gepaart ≈ 1,85–1,95 (unverändert).
+- Suffixgüte: DLS 0,430 | 0,428 (ZZ-TF1 0,411), Suffixlänge-MAE 10,3 | 9,8 (11,4), Restzeit-MAE 8,23 | 8,05 (8,50), CRPS 5,60 |
+  5,73 (5,53), Abdeckung 80 % 0,81 | 0,78; **Restzeit gezogen 13,2 | 12,3 gegen echt 14,3 (Fehler −1,11 | −2,02**; ZZ-TF1 +0,35).
+  Gültigkeit 0,44 / 0,36 | 0,57 / 0,49 Verstöße je 100 Events (ZZ-TF1 0,68 / 0,47).
+- Validierungsverlust je Epoche: ED25 12,19 / 12,49 / 12,68 / 12,74 (ep4 = final), ED50 11,85 / 12,56 – steigt nach Epoche 1
+  (ZZ-TF1 letzte Epoche 12,87).
+- Deutung: Der Gewinn kommt fast ganz in Epoche 1. Danach geht das Angebots-Gedächtnis zurück, die Fernpunkte bleiben klein
+  (nachlegen 1. Besuch, leads weit unter der Wahrheit), und die Zeitseite driftet bei ED50 weiter zu kurz. Event-Seite (DLS, Gültigkeit)
+  wird dagegen weiter besser. Ob der Sprung in Epoche 1 am Dropout liegt oder am Neustart von Optimierer / GradNorm, klärt ED0
+  (wartet seit 02:24 auf ≥ 24 GB frei; daneben läuft `online_konformanz.py dlz_*` der Sitzung „ein Modell“ mit 7 Arbeitern).
+
+## 2026-11-26 01:00: Zwei Decoder (Event / Zeit) umgesetzt und auf Netzebene geprüft – Anschlüsse vorbereitet
+
+- Anlass (Nutzer: „ja, fang mit den zwei Decodern an“): Gradienten-Zerlegung (11-24) und sw0 / Hebel b zeigen, dass der Zeitverlust den
+  gemeinsamen Decoder bestimmt; wird er abgeschnitten, verlieren die Zeiten ihren Zustand (olhb). Eingabe-Dropout bringt Gedächtnis,
+  aber die gezogenen Restzeiten driften (ED25 / ED50). Zwei Decoder geben jeder Aufgabe einen eigenen rekurrenten Zustand. Bisher nie
+  probiert (befunde, Ideenliste, Gedächtnis).
+- Code `estimators/zwei_decoder.py` (neu, keine geteilte Datei geändert): `attach_time_decoder(net)` legt nach dem Warmstart eine Kopie
+  des Decoders als Zeit-Decoder an (eigene Embeddings, LSTM, Zähler-Gewichte, Köpfe), das Netz wird `TwoDecoderNet` (Unterklasse:
+  forward für Training / Validierung, inference fürs Ziehen, time_prediction = Zeitköpfe des Zeit-Decoders zum gezogenen Event).
+  Encoder-Zustand geht ohne Gradient in den Zeit-Decoder; Encoder eingefroren („frozen“) oder nur über den Event-Verlust („event“).
+  `two_decoder_groups` (Event-Decoder ohne Zeitköpfe / Zeit-Decoder ohne Event-Köpfe), `two_decoder_trainer` (Verluste wie das
+  Original, feste Aufgabengewichte statt GradNorm, Gradienten und Clipping je Decoder, Validierung je Aufgabe, einmal vor dem
+  Training). Eingabe-Dropout je Decoder (input_dropout / time_input_dropout). Loss Attenuation, MC-Dropout-Masken (eigene je
+  Decoder) und gezogene Suffixe mit Event und Zeit je Schritt bleiben.
+- Prüfungen auf Netzebene `zwei_decoder_20261126/test_zwei_decoder.py/.log` (ZZ-TF1, 64 Proben × 60 Schritte): **24 / 24** – mit
+  gleichen Masken bitgenau wie ZZ-TF1 (Training TF 1 und 0,5, Validierung, inference über 8 Schritte samt Zeitköpfen); eigene Masken:
+  Events bitgenau, Zeiten anders; Event-Verlust erreicht nur den Event-Decoder (+ Encoder bei „event“), Zeitverlust nur den
+  Zeit-Decoder; ein Trainerschritt ändert genau die vorgesehenen Gewichte; Eingabe-Dropout je Decoder unabhängig, Validierung
+  maskiert nie; Checkpoint und pickle laden. Gewichte: Event-Decoder 558.604, Zeit-Decoder 542.804, eingefroren 570.337.
+- Anschlüsse in psp_model.py (fit, _load_net, draw_cases / _keyed_draw über `_time_heads`) und train_psp_real.py (`--two-decoders
+  [frozen|event]`, `--time-input-dropout`) als `zwei_decoder_20261126/anschluesse.py` vorbereitet (alle 14 Stellen eindeutig), werden
+  erst angewendet, wenn ED25 / ED50 / ED0 samt Prüfreihen fertig sind (die importieren laufend psp_model). Danach: `test_anschluesse.py`
+  (Ziehen mit Zeit-Decoder-Kopie bitgenau wie ZZ-TF1, auch keyed_noise; Speichern / Laden), `rollout_cf_20261123/test_rollout.py
+  vergleich` (Hülle k3x4ol unverändert), Rauchtest `rauchtest.sh` (500 Fälle, 1 Epoche, frozen und event + Eingabe-Dropout).
+  Pilot braucht ein eigenes OK.
+
+## 2026-11-26 00:30: Eingabe-Dropout ED50 (Anteil 0,5) nach Epoche 1 – Nachlegen am weitesten, Restzeit noch kürzer
+
+`eingabe_dropout_20261125/pilot_ed50/pruefung_ep1.md` (Werte ED50 ep1, in Klammern ED25 ep1 / ZZ-TF1 final):
+- Gedächtnis für Angebote **+0,71 ± 0,06** (+0,66 / −0,01), Lead-Gedächtnis 0,54 (0,48 / 0,21; echt 2,83).
+- Wahrheit: konzept 1,43 (1,43 / 1,36; wahr 2,79), nach V. 2,34 (2,43 / 2,29; wahr 2,40), **nachlegen 1. Besuch 0,54** (0,28 / 0,12;
+  wahr 2,11), ab 2. Besuch 2,21 (1,55 / 0,54; wahr 0,42 → überschießend), leads −0,59 (−0,35 / −0,03; wahr 1,32); Anteil richtig
+  0,83 / 0,95 / 0,55 / 0,82 / 0,40. Nachlegen-Zerlegung Restzeit **1,01** (0,59 / 0,34; Simulator 1,55), aber versendet 0,27 (0,67 /
+  0,55; 1,07) → der Restzeit-Unterschied kommt nicht über mehr versendete Angebote.
+- Optionssignal: AIPW-Vorzeichen 0,77 / 0,95 / 0,62 / 0,425, Korrelation der Optionen 0,11–0,23, SE ≈ 1,74.
+- Suffixgüte: DLS 0,427, Suffixlänge-MAE **9,87** (10,29 / 11,39), Restzeit-MAE 8,10, **Restzeit gezogen 12,60 gegen echt 14,34
+  (Fehler −1,74**; ED25 ep1 −0,86, ep2 −1,37), CRPS 5,63, Abdeckung 0,785; Gültigkeit 0,74 / 0,66 je 100 Events.
+  Validierungsverlust 11,85 (ED25 ep1 12,19, ZZ-TF1 12,87).
+- Deutung: mehr Dropout → stärkeres Gedächtnis und Nachlegen-Effekt näher an der Wahrheit, aber Leads schlechter, zweiter
+  Nachlegen-Besuch überschießt und die gezogenen Restzeiten werden mit Anteil und Epochen kürzer (Zeitseite). Leads bleiben bei
+  allen Varianten ohne Effekt.
+
+## 2026-11-26 00:00: Eingabe-Dropout ED25 nach Epoche 2 – Gedächtnis geht teils zurück, Abläufe besser, Restzeit zu kurz
+
+`eingabe_dropout_20261125/pilot_ed25/pruefung_ep2.md` (Werte ep2, in Klammern ep1 / ZZ-TF1 final):
+- Gedächtnis für Angebote **+0,41 ± 0,06** (+0,66 / −0,01), Lead-Gedächtnis 0,54 (0,48 / 0,21; echt 2,83).
+- Wahrheit (Vorteil Regel-Option): konzept 1,59 (1,43 / 1,36; wahr 2,79), nach V. 2,44 (2,43 / 2,29; wahr 2,40), nachlegen 1. Besuch
+  0,14 (0,28 / 0,12; wahr 2,11), ab 2. Besuch 0,87 (1,55 / 0,54; wahr 0,42), leads −0,11 (−0,35 / −0,03; wahr 1,32); Anteil richtig
+  0,83 / 0,90 / 0,52 / 0,57 / 0,53. Nachlegen-Zerlegung Restzeit 0,71 (0,59 / 0,34; Simulator 1,55), versendet 0,78 (0,67 / 0,55; 1,07).
+- Optionssignal: AIPW-Vorzeichen 0,78 / 0,935 / 0,565 / 0,46; Korrelation der Optionen 0,09–0,18 (ep1 0,10–0,23), SE ≈ 1,75.
+- Suffixgüte: DLS 0,430 (0,426 / 0,411), Schritt 1 0,881, Suffixlänge-MAE 10,3 (11,4), Restzeit-MAE 8,08 (8,19 / 8,50), aber
+  **Restzeit gezogen 12,96 gegen echt 14,34 (Fehler −1,37; ep1 −0,86, ZZ-TF1 +0,35)**, CRPS 5,59 (5,53), Abdeckung 80 % 0,79.
+  Gültigkeit 0,51 / 0,36 Verstöße je 100 Events (0,71 / 0,54; ZZ-TF1 0,68 / 0,47). Validierungsverlust 12,49 (ep1 12,19).
+- Deutung: Event-Seite wird weiter besser (DLS, Gültigkeit), das Gedächtnis für Angebote bleibt, aber schwächer; Fernpunkte (nachlegen
+  1. Besuch, leads) wieder auf ZZ-TF1-Niveau; die gezogenen Restzeiten werden kürzer (Zeitseite driftet). Kontrolle ED0 und ED50
+  stehen aus.
+
+## 2026-11-25 22:45: Eingabe-Dropout ED25 nach Epoche 1 – Angebots-Gedächtnis entsteht, Suffixgüte und Gültigkeit bleiben
+
+Prüfreihe `eingabe_dropout_20261125/pilot_ed25/pruefung_ep1.md` (ZZ-TF1 warm + 1 Epoche TF 1 mit input_dropout 0,25; Bezug ZZ-TF1
+final aus `zaehler_zeit_tf1_20261117/pruefung_final.md`, freier Lauf ZZ final aus `zaehler_zeit_20261116/pruefung_final.md`):
+- **Gedächtnis für Angebote** (eingefügtes zweites Angebot minus ohne, Restzeit): ZZ-TF1 −0,55 / −0,17 / −0,13 / −0,06 / −0,01 nach
+  Epoche 3 / 6 / 9 / 12 / 15, **ED25 ep1 +0,66 ± 0,08**, freier Lauf ZZ +1,12 ± 0,30. Sprung in einer Epoche, während 12 Epochen TF 1
+  zusammen nur +0,5 brachten → kaum bloß „eine Epoche mehr“ (Kontrolle ohne Dropout fehlt noch; Optimierer und GradNorm starten neu).
+- **Lead-Gedächtnis** (Restzeit ab erstem O_Sent, bearbeitet minus zurückgezogen; echt 2,83 ± 1,11): ZZ-TF1 0,21 (Epochen 0,2–0,65),
+  ED25 0,48, ZZ frei 2,19 → noch nichts.
+- **Gegen die Simulator-Wahrheit** (Vorteil Regel-Option; Wahrheit / ZZ-TF1 / ED25 / ZZ frei): konzept 2,79 / 1,36 / 1,43 / 4,24;
+  nach V. 2,40 / 2,29 / 2,43 / 6,07; nachlegen 1. Besuch 2,11 / 0,12 / 0,28 / 2,74; ab 2. Besuch 0,42 / 0,54 / 1,55 / −3,18; leads
+  1,32 / −0,03 / −0,35 / 3,40. Anteil Zustände richtig ED25 0,82 / 0,88 / 0,57 / 0,75 / 0,42 (ZZ-TF1 0,80 / 0,77 / 0,52 / 0,68 / 0,52).
+  Nachlegen-Zerlegung Restzeit extra − senden: Simulator 1,55, ZZ-TF1 0,34, ED25 0,59, ZZ frei 2,31 (Nachfassen bis Validierung
+  1,92 / 0,49 / 0,66 / 2,63). → Fernpunkte bewegen sich in die richtige Richtung, aber klein; Leads unverändert.
+- **Optionssignal** (psp_rauschen): Diff 1,54 / 2,96 / −0,55 / 0,18, AIPW-Vorzeichen 0,755 / 0,935 / 0,635 / 0,445 (ZZ-TF1 0,74 /
+  0,96 / 0,49 / 0,505); Korrelation der Optionen unverändert ≈ 0,14 (SE gepaart ≈ 1,8).
+- **Suffixgüte** (1.000 Testprefixe × 100, ZZ-TF1 final daneben): Schritt 1 0,878 / 0,875, DLS 0,426 / 0,411, Suffixlänge-MAE
+  10,3 / 11,4, Restzeit-MAE 8,19 / 8,50, CRPS 5,54 / 5,53, Restzeit gezogen 13,5 / 14,7 (echt 14,3; Fehler −0,86 / +0,35), Schritt 10
+  0,259 / 0,287. Validierungsverlust 12,19 (ZZ-TF1 letzte Epoche 12,87). **Gültigkeit**: 0,71 / 0,54 Verstöße je 100 Events
+  (ZZ-TF1 final 0,68 / 0,47; freier Lauf ≈ 47 / 26) → Suffixgüte und Gültigkeit von TF 1 bleiben erhalten.
+- Deutung (vorläufig, eine Epoche): Eingabe-Dropout schafft unter TF 1 den Anreiz, Prefix-Information weiterzutragen (Angebots-
+  Gedächtnis), ohne die Abläufe zu verderben. Für das Lead-Gedächtnis und den Nachlegen-Effekt reicht es (noch) nicht. Weiter:
+  Epochen 2–4 von ED25, ED50 (läuft seit 22:33, psp_rw fertig). Kontrolle ED0 (Nutzer: „ja“, 23:29): ZZ-TF1 warm + 1 Epoche
+  ohne Dropout, sonst gleich (`data/bpic17_psp_eingabe_dropout_kontrolle.sh`, tmux psp_ed0, Begleiter `kontrolle_begleiter.py`
+  → `pilot_ed0/pruefung_ep1.md`); startet, wenn ED25 fertig ist und ≥ 24 GB frei sind (23:57 umgestellt; vorher nach ED50 Epoche 1 – hätte neben
+  ED25 + ED50 gestartet, Speicher zu knapp).
+
+## 2026-11-25 23:40: Ein Modell für beide Ziele? – Versuch aufgesetzt, Durchlaufzeit-Wahrheit im Simulator v3
+
+- Nutzer: „ja, setz das auf“ (Frage: Sind Durchlaufzeit und Konformität nicht mit demselben Modell zu machen?). Im Simulator v3 (Aufbau F,
+  12 × 200) entscheiden dieselben Netze nach der Durchlaufzeit statt nach der Konformität. Neue Arme in `online_konformanz.py`:
+  dlz_sw0 (sw0-Netze), dlz_ol300 (k3x4ol vor sw0), dlz_tlsvk (bestes BPIC17-Durchlaufzeit-PSP), orakel_dlz (Wahl nach DLZ-Wahrheit);
+  je 300 Ziehungen, PSPPolicy mit Werten je Entscheidung (entscheidungen.csv). Pipeline `data/bpic17_psp_ein_modell.sh`, Ordner
+  `results_100k/ein_modell_20261125/` (dlz_wahrheit.md, wahlen.py). Rauchtest (40 Fälle, 30 Ziehungen) bestanden. Start wartet auf OK.
+- **Durchlaufzeit-Wahrheit je Teilgruppe** (aus den vorhandenen Läufen von wahrheit_f_regel, Regel an den anderen Punkten, SE über Seeds;
+  `ein_modell_20261125/dlz_wahrheit.md`): andere − Regel-Option in Tagen: konzept ≥ 11k −1,09 ± 0,44, < 11k +4,08 ± 0,77;
+  nach V. keine +3,91 ± 1,33, Ziel Auto/Ablösung −5,48 ± 0,99; nachlegen 0,84–1,71 d −1,11 ± 1,05, ≥ 1,71 d −8,59 ± 2,54, < 0,84 d +1,19 ± 0,50;
+  leads < 11k +2,03 ± 1,43, keine +0,10 ± 0,68.
+- **Beide Ziele wollen in 7 von 9 Teilgruppen dieselbe Option.** Widerspruch nur bei nach V. „keine“ (Konformität: andere −0,17 ± 0,13,
+  DLZ: andere +3,9 ± 1,3) und nachlegen 0,84–1,71 d (Konformität: Regel, +0,37 ± 0,08; DLZ: andere −1,1 ± 1,05, n.s.). Ein Modell, das die
+  Effekte richtig vorhersagt, müsste also für beide Ziele weitgehend gleich entscheiden.
+- Bisherige Wahlen gegen die beiden Ziele (wahlen.py): konformanz_sw0 wie DLZ-Ziel 0,69 / wie Konformitäts-Ziel 0,73; konformanz_rw 0,73 / 0,81;
+  Regel 0,76 / 0,77.
+
+## 2026-11-25 22:35: Online konformanz_rw (PSP mit Rückwärtsinduktion) – Wahlen näher am Optimum, online gleichauf mit sw0
+
+- **konformanz_rw** (12 × 200, 300 Ziehungen): **74,7 % konform, 0,520 Abweichungen** (wenigste Abweichungen aller Arme; sw0 0,522,
+  Forest rückwärts 0,536). Gepaart: gegen Regel +2,8 ± 1,0 pp konform (Abw. −0,066 ± 0,041), gegen sw0 −1,2 ± 1,1 pp (Abw. −0,002 ± 0,037,
+  n.s.), gegen Forest rückwärts −1,7 ± 1,0 pp (Abw. −0,016 ± 0,038 zugunsten rw, n.s.), gegen hb +0,4 ± 1,3.
+- Wahlen je Teilgruppe: **Anteil wie die Kombi 0,81** (sw0 0,73, hb 0,77, Regel 0,77, Forest rückwärts 0,84) – das PSP mit
+  Rückwärtsinduktion entscheidet fast so wie der Forest. Gewinne gegen sw0: leads < 11k 0,20 statt 0,46 zurückziehen (richtig: nicht),
+  konzept < 11k 0,01 annehmen (richtig), konzept ≥ 11k 0,61 statt 0,54 (Forest 0,67, Orakel 0,81). nach V. kaum verändert
+  (Wahrheit mit PSP danach dort ≈ 0, Wahl fast egal).
+- Deutung: Die Rückwärtsinduktion wirkt auf die Entscheidungen wie beim Forest (kurzsichtige Bewertung behoben), aber der Gewinn beim
+  Konform-Anteil ist kleiner als das Rauschen (SE ≈ 1 pp); bei den Abweichungen gleichauf mit sw0 und dem Forest.
+- **Aktuelle Bestenliste Konformität:** Forest rückwärts 76,4 % / 0,536, sw0 75,9 % / 0,522, rw 74,7 % / 0,520, hb 74,3 % / 0,548,
+  Regel 72,0 % / 0,586. Untereinander (Forest, sw0, rw) nicht signifikant verschieden.
+
+## 2026-11-25 20:25: Online konformanz_hb (Hebel b, alle 8 Netze) – schlechter als sw0; Rückwärtsinduktion fertig trainiert, online läuft
+
+- **konformanz_hb** (Hebel b auf allen 8 Konformitätsnetzen, ohne Tor weitergeführt auf Wunsch „mach trotzdem weiter“; 12 × 200, 300 Ziehungen):
+  **74,3 % konform, 0,548 Abweichungen**. Gepaart: gegen Regel +2,4 ± 1,2 pp konform (Abw. −0,038 ± 0,030), gegen ol300 +1,5 ± 1,2,
+  **gegen sw0 −1,5 ± 0,7 pp** (Abw. +0,026 ± 0,030), gegen Forest rückwärts −2,0 ± 0,9. → sw0 bleibt das beste PSP.
+- Validierung je Aufgabe (vorher → nachher): nachlegen-Netze Event-Verlust fast unverändert (senden 7,75 → 7,73, weiteres 7,44 → 7,29);
+  leads-Netze Event-Verlust **schlechter** (Rückruf 9,08 → 9,42, zurück 10,42 → 10,59), nur die Fallzeit sinkt (2,88 → 1,55, 2,22 → 1,47).
+  Diagnose: 51 % nicht unterscheidbar (sw0 66 %), 15 % sicher andere besser, 35 % sicher Regel besser.
+- Wahlen je Teilgruppe (`rollout_cf_20261123/forest_wahlen.md`, Anteil Ziel-Option; Kombi = richtige Wahl):
+  konzept ≥ 11k 0,81 (sw0 0,54, Orakel 0,81 – richtig), aber **konzept < 11k 0,19 falsch annehmen (sw0 0,04)**; nach V. 0,51 / 0,29
+  (näher an der Kombi als sw0); leads „keine“ 0,00 (sw0 0,18, richtig). Anteil wie Kombi 0,77 (sw0 0,73, Regel 0,77, Forest 0,84).
+  → hb trifft öfter die Kombi, verliert aber an konzept < 11k, wo eine falsche Annahme teuer ist (Wahrheit mit PSP danach −0,54).
+- **Rückwärtsinduktion (psp_rw)** fertig trainiert: Stufe-3-Netze (konzept, je ~1.700–2.800 Proben) annehmen Event 6,53 → 6,42,
+  bearbeiten 12,13 → 9,07. Stufe 4 Log 126 min (6.123 zufällige Wahlen an leads, 20.868 PSP-Entscheidungen); Wahrheit mit PSP danach
+  (W_Handle leads withdraw − start): Betrag < 11k +0,058 ± 0,043, keine +0,137 ± 0,046. Stufe-4-Netze Rückruf Event 9,66 → 7,88,
+  zurück 11,09 → 7,04. Endhülle `option_learner_k3x4rw_schlank_crn.pkl` (nachlegen sw0, sonst rw). Diagnose: 66 % nicht unterscheidbar,
+  7 % sicher andere besser, 26 % sicher Regel besser. **Online konformanz_rw läuft seit 20:09 (12 Seeds, Ergebnis ≈ 22:30).**
+
+## 2026-11-25 15:35: Rückwärtsinduktion – Stufe 2 (nach V.) trainiert, Stufe 3 (konzept) Log und Wahrheit
+
+- **Stufe 2 Log** (13:32, 53 min): 9.600 Fenster-Fälle, 8.842 zufällige Wahlen an nach V., 9.226 PSP-Entscheidungen an nachlegen.
+  Wahrheit mit PSP danach (Abw. A_Accepted − W_Complete resume): keine −0,068 ± 0,046, Ziel Auto/Ablösung +0,028 ± 0,049 – beide nahe
+  null wie beim Forest (+0,007 / +0,015). An nach V. ist die Wahl fast egal, wenn danach gut entschieden wird.
+- **Stufe-2-Netze** (je ~2.870 Proben, 3 Epochen, Hebel b, warm von sw0; Validierung auf dem Stufen-Log):
+  nachv_annehmen Event 8,05 → 7,73, Fallzeit 2,32 → 2,68 (schlechter), Ereigniszeit 2,56 → 2,55;
+  nachv_weiter Event 11,55 → 10,03, Fallzeit 2,29 → 1,73, Ereigniszeit 2,68 → 2,68. Der Event-Verlust sinkt in beiden Netzen
+  (Anpassung an PSP-Entscheidungen weiter hinten); für die Konformität zählt nur er.
+- **Stufe 3 Log** (15:33, 111 min, doppelt so lang, weil das PSP jetzt an zwei Punkten entscheidet): 9.600 Fälle, 4.962 zufällige
+  Wahlen an konzept (nur dort zwei Optionen zulässig), 15.700 PSP-Entscheidungen.
+  Wahrheit mit PSP danach (Abw. A_Accepted − W_Complete start): Betrag ≥ 11k +0,181 ± 0,053, < 11k −0,544 ± 0,053.
+  Forest-Stufe 3 (Forests danach): +0,198 / −0,399. Gleiche Richtung und Größe ≥ 11k; < 11k wirkt annehmen mit PSP danach noch stärker
+  (vermutlich entscheidet das PSP auf dem Bearbeiten-Pfad weiter hinten schlechter als der Forest).
+- Weiter: Stufe-3-Netze, Stufe 4 (leads) Log ~2,5 h, dann Endhülle, Diagnose, Online konformanz_rw (wartet auf konformanz_hb).
+
+## 2026-11-25 14:20: Eingabe-Dropout (input_dropout) umgesetzt und geprüft – TF 1 bleibt, Anreiz für Zustand und Option
+
+- Anlass (Gespräch mit dem Nutzer): TF 1 liefert stimmige Abläufe, aber das echte vorige Event sagt das nächste fast allein voraus →
+  die Option weit vorn wird nicht gebraucht und vergessen (Anreizproblem, Eintrag 11-17 00:45). Freier Lauf behebt das nur über das
+  versetzte Ziel (ungültige Übergänge). Eingabe-Dropout (word dropout, Bowman et al. 2016) bleibt beim konsistenten TF-1-Ziel: in
+  einem Teil der Teacher-Forcing-Schritte bekommt der Decoder statt des echten vorigen Events einen lernbaren Masken-Vektor, das Ziel
+  bleibt das echte nächste Event. Bisher nie probiert (befunde, Ideenliste, Gedächtnis durchgesehen).
+- Code (Sicherungen `eingabe_dropout_20261125/sicherung/*.bak`): Decoder `add_input_dropout()` (Vektor in Eingangsgröße, mit 0
+  begonnen; ersetzt Einbettung + Zeiten des Events zusammen), forward-Argument `input_mask`; Modell `_input_dropout_mask` (je Fall
+  und Schritt gelost, nur Teacher-Forcing-Schritte im Training, nicht Schritt 0) und `_masked_count_kwargs` (maskierte Zeilen
+  bekommen Zähler/Uhren vom Stand vor dem Event, fortgeschrieben wird mit ihm); psp_model param `input_dropout` (Warmstart von
+  Netzen mit und ohne Vektor, `_load_net` erkennt ihn; nicht mit head_only / static_only / route_gradients), train_psp_real
+  `--input-dropout`. Loss Attenuation, Dropout-Masken, Ziehen und Validierung unverändert (dort nie maskiert).
+- Prüfungen (`test_eingabe_dropout.py/.log`, Netz von ZZ-TF1, 64 Proben × 60 Schritte): alter = neuer Code bitgenau (TF 1 und TF 0,5;
+  auch mit angelegtem Vektor bei Anteil 0); mit 0,25: 24,7 % der Zeilen maskiert, Schritt 0 nie, maskierte Zeilen bekommen genau
+  den Vektor, übrige das echte Event, Zähler wie vorgesehen, Gradient am Vektor, eval maskiert nie, `_load_net` lädt ihn → 13 / 13.
+  Ziehungen der Hülle k3x4ol bitgenau wie die Referenz vom 23.11. (`rollout_cf_20261123/test_rollout.py vergleich`).
+- Rauchtest bestanden (15:36, `eingabe_dropout_20261125/rauchtest.sh/.log`, Modelle in `rauchtest_modelle/`): drei Trainings à
+  500 Fälle / 1 Epoche, Einstellungen wie ZZ-TF1, auf der CPU (A ohne, B warm von A mit 0,25, C warm von B mit 0,25). Alle drei
+  laufen durch; Prüfung 6 / 6 (A ohne Vektor; B, C mit Vektor, params 0,25, Netz nach dem Training wieder 0; Vektor lernt,
+  |v| 0,017 → 0,024, und wird beim Warmstart mitgeladen; Laden aus last.pt gleich); Suffixgüte A / B läuft (40 Prefixe × 10
+  Ziehungen). Werte ohne Aussage (500 Fälle, B hat eine Epoche mehr als A). 1. Versuch 14:22 (2.000 Fälle, GPU) brach in Training A
+  im Encoder ab, Meldung vom Log-Filter verschluckt, vermutlich CUDA-Speicher (fremder ComfyUI-Prozess hatte 20 von 24,5 GB).
+  Dauer auf der CPU bei gleicher Arbeit 46 / 18 / 7 min (A / B / C) je nach Last durch psp_hb_konf2 / psp_rw → Pilot mit allen
+  Fällen (≈ 50 × so viele Proben) nur auf der GPU sinnvoll.
+- Piloten gestartet 20:34 (Nutzer: „starte den Prozess mit 4 Epochen“; Anteil 0,5 als zweiter Lauf auf meinen Vorschlag):
+  `data/bpic17_psp_eingabe_dropout.sh <Anteil> <Kürzel>`, warm aus ZZ-TF1, alle Fälle, 4 Epochen, LR 1e-4, TF 1, GPU, sonst wie
+  ZZ-TF1. ED25 (0,25, tmux psp_ed25) sofort; ED50 (0,5, tmux psp_ed50) wartet, bis ED25 geladen hat und ≥ 24 GB frei sind
+  (psp_rw online belegt ~27 GB). Begleiter `eingabe_dropout_20261125/begleiter.py <Kürzel>` (tmux psp_ed25_begleiter /
+  psp_ed50_begleiter): Checkpoint je Epoche, Prüfreihe nach Epoche 1, 2, 3 und am fertigen Modell (Optionssignal, Wahrheit
+  punkte_alle, Nachlegen, Gedächtnis Angebote / Leads, Suffixgüte 1.000 × 100 mit ZZ-TF1 final daneben, Gültigkeit), jeder Schritt
+  erst bei ≥ 14 GB frei; Kurzfassungen `pilot_ed<Kürzel>/pruefung_<stand>.md`. Vergleich: ZZ-TF1 (Suffixgüte, Gültigkeit) und ZZ
+  im freien Lauf (Lead-Gedächtnis, Nachfassen nach Extra-Angebot, Fernpunkte).
+
+## 2026-11-25 12:40: olhb online (Hebel b, Durchlaufzeit) – kein Gewinn, viele Abweichungen an konzept
+
+- Aufbau L, 12 × 200, 300 Ziehungen: +2,26 ± 0,38 d gegen die Bank. Regel 0,37 ± 0,28 schneller, olsv 0,20 ± 0,28, tlsvk 0,35 ± 0,20,
+  olsvcf 0,38 ± 0,33 (alle n.s. bis knapp); olhb 0,18 ± 0,30 schneller als olsw0 (n.s.).
+- Abweichungen von der Regel 35 / 25 / 7 / 2 % (konzept / nach V. / nachlegen / leads; olsv 0 / 3 / 0 / 0); Beitrag konzept +0,47 d.
+  Prognose hatte 36 / 8 / 15 / 0 % vorhergesagt.
+- Fazit: Hebel b macht die Durchlaufzeit-Netze fallabhängiger, ohne dass der Simulator solche Effekte hat → mehr Abweichungen, kein Gewinn.
+  Für die Durchlaufzeit bleiben tlsvk (+2,61) und olsvcf (+2,64) vorn.
+
+## 2026-11-25 12:00: PSP mit Rückwärtsinduktion gestartet (Konformität)
+
+- Nutzer: „dann mach das hier: PSP mit Rückwärtsinduktion“. Gegenstück zum Forest cf_rueckwaerts (71,6 → 76,4 %): das PSP bewertet bisher
+  kurzsichtig (Netze auf Bank-Logs → an späteren Punkten entscheidet in den gelernten Fortsetzungen die Bank).
+- `scripts/results_100k/rueckwaerts_psp_20261125/rueckwaerts_psp.py` + `data/bpic17_psp_konformanz_rueckwaerts.sh` (tmux psp_rw, Log
+  `rueckwaerts_psp_20261125/fortschritt.log`). Stufe 1 nachlegen = sw0-Netze (danach kein Wahlpunkt). Stufen 2 nach V., 3 konzept, 4 leads:
+  Simulator v3, 16 Läufe × 600 Fenster-Fälle (700 Bank davor, 700 danach), Stufenpunkt zufällig, spätere Punkte PSP (KonformanzPolicy, Hülle
+  aus sw0 + schon trainierten rw-Netzen), frühere Bank; Wahrheit je Teilgruppe mit PSP danach (gruppen.md); die zwei Netze des Punkts auf
+  dem Stufen-Log nachtrainiert (Hebel b, warm vom sw0-Netz, 3 Epochen). Endhülle `option_learner_k3x4rw_schlank_crn.pkl`, Online-Arm
+  konformanz_rw (12 Seeds, 300 Ziehungen; in online_konformanz.py eingetragen).
+- Näherung: Log-Erzeugung mit 100 statt 300 Ziehungen an den späteren Punkten (Probelauf: ≈ 6 s je PSP-Entscheidung mit 100 Ziehungen,
+  online mit 300 ≈ 13 s); Schätzung Logs ≈ 5 h, Trainings ≈ 2 h, online ≈ 2,2 h.
+
+## 2026-11-25 11:30: olhb (Hebel b, Durchlaufzeit) – Prognose schlecht
+
+- Alle 8 Netze 09:24–11:13, Hülle `option_learner_svhb_schlank_crn.pkl`. Fallzeit-Validierungsverlust steigt bei 6/8 Netzen (z. B. nach V.
+  annehmen 1,35 → 2,18, leads Rückruf 2,27 → 3,44), Abstände ±0,1.
+- Prognose (Φ-Formel, `suffix_verlust_20261119/wirkung_olhb/prognose.md`): falsch konzept 36,1 % / nach V. 7,8 % / nachlegen 14,9 % /
+  leads 0,1 %, erwarteter Rückstand zur Regel 0,837 d (olsv 0,024, olsw0 0,149). Online olhb_fest300 läuft seit 11:17.
+
+## 2026-11-25 10:50: Hebel b Stufe 1 (Konformität, konzept-Netze) – deutlich besser als sw0, Tor knapp verfehlt
+
+- Gezogen (`diagnose/konzept_effekt_gezogen_hb.md`): W_Validate fehlt nach annehmen < 11k 0,219 / ≥ 11k 0,452 (Log 0,276 / 0,682;
+  sw0 0,268 / 0,342) → Trennung 0,23 statt 0,07 (Wahrheit 0,41). A_Complete doppelt nach vervollständigen 0,247 / 0,031 (Log 0,299 / 0;
+  sw0 0,230 / 0,082) → auch hier näher an der Wahrheit. Teacher Forcing (`hebel_b/uebergang.md`) gleich: annehmen 0,219 / 0,459 (wahr
+  0,267 / 0,708), P(A_Complete direkt) 0,226 / 0,026 (wahr 0,275 / 0). Tor verlangte ≥ 11k ≥ 0,50 → mit 0,452 knapp nicht bestanden,
+  Stufe 2 und Online-Test nicht gestartet.
+- Validierung je Aufgabe (vor → Ep. 1 / 2 / 3): konzept annehmen Event 6,92 → 6,62 / 6,66 / 6,58, Fallzeit 1,72 → 1,44 / 1,51 / 1,55,
+  Abstand 3,41 → 3,42 / 3,44 / 3,46; konzept bearbeiten Event 11,94 → 12,01 / 12,26 / 12,28 (Überanpassung wie bei den ol-Netzen),
+  Fallzeit 1,92 → 1,56 / 1,95 / 2,10, Abstand 2,98 → 2,95 / 2,97 / 2,97. Validierungswerte streuen (MC-Dropout auch in der Validierung).
+- 10:55 Nutzer: „mach trotzdem weiter“ → Stufe 2 + Online ohne bestandenes Tor (`data/bpic17_psp_konformanz_hebel_b_stufe2.sh`,
+  tmux psp_hb_konf2, Log wie Stufe 1).
+- Durchlaufzeit (olhb, läuft weiter): Fallzeit-Verlust steigt bei mehreren Netzen deutlich (konzept annehmen 1,22 → 2,00, nachlegen senden
+  1,62 → 2,19), Abstand meist leicht schlechter (+0,02 bis +0,08), konzept bearbeiten leicht besser. Die Zeitköpfe allein (1.744 Gewichte)
+  folgen dem veränderten Decoder-Zustand auf dem echten Log nicht ganz.
+
+## 2026-11-25 09:20: Hebel b (Gradienten je Verlust getrennt) umgesetzt und gestartet
+
+- Nutzer: „okay dann setze hebel b um“. Code (Sicherungen `statik_decoder_20261124/psp_model_vor_hebel_b.py.bak`,
+  `train_psp_real_vor_hebel_b.py.bak`): psp_model `route_gradients` / `--route-gradients` (`_routed_groups`, `_routed_trainer`).
+  Event-Verlust → Statik-Abbildung (LR 1e-2), Decoder-LSTM (first_layer, hidden_layers, layernorm), Event-Köpfe; Zeitverlust → Zeitköpfe
+  + Event-Bedingung der Zeiten (num_condition_*); eingefroren: Encoder, Embeddings, Eingangsprojektion, Zähler-Gewichte. Feste Gewichte,
+  kein GradNorm-Term in den Netzgewichten, Clipping je Gruppe. Attenuation, Dropout-Masken, Ziehen unverändert. Validierung je Aufgabe
+  wird jetzt protokolliert, auch vor dem Training.
+- Rauchtest (`statik_decoder_20261124/hebel_b/rauchtest.log`, 1 Epoche, 3.000 Fälle): genau die vorgesehenen Gruppen ändern sich
+  (Encoder/Embeddings/Eingangsprojektion/Zähler Δ = 0), Validierung Event 7,14 → 7,09, Zeiten 3,53 → 3,48 / 4,02 → 3,99.
+- Konformität (`data/bpic17_psp_konformanz_hebel_b.sh`, tmux psp_hb_konf, Log `hebel_b/konformanz.log`): warm von den k3x4sw0-Netzen,
+  3 Epochen. Stufe 1 konzept-Netze → Tor (W_Validate fehlt ≥ 11k ≥ 0,50 / < 11k ≤ 0,35 und A_Complete doppelt < 11k ≥ 0,18 / ≥ 11k ≤ 0,12),
+  dann übrige 6 Netze, Hülle `option_learner_k3x4hb`, Diagnose, Online-Arm konformanz_hb.
+- Durchlaufzeit (`data/bpic17_psp_durchlaufzeit_hebel_b.sh`, tmux psp_hb_dlz, Log `hebel_b/durchlaufzeit.log`): warm von den olsv-Netzen
+  (Abbildung neu), 3 Epochen, LR 3e-5; Hülle `option_learner_svhb`, Wirkung + Prognose, Online-Arm olhb_fest300 (Aufbau L).
+
+## 2026-11-25 09:05: sw0 auf die Durchlaufzeit (olsw0) – schadet; konzept annehmen länger (sw0b) – Tor nicht bestanden
+
+Nutzer 11-24 22:30: „Mach beides“. Code: psp_model init_from lädt eine vorhandene Statik-Abbildung mit (vorher strict-Fehler; Test: alle
+Gewichte gleich), Arme olsw0_fest300 (f_zwoelf_seeds/-auswerten, abweichungen_regel, online_sammeln) und konformanz_sw0b registriert.
+
+**Durchlaufzeit, olsw0** (`data/bpic17_psp_durchlaufzeit_sw0.sh`, Log `statik_decoder_20261124/dlz_sw0.log`): 8 Netze warm von ol_<kurz>_sv,
+nur die Statik-Abbildung über den Event-Verlust, 2 Epochen; Hülle `option_learner_svsw0_schlank_crn.pkl`.
+- Abbildung Norm 0,91–1,51, Betragsspalte 0,24–0,48 (kleiner als bei Konformität). Val-Verlust letzte Epoche gegen olsv meist höher
+  (konzept annehmen +1,61, nachlegen weiteres +1,01, nachlegen senden +0,84, sonst +0,2 bis +0,4; leads Rückruf −0,32).
+- Prognose (Φ-Formel, `suffix_verlust_20261119/wirkung_olsw0/prognose.md`): falsch 0,2 / 1,4 / 9,4 / 0,0 %, erwarteter Rückstand 0,149 d
+  (olsv 0,024).
+- Online Aufbau L (12 × 200, 300 Ziehungen): +2,08 ± 0,46 d gegen die Bank. Regel 0,55 ± 0,25 schneller (z 2,2), olsv 0,38 ± 0,26 (n.s.),
+  tlsvk 0,53 ± 0,29, olsvcf 0,56 ± 0,26. Abweichungen 2 / 5 / 14 / 0 % (olsv 0 / 3 / 0 / 0), 1,45 Angebote je Fall (olsv 1,27);
+  Rückstand fast ganz aus nachlegen (Beitrag 0,45 d).
+- Deutung: im BPIC17-Simulator gibt es kaum fallabhängige Effekte (Regel je Fall optimal, Notiz 11-19). Was die Abbildung aus dem echten
+  Log an betragsabhängigen Übergängen lernt, erzeugt dort fallweise Unterschiede ohne Gegenstück im Simulator → zusätzliche Angebote an
+  nachlegen. sw0 hilft also, wo es echte statikabhängige Effekte gibt (Konformität v3), und kostet sonst. Kein Ersatz für olsv/tlsvk.
+
+**Konformität, sw0b** (`data/bpic17_psp_konformanz_sw0b.sh`, Log `statik_decoder_20261124/sw0b.log`): konzept annehmen 4 weitere Epochen
+warm vom sw0-Netz (Val 11,97 / 11,94 / 11,61 / 12,00).
+- Teacher Forcing: W_Validate fehlt < 11k 0,316 / ≥ 11k 0,348 (sw0 0,280 / 0,356, Wahrheit 0,267 / 0,708). Gezogen 0,296 / 0,337
+  (sw0 0,268 / 0,342, Log 0,276 / 0,682). → Tor (≥ 11k ≥ 0,50, < 11k ≤ 0,35) nicht bestanden, kein Online-Test.
+- Deutung: mehr Epochen bringen nichts, die Trennung wird eher kleiner. Spricht für eine Grenze im Aufbau: mit eingefrorenem Rest kann
+  eine additive Statik-Eingabe den viele Schritte später liegenden Effekt (W_Validate ausgelassen) nicht erreichen. Nächster Hebel wäre,
+  zusätzlich Decoder-LSTM/Kopf nur über den Event-Verlust zu trainieren (Gradienten-Lenkung, Hebel b) – nicht freigegeben.
+
+## 2026-11-24 21:50: Online konformanz_sw0 – bestes PSP bei der Konformität, gleichauf mit dem Rückwärts-Forest
+
+- Aufbau F, 12 × 200, 300 Ziehungen, keyed_noise, Hülle `option_learner_k3x4sw0_schlank_crn.pkl`: konform 75,9 %, Abweichungen 0,522 je Fall
+  (wenigste aller Arme), DLZ 20,64 d. Vergleich: cf_rueckwaerts 76,4 % / 0,536 / 19,61, Simulator-Basis 73,6 % / 0,610, ol300 72,8 % / 0,605,
+  Orakel 73,1 % / 0,577, Regel 72,0 % / 0,586, Bank 65,4 % / 0,666. Beste Kombination (wahrheit_f_regel) ≈ 76,3 %.
+- Gepaart (positiv = sw0 besser): konform gegen Regel +3,9 ± 0,8 pp, gegen Orakel +2,8 ± 0,6, gegen ol300 +3,1 ± 1,1, gegen Simulator-Basis
+  +2,3 ± 0,9, gegen cf_rueckwaerts −0,5 ± 0,8 (n.s.). Abweichungen gegen Regel −0,064 ± 0,032, gegen ol300 −0,083 ± 0,036, gegen
+  cf_rueckwaerts −0,014 ± 0,021 (n.s.). DLZ: cf_rueckwaerts 1,0 ± 0,4 d schneller, sonst n.s.
+- Wahlen je Teilgruppe (`rollout_cf_20261123/forest_wahlen.md`, Anteil andere Option, Ziel kombi): konzept ≥ 11k 54 % (ja; ol300 34,
+  cf_rueckwaerts 67), konzept < 11k 4 % (nein; ol300 25) → konzept ist der Gewinn; nachlegen ≥ 1,71 d 46 % (ja; ol300 67 – schlechter),
+  nach V. 38 / 23 % (ja), leads < 11k 46 % (nein), leads sonst 18 % (nein; Simulator-Basis 58). Übereinstimmung mit kombi 73 %
+  (cf_rueckwaerts 84, Regel 77, ol300 72) – trotz geringerer Gruppen-Übereinstimmung fast gleich konform, also Entscheidungen innerhalb der
+  Gruppen nicht schlechter (fallbezogene Unterschiede möglich, nicht geprüft).
+- Deutung: der Engpass war der Statik-Pfad, nicht Attenuation oder Architektur. Rezept generisch (statische Merkmale in jeden Decoder-Schritt,
+  Abbildung nur über den abgeschwächten Event-Verlust trainiert, übriges Netz eingefroren), Invarianten unverändert. Offen: annehmen ≥ 11k
+  (W_Validate ausgelassen) weiterhin kaum gelernt; nachlegen ≥ 1,71 d schwächer als ol300; Val-Verlust inkl. Zeit schlechter (+0,2 bis +1,1),
+  für die Durchlaufzeit also nicht ohne Prüfung übertragbar.
+
+## 2026-11-24 19:35: sw0-Hülle gezogen + Diagnose – konzept erstmals richtig geordnet, beste Gruppen-Vorzeichen bisher
+
+- Gezogen (`diagnose/konzept_effekt_gezogen_sw0_alle.md`, 240 Zustände, 30 Ziehungen): vervollständigen A_Complete doppelt < 11k 0,230 /
+  ≥ 11k 0,082 (Log 0,299 / 0); annehmen W_Validate fehlt 0,268 / 0,342 (Log 0,276 / 0,682) – wie unter Teacher Forcing.
+- Diagnose (`diagnose/konformanz_unsicherheit_sw0.md`, 967 Zustände, 100 Ziehungen), Δ andere − Regel an konzept: ≥ 11k −0,03 / < 11k +0,23
+  (Wahrheit mit Bank danach −0,18 / +0,32; k3x4ol +0,07 / +0,09; Simulator-Basis +0,18 / +0,18) → Ordnung erstmals richtig, Abstand
+  0,26 statt 0,51 (fehlender annehmen-Effekt). leads sonst +0,28 (Wahrheit +0,14 / +0,15), leads < 11k −0,02 (Bank −0,25, Regel +0,15).
+- Über alle 9 Gruppen, nach Zuständen gewichtet (nachgerechnet aus den md-Tabellen): Vorzeichen wie Wahrheit mit Bank danach 90 %
+  (k3x4ol 80, Simulator-Basis 77), wie Wahrheit mit Regel danach 77 % (66 / 44); MAE gegen Wahrheit mit Regel danach 0,156 (0,168 / 0,217),
+  mit Bank danach 0,197 (0,220 / 0,192). Nicht unterscheidbar 70 % (k3x4ol 77, Simulator-Basis 64), ρ Median 0,38.
+- Online konformanz_sw0 (12 Seeds, 300 Ziehungen) läuft seit 19:34.
+
+## 2026-11-24 19:20: sw0-Hülle unter Teacher Forcing – vervollständigen gelernt, annehmen ≥ 11k (W_Validate ausgelassen) kaum
+
+- `statik_decoder_20261124/sw0_alle_uebergang.md` (120 Fälle je Gruppe, 10 Ziehungen): vervollständigen (konzept_bearbeiten, übernommenes
+  Netz) P(A_Complete direkt danach) < 11k 0,236 / ≥ 11k 0,094 (Wahrheit 0,275 / 0; k3x4ol 0,109 / 0,107) – wie im Lernbarkeitstest.
+- annehmen (neu trainiertes konzept_annehmen): W_Validate fehlt im gezogenen Rest < 11k 0,280 / ≥ 11k 0,356, Wahrheit 0,267 / 0,708,
+  k3x4ol 0,369 / 0,361. Trennung 0,08 statt 0,44: die < 11k-Gruppe passt jetzt, der ≥ 11k-Effekt (40 % W_Validate ausgelassen) ist kaum gelernt.
+  Vermutung: das Auslassen wirkt viele Schritte nach der Option; 2 Epochen nur über die Abbildung reichen dafür nicht oder der Event-Verlust
+  an dieser Stelle ist zu klein gegenüber den übrigen Schritten. Online-Erwartung daher: konzept ≥ 11k weiterhin selten „andere Option“.
+
+## 2026-11-24 19:15: sw0 auf allen 8 Netzen trainiert, Hülle gebaut
+
+- 7 Trainings 15:43–19:13 (konzept_bearbeiten übernommen), keine Abbrüche. Hülle `option_learner_k3x4sw0_schlank_crn.pkl` (keyed_noise).
+- Statik-Abbildung Norm / Betragsspalte: konzept annehmen 1,48 / 0,84, konzept bearbeiten 1,56 / 0,83, nach V. annehmen 1,47 / 0,59,
+  nach V. weiter 1,99 / 0,91, nachlegen weiteres 1,23 / 0,41, nachlegen senden 1,96 / 0,75, leads Rückruf 1,20 / 0,55, leads zurück 1,42 / 0,80.
+- Val-Verlust (Standard, Ereignis + Zeit) nach 2 Epochen über dem besten k3x4ol-Wert: +0,35 / +0,35 / +0,23 / +0,41 / +0,45 / +0,84 / +1,12 / +0,22
+  (Reihenfolge wie oben). Erwartbar, weil der Zeitverlust die Abbildung nicht mehr bremst; heißt aber: die Zeitvorhersage wird schlechter
+  (bei der Durchlaufzeit beachten). Ob der Ereignisteil besser wird, zeigt der Teacher-Forcing-Vergleich (`sw0_alle_uebergang.md`).
+
+## 2026-11-24 17:00: Online konformanz_sim (Basis nur auf dem Simulator) – bestes PSP bei konform, nicht bei Abweichungen
+
+- Aufbau F, 12 × 200, 300 Ziehungen, keyed_noise (`kuenstliche_effekte_20261120/online_konformanz.md`): konform 73,6 %, Abweichungen
+  0,610 je Fall, DLZ 20,69 d. Zum Vergleich ol300 72,8 % / 0,605, Regel 72,0 % / 0,586, Orakel 73,1 % / 0,577, cf_rueckwaerts 76,4 % / 0,536.
+- Gepaart (konform, positiv = konformanz_sim besser): gegen Regel +1,6 ± 0,9 pp, gegen ol300 +0,8 ± 1,0, gegen Orakel +0,5 ± 1,0,
+  gegen cf_rueckwaerts −2,8 ± 1,1. Abweichungen: gegen Regel 0,024 ± 0,024 mehr, gegen ol300 0,005 ± 0,027 mehr (n.s.).
+  → Basis nur auf dem Simulator bringt online nichts Gesichertes über ol300; Rückwärts-Forest bleibt klar vorn.
+- Wahlen je Teilgruppe (`rollout_cf_20261123/forest_wahlen.md`, Anteil andere Option): nachlegen ≥ 1,71 d 64 % (Ziel ja), konzept ≥ 11k
+  6 % (Ziel ja) – konzept bleibt flach; nach V. 4–5 % (kombi ja, Orakel nein); leads < 11k 86 % (Orakel-mit-Bank ja, kombi nein),
+  leads sonst 58 % (beide Ziele nein). Übereinstimmung mit der besten Kombination nur 52 % (Regel 77, ol300 72, cf_rueckwaerts 84).
+  Deutung: die Simulator-Basis lernt den leads-Effekt (Diagnose 15:05), entscheidet dort aber myopisch (Bank danach) und weicht auch in der
+  Gruppe ohne Effekt oft ab; dass konform trotzdem leicht steigt, spricht für kleine Folgen der leads-Wahl.
+- Arm `konformanz_sw0` und Paar cf_rueckwaerts − konformanz_sim in `online_konformanz.py` eingetragen (Sicherung
+  `statik_decoder_20261124/online_konformanz_vor_sw0.py.bak`).
+
+## 2026-11-24 15:45: sw0-Rezept auf allen 8 Konformitätsnetzen gestartet
+
+- Nutzer: „ja“. `data/bpic17_psp_konformanz_sw0.sh` (tmux psp_sw0, Log `statik_decoder_20261124/sw0_alle.log`): je Netz warm von seinem
+  k3x4ol-Netz, Statik-Abbildung (static_in_decoder, LR 1e-2) lernt allein und nur über den Event-Verlust (`--static-only --task-weights 1,0`),
+  2 Epochen; k3x4sw0_konzept_bearbeiten übernommen. Stränge A/B sofort, C (leads) nach Ende von konformanz_sim (Speicher).
+- Danach Hülle `option_learner_k3x4sw0_schlank_crn.pkl`, Teacher Forcing gegen k3x4ol (`sw0_alle_uebergang.md`), gezogene Raten
+  (`konzept_effekt_gezogen_sw0_alle.md`), Diagnose (`konformanz_unsicherheit_sw0.md`), Online-Arm `konformanz_sw0` (12 Seeds, 300 Ziehungen;
+  Arm wird nach konformanz_sim in online_konformanz.py eingetragen). Erwartet: Training bis ~19 Uhr, Online bis ~21:30.
+
+## 2026-11-24 15:35: sdw10 (ganzes Netz, feste Gewichte 10:1) – keine Trennung, Val-Verlust schlechter
+
+- `k3x4sdw10_konzept_bearbeiten` (Rezept k3x4sd + `--task-weights 10,1`, alle Gewichte, 5 Epochen) fertig 15:10; Abbildung Norm 0,30.
+  Val-Verlust 16,78 / 17,11 / 17,00 / 17,66 / 17,48 (k3x4sd 16,57 / 16,96 / 16,67 / 16,91 / 17,00) → schlechter.
+- Teacher Forcing (`statik_decoder_20261124/gewichte_voll_uebergang.md`): P(A_Complete direkt nach dem ersten) **0,085 / 0,065**
+  (k3x4sd 0,102 / 0,098, k3x4ol 0,109 / 0,107, sw0 0,236 / 0,094, Wahrheit 0,275 / 0); gezogen 8,5 / 5,1 %.
+  → Das ganze Netz senkt A_Complete in beiden Gruppen, statt sie zu trennen. Gewichtung allein ist der falsche Hebel; wirksam ist nur,
+  dass der Statik-Pfad keine Zeitgradienten bekommt (sw0).
+
+## 2026-11-24 15:05: Simulator-Basis – 8 Netze fertig, Diagnose; Online konformanz_sim läuft
+
+- Teil 3: alle 8 simv3ol-Netze fertig 14:49 (Hülle `models/psp_model_durchlaufzeit_option_learner_simv3_schlank_crn.pkl`).
+- Diagnose (`kuenstliche_effekte_20261120/diagnose/konformanz_unsicherheit_simbasis.md`, 100 Ziehungen): Δ (andere − Regel) gegen
+  Wahrheit (Bank sonst) und k3x4ol: nachlegen ≥ 1,71 −0,14 (−0,17; k3x4ol −0,25), 0,84–1,71 +0,33 (+0,39; +0,19), < 0,84 +0,61 (+1,34; +0,48);
+  konzept ≥ 11k +0,18 / < 11k +0,18 (−0,18 / +0,32; k3x4ol +0,07 / +0,09 → weiter flach im Betrag); nach V. +0,12 / +0,08 (+0,08 / +0,03);
+  **leads < 11k −0,23 (−0,25; k3x4ol −0,06)**, übrige leads −0,09 (+0,14). Nicht unterscheidbar 64 % (k3x4ol mit keyed 77 %), SE 0,15, ρ 0,43.
+  → Basis nur auf Simulator-Daten trifft den leads-Effekt (< 11k) und die nachlegen-Ordnung besser, konzept bleibt flach (wie Teacher Forcing).
+- Online `konformanz_sim` (12 Seeds, 300 Ziehungen) läuft seit 15:02, Ende etwa 17:00.
+
+## 2026-11-24 14:30: sw0 (Statik-Abbildung nur über den Event-Verlust) lernt den Übergang – der Zeitverlust war die Sperre
+
+- `k3x4sw0_konzept_bearbeiten` (wie sn/sw10, aber `--task-weights 1,0`: die Abbildung bekommt nur Gradienten des abgeschwächten
+  Event-Verlusts; alle übrigen Gewichte = k3x4ol, eingefroren), fertig 14:16. Abbildung Norm 1,56, Betragsspalte 0,83 (sw10 0,37, sn 0,30).
+- Teacher Forcing (`statik_decoder_20261124/gewichte_uebergang.md`), P(A_Complete direkt nach dem ersten) < 11k / ≥ 11k:
+  k3x4ol 0,109 / 0,107; sn 0,117 / 0,120; sw10 0,114 / 0,093; **sw0 0,236 / 0,094** (Wahrheit 0,275 / 0); gezogen sw0 24,6 / 9,6 %.
+  → Gruppenunterschied 0,14 (Wahrheit 0,275); < 11k fast getroffen, ≥ 11k noch zu hoch. Selbst mit eingefrorenem LSTM lernt ein
+  Statik-Pfad den betragsabhängigen Übergang, sobald der Zeitverlust nicht an ihm zieht. Bestätigt die Gradienten-Zerlegung (11:55).
+- Frei gezogen (`kuenstliche_effekte_20261120/diagnose/konzept_effekt_gezogen_sw0.md`, 120 Fälle × 30 Ziehungen): doppeltes A_Complete
+  **sw0 23,0 / 8,2 %** (sw10 10,8 / 7,6; k3x4ol 10,1 / 8,1; Log 29,9 / 0) → Unterschied 14,8 pp, das Tor von 01:16 (≥ 10 pp) wäre bestanden.
+- Folgerung: Hebel b) – ein Statik-Pfad, den nur der Event-Verlust trainiert – ist der richtige; die Gewichtung 10:1 reicht nicht.
+  sw0 verletzt keine Invariante (abgeschwächter Event-Verlust, Dropout-Masken, Ziehen im Decoder unverändert).
+
+## 2026-11-24 13:25: Ganzes Netz mit festen Gewichten (sdw10) angesetzt
+
+- Nutzer: „ja“ (Vorschlag nach sw10). `data/bpic17_psp_gewichte_voll.sh` (tmux psp_gewichte_voll, Log `statik_decoder_20261124/gewichte_voll.log`):
+  `k3x4sdw10_konzept_bearbeiten` = Rezept von k3x4sd_konzept_bearbeiten (warm von k3x4ol, static_in_decoder, LR 1e-4, Abbildung 1e-3,
+  5 Epochen, alle Gewichte lernen), einzige Änderung `--task-weights 10,1`. Startet, sobald < 3 Trainings laufen (nach sw0, ~14:15);
+  danach Hülle, Teacher Forcing (k3x4ol, k3x4sd, k3x4sw10, k3x4sdw10 → `gewichte_voll_uebergang.md`) und gezogene Raten. Ende etwa 16 Uhr.
+
+## 2026-11-24 13:20: Feste Gewichte sw10 (Event 10 : Zeit 1, nur Statik-Abbildung) – Richtung stimmt, Wirkung winzig
+
+- `k3x4sw10_konzept_bearbeiten` fertig 13:10 (Gewichte [2,5, 0,25, 0,25], Trainingsverlust −0,015 → −0,050, Val 16,68 → 16,67);
+  Abbildung Norm 0,73, Betragsspalte 0,37 (größte; sn 0,30).
+- Teacher Forcing vorab (`statik_decoder_20261124/gewichte_uebergang_sw10_vorab.md`): P(A_Complete direkt nach dem ersten)
+  **0,114 / 0,093** (< 11k / ≥ 11k; sn 0,117 / 0,120, k3x4ol 0,109 / 0,107, Wahrheit 0,275 / 0); gezogen 11,5 / 8,5 %.
+  → Erstmals ein Unterschied in der richtigen Richtung (0,02), aber weit unter der Wahrheit (0,275). Vermutung: mit eingefrorenem LSTM
+  verschiebt eine konstante Statik-Eingabe alle Schritte zugleich; einen Weg, der nur am Fokus-Schritt wirkt, gibt das eingefrorene Netz
+  kaum her. sw0 (nur Event-Verlust) zeigt die obere Schranke für diesen Aufbau.
 
 ## 2026-11-24 12:05: Lernbarkeitstest mit festen Aufgabengewichten gestartet (Hebel a)
 

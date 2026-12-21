@@ -72,6 +72,7 @@ bpic17:
     # Interventionspunkte, an denen die Policy den Mitarbeiter wählt (Namen der Kandidaten unten)
     mitarbeiterwahl: ["Mitarbeiter: W_Call incomplete files", "Mitarbeiter: W_Complete application", "Mitarbeiter: W_Handle leads"]
     # Weitere Control-Flow-Punkte neben standard_intervention (Namen der Kandidaten unten); am selben Entscheidungs-Event: eine Wahl mit allen Optionen
+    # Profil mit kontextabhängigen künstlichen Effekten v4 an allen BPIC17-Prozesspunkten: data/catalog_effekte_v4.yaml
     control_flow: []
     # true: keine Control-Flow-Punkte, auch standard_intervention nicht (Lauf nur mit den Mitarbeiterpunkten)
     nur_mitarbeiter: false
